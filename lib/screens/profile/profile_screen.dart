@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/mock_data.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/common_widgets.dart';
+import '../auth/role_select_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -100,7 +100,11 @@ class ProfileScreen extends StatelessWidget {
           OutlinedButton(
             onPressed: () {
               context.read<AuthProvider>().logout();
-              context.go('/welcome');
+              context.read<CartProvider>().clear();
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: (_) => const RoleSelectScreen()),
+                (route) => false,
+              );
             },
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.error,

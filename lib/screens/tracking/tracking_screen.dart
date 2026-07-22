@@ -1,11 +1,11 @@
 ﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../widgets/live_track_map.dart';
 import '../shell/main_nav_shell.dart';
 
 enum OrderStatus { preparing, pickedUp, onTheWay, delivered }
@@ -102,60 +102,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
       backgroundColor: _background,
       body: Stack(
         children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: LatLng(
-                (_restaurant.latitude + _customer.latitude) / 2,
-                (_restaurant.longitude + _customer.longitude) / 2,
-              ),
-              initialZoom: 14.2,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.kokodelivery.koko_delivery',
-              ),
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: [_restaurant, _driver, _customer],
-                    color: _orange.withValues(alpha: 0.8),
-                    strokeWidth: 4,
-                  ),
-                ],
-              ),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _restaurant,
-                    width: 48,
-                    height: 48,
-                    child: const _MapPin(
-                      icon: Icons.storefront_rounded,
-                      color: Color(0xFF222222),
-                    ),
-                  ),
-                  Marker(
-                    point: _driver,
-                    width: 52,
-                    height: 52,
-                    child: const _MapPin(
-                      icon: Icons.delivery_dining_rounded,
-                      color: _orange,
-                    ),
-                  ),
-                  Marker(
-                    point: _customer,
-                    width: 48,
-                    height: 48,
-                    child: const _MapPin(
-                      icon: Icons.home_rounded,
-                      color: Color(0xFF22C55E),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          LiveTrackMap(
+            restaurant: _restaurant,
+            customer: _customer,
+            driver: _driver,
+            showLegend: false,
           ),
           SafeArea(
             child: Padding(
@@ -361,32 +312,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _MapPin extends StatelessWidget {
-  const _MapPin({required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Icon(icon, color: Colors.white, size: 22),
     );
   }
 }

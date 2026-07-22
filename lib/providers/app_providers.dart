@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../models/user_role.dart';
 
 class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
@@ -131,28 +132,60 @@ class FavoritesProvider extends ChangeNotifier {
 
 class AuthProvider extends ChangeNotifier {
   bool _isAuthenticated = false;
-  String _email = '';
+  String _phone = '';
+  String _fullName = '';
+  UserRole _role = UserRole.customer;
 
   bool get isAuthenticated => _isAuthenticated;
-  String get email => _email;
+  String get phone => _phone;
+  String get email => _phone;
+  String get fullName => _fullName;
+  UserRole get role => _role;
 
-  Future<void> login(String email, String password) async {
+  Future<void> login({
+    required String phone,
+    required String password,
+    required UserRole role,
+    String fullName = '',
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    _email = email;
+    _phone = phone;
+    _fullName = fullName.isEmpty ? _defaultNameFor(role) : fullName;
+    _role = role;
     _isAuthenticated = true;
     notifyListeners();
   }
 
-  Future<void> signup(String email, String password, String name) async {
+  Future<void> signup({
+    required String phone,
+    required String password,
+    required String name,
+    required UserRole role,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    _email = email;
+    _phone = phone;
+    _fullName = name;
+    _role = role;
     _isAuthenticated = true;
     notifyListeners();
   }
 
   void logout() {
     _isAuthenticated = false;
-    _email = '';
+    _phone = '';
+    _fullName = '';
+    _role = UserRole.customer;
     notifyListeners();
+  }
+
+  String _defaultNameFor(UserRole role) {
+    switch (role) {
+      case UserRole.customer:
+        return 'KOKO Customer';
+      case UserRole.businessOwner:
+        return 'Restaurant Owner';
+      case UserRole.driver:
+        return 'KOKO Driver';
+    }
   }
 }

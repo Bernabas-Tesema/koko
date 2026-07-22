@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -31,8 +32,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     await context.read<AuthProvider>().login(
-          _emailController.text.trim(),
-          _passwordController.text,
+          phone: _emailController.text.trim(),
+          password: _passwordController.text,
+          role: UserRole.customer,
         );
     if (!mounted) return;
     setState(() => _loading = false);
@@ -164,9 +166,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     await context.read<AuthProvider>().signup(
-          _emailController.text.trim(),
-          _passwordController.text,
-          _nameController.text.trim(),
+          phone: _emailController.text.trim(),
+          password: _passwordController.text,
+          name: _nameController.text.trim(),
+          role: UserRole.customer,
         );
     if (!mounted) return;
     setState(() => _loading = false);

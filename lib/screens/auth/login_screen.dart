@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
-import '../shell/main_nav_shell.dart';
+import '../../core/navigation/role_home.dart';
+import '../../models/user_role.dart';
+import '../../providers/app_providers.dart';
 import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.role = UserRole.customer});
+
+  final UserRole role;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -37,13 +42,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    await context.read<AuthProvider>().login(
+          phone: _phoneController.text.trim(),
+          password: _passwordController.text,
+          role: widget.role,
+        );
     if (!mounted) return;
     setState(() => _loading = false);
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const MainNavShell()),
-      (route) => false,
-    );
+    goToRoleHome(context, widget.role);
   }
 
   @override
@@ -117,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Sign in to order from Arba Minch',
+                          'Sign in as ${widget.role.label}',
                           style: GoogleFonts.plusJakartaSans(
                             color: _textSecondary,
                             fontSize: 14,
@@ -338,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               onTap: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => const SignupScreen(),
+                                    builder: (_) => SignupScreen(role: widget.role),
                                   ),
                                 );
                               },

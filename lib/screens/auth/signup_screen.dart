@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/navigation/role_home.dart';
+import '../../models/user_role.dart';
+import '../../providers/app_providers.dart';
+import '../business/business_registration_extra.dart';
+import '../driver/driver_registration_extra.dart';
+import 'role_select_screen.dart';
 
 class SignupScreen extends StatefulWidget {
-  const SignupScreen({super.key});
+  const SignupScreen({super.key, this.role = UserRole.customer});
+
+  final UserRole role;
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -19,15 +29,9 @@ class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmController = TextEditingController();
-  final _locationController = TextEditingController(
-    text: 'Secha, Arba Minch',
-  );
 
   bool _obscurePassword = true;
-  bool _obscureConfirm = true;
   bool _acceptTerms = false;
   bool _loading = false;
 
@@ -35,10 +39,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
-    _emailController.dispose();
     _passwordController.dispose();
-    _confirmController.dispose();
-    _locationController.dispose();
     super.dispose();
   }
 
@@ -59,22 +60,36 @@ class _SignupScreenState extends State<SignupScreen> {
     }
 
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await context.read<AuthProvider>().signup(
+          phone: _phoneController.text.trim(),
+          password: _passwordController.text,
+          name: _nameController.text.trim(),
+          role: widget.role,
+        );
     if (!mounted) return;
     setState(() => _loading = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Account created successfully',
-          style: GoogleFonts.plusJakartaSans(),
+    if (widget.role == UserRole.driver) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const DriverRegistrationExtra(),
         ),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _textPrimary,
-      ),
-    );
+      );
+      if (!mounted) return;
+      goToRoleHome(context, widget.role);
+      return;
+    }
 
-    Navigator.of(context).pop();
+    if (widget.role == UserRole.businessOwner) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => const BusinessRegistrationExtra(),
+        ),
+      );
+      return;
+    }
+
+    goToRoleHome(context, widget.role);
   }
 
   @override
@@ -91,7 +106,7 @@ class _SignupScreenState extends State<SignupScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Create Account',
+          'Create ${widget.role.label} Account',
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
             fontSize: 18,
@@ -199,26 +214,6 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
                 const SizedBox(height: 16),
                 _SignupField(
-                  label: 'Email (optional)',
-                  hint: 'you@email.com',
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  prefix: const Icon(
-                    Icons.mail_outline_rounded,
-                    size: 20,
-                    color: _textSecondary,
-                  ),
-                  validator: (value) {
-                    if (value != null &&
-                        value.trim().isNotEmpty &&
-                        !value.contains('@')) {
-                      return 'Enter a valid email';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                _SignupField(
                   label: 'Password',
                   hint: '••••••••',
                   controller: _passwordController,
@@ -243,53 +238,6 @@ class _SignupScreenState extends State<SignupScreen> {
                   validator: (value) {
                     if (value == null || value.length < 6) {
                       return 'Use at least 6 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                _SignupField(
-                  label: 'Confirm Password',
-                  hint: '••••••••',
-                  controller: _confirmController,
-                  obscureText: _obscureConfirm,
-                  prefix: const Icon(
-                    Icons.lock_outline_rounded,
-                    size: 20,
-                    color: _textSecondary,
-                  ),
-                  suffix: IconButton(
-                    onPressed: () {
-                      setState(() => _obscureConfirm = !_obscureConfirm);
-                    },
-                    icon: Icon(
-                      _obscureConfirm
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      color: _textSecondary,
-                      size: 20,
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value != _passwordController.text) {
-                      return 'Passwords do not match';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                _SignupField(
-                  label: 'Location',
-                  hint: 'Secha, Arba Minch',
-                  controller: _locationController,
-                  prefix: const Icon(
-                    Icons.location_on_outlined,
-                    size: 20,
-                    color: _textSecondary,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Enter your location';
                     }
                     return null;
                   },
@@ -392,7 +340,13 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LoginRoleScreen(),
+                          ),
+                        );
+                      },
                       child: Text(
                         'Login',
                         style: GoogleFonts.plusJakartaSans(
