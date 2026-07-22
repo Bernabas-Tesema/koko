@@ -1,0 +1,2 @@
+db:5432:koko_delivery:koko:koko_secret
+db:5432:postgres:koko:koko_secret

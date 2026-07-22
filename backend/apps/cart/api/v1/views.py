@@ -1,0 +1,233 @@
+from decimal import Decimal
+
+from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.views import APIView
+
+from apps.authentication.permissions import IsAuthenticatedAndActive, IsCustomer
+from apps.cart.api.v1.serializers import (
+    AddCartItemSerializer,
+    ApplyCouponSerializer,
+    CartSerializer,
+)
+from apps.cart.models import Cart, CartItem
+from apps.cart.services import CartPricingService, CouponEngine
+from apps.common.responses import success_response
+
+
+def _get_customer(user):
+    profile = getattr(user, "customer_profile", None)
+    if profile is None:
+        raise ValidationError({"detail": "Customer profile required."})
+    return profile
+
+
+def _get_or_create_cart(customer):
+    cart, _ = Cart.objects.get_or_create(customer=customer)
+    return (
+        Cart.objects.select_related("restaurant")
+        .prefetch_related("items__food__images")
+        .get(pk=cart.pk)
+    )
+
+
+def _parse_coords(request):
+    lat = request.query_params.get("lat") or request.data.get("lat")
+    lng = request.query_params.get("lng") or request.data.get("lng")
+    if lat in (None, "") or lng in (None, ""):
+        return None, None
+    try:
+        return float(lat), float(lng)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError({"lat": "lat and lng must be valid numbers."}) from exc
+
+
+def _serialize_cart(cart, request, lat=None, lng=None):
+    try:
+        pricing = CartPricingService.totals(cart, customer_lat=lat, customer_lng=lng)
+    except ValueError as exc:
+        pricing = {"error": str(exc)}
+    # Convert Decimals for JSON-friendliness while keeping serializer context
+    if isinstance(pricing, dict) and "error" not in pricing:
+        pricing = {k: (str(v) if isinstance(v, Decimal) else v) for k, v in pricing.items()}
+    serializer = CartSerializer(cart, context={"request": request, "pricing": pricing})
+    return serializer.data
+
+
+class CartDetailView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def get(self, request):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        lat, lng = _parse_coords(request)
+        return success_response(_serialize_cart(cart, request, lat, lng))
+
+
+class CartAddItemView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def post(self, request):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        serializer = AddCartItemSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        food = serializer.context["food"]
+        quantity = serializer.validated_data["quantity"]
+
+        if cart.restaurant_id and cart.restaurant_id != food.restaurant_id:
+            raise ValidationError(
+                {
+                    "detail": (
+                        "Your cart contains items from another restaurant. "
+                        "Clear the cart before adding items from a different restaurant."
+                    )
+                }
+            )
+
+        if food.stock is not None and quantity > food.stock:
+            raise ValidationError({"quantity": "Requested quantity exceeds available stock."})
+
+        item = cart.items.filter(food=food).first()
+        if item:
+            new_qty = item.quantity + quantity
+            if food.stock is not None and new_qty > food.stock:
+                raise ValidationError({"quantity": "Requested quantity exceeds available stock."})
+            item.quantity = new_qty
+            item.unit_price = food.effective_price
+            item.customizations = serializer.validated_data.get("customizations") or item.customizations
+            if serializer.validated_data.get("notes"):
+                item.notes = serializer.validated_data["notes"]
+            item.save()
+        else:
+            item = CartItem.objects.create(
+                cart=cart,
+                food=food,
+                quantity=quantity,
+                unit_price=food.effective_price,
+                customizations=serializer.validated_data.get("customizations") or {},
+                notes=serializer.validated_data.get("notes") or "",
+            )
+
+        if not cart.restaurant_id:
+            cart.restaurant = food.restaurant
+            cart.save(update_fields=["restaurant", "updated_at"])
+
+        cart = _get_or_create_cart(customer)
+        return success_response(_serialize_cart(cart, request), status=status.HTTP_201_CREATED)
+
+
+class CartItemDeleteView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def delete(self, request, item_id):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        item = cart.items.filter(pk=item_id).first()
+        if not item:
+            raise NotFound("Cart item not found.")
+        item.delete()
+        if not cart.items.exists():
+            cart.restaurant = None
+            cart.coupon_code = ""
+            cart.save(update_fields=["restaurant", "coupon_code", "updated_at"])
+        cart = _get_or_create_cart(customer)
+        return success_response(_serialize_cart(cart, request))
+
+
+class CartItemIncreaseView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def post(self, request, item_id):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        item = cart.items.select_related("food").filter(pk=item_id).first()
+        if not item:
+            raise NotFound("Cart item not found.")
+        if item.food.stock is not None and item.quantity + 1 > item.food.stock:
+            raise ValidationError({"quantity": "Requested quantity exceeds available stock."})
+        item.quantity += 1
+        item.save(update_fields=["quantity", "updated_at"])
+        cart = _get_or_create_cart(customer)
+        return success_response(_serialize_cart(cart, request))
+
+
+class CartItemDecreaseView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def post(self, request, item_id):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        item = cart.items.filter(pk=item_id).first()
+        if not item:
+            raise NotFound("Cart item not found.")
+        if item.quantity <= 1:
+            item.delete()
+            if not cart.items.exists():
+                cart.restaurant = None
+                cart.coupon_code = ""
+                cart.save(update_fields=["restaurant", "coupon_code", "updated_at"])
+        else:
+            item.quantity -= 1
+            item.save(update_fields=["quantity", "updated_at"])
+        cart = _get_or_create_cart(customer)
+        return success_response(_serialize_cart(cart, request))
+
+
+class CartApplyCouponView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def post(self, request):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        serializer = ApplyCouponSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not cart.items.exists() or not cart.restaurant_id:
+            raise ValidationError({"detail": "Cart is empty."})
+
+        subtotal = sum((i.unit_price * i.quantity for i in cart.items.all()), Decimal("0"))
+        try:
+            discount, coupon = CouponEngine.apply(
+                serializer.validated_data["code"], subtotal, cart.restaurant
+            )
+        except ValueError as exc:
+            raise ValidationError({"code": str(exc)}) from exc
+
+        cart.coupon_code = coupon.code
+        cart.save(update_fields=["coupon_code", "updated_at"])
+        cart = _get_or_create_cart(customer)
+        data = _serialize_cart(cart, request)
+        data["coupon_discount"] = str(discount)
+        return success_response(data)
+
+
+class CartCalculateView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def get(self, request):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        lat, lng = _parse_coords(request)
+        try:
+            pricing = CartPricingService.totals(cart, customer_lat=lat, customer_lng=lng)
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        pricing = {k: (str(v) if isinstance(v, Decimal) else v) for k, v in pricing.items()}
+        pricing["coupon_code"] = cart.coupon_code
+        pricing["restaurant_id"] = str(cart.restaurant_id) if cart.restaurant_id else None
+        return success_response(pricing)
+
+
+class CartClearView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def delete(self, request):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        cart.items.all().delete()
+        cart.restaurant = None
+        cart.coupon_code = ""
+        cart.notes = ""
+        cart.save(update_fields=["restaurant", "coupon_code", "notes", "updated_at"])
+        cart = _get_or_create_cart(customer)
+        return success_response(_serialize_cart(cart, request))

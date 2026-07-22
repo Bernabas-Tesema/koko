@@ -1,0 +1,486 @@
+﻿import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../shell/main_nav_shell.dart';
+
+enum OrderStatus { preparing, pickedUp, onTheWay, delivered }
+
+class TrackingScreen extends StatefulWidget {
+  const TrackingScreen({super.key});
+
+  @override
+  State<TrackingScreen> createState() => _TrackingScreenState();
+}
+
+class _TrackingScreenState extends State<TrackingScreen> {
+  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _textPrimary = Color(0xFF222222);
+  static const Color _textSecondary = Color(0xFF666666);
+  static const Color _background = Color(0xFFF8F8F8);
+
+  static const _restaurant = LatLng(6.0267, 37.5565);
+  static const _customer = LatLng(6.0368, 37.5482);
+  static final _driverStart = LatLng(6.0288, 37.5540);
+
+  late LatLng _driver;
+  OrderStatus _status = OrderStatus.preparing;
+  Timer? _statusTimer;
+  Timer? _driverTimer;
+  int _etaMinutes = 30;
+
+  @override
+  void initState() {
+    super.initState();
+    _driver = _driverStart;
+    _statusTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_status == OrderStatus.preparing) {
+          _status = OrderStatus.pickedUp;
+          _etaMinutes = 22;
+        } else if (_status == OrderStatus.pickedUp) {
+          _status = OrderStatus.onTheWay;
+          _etaMinutes = 14;
+        } else if (_status == OrderStatus.onTheWay) {
+          _status = OrderStatus.delivered;
+          _etaMinutes = 0;
+          _driverTimer?.cancel();
+          _statusTimer?.cancel();
+        }
+      });
+    });
+
+    _driverTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+      if (!mounted || _status == OrderStatus.preparing || _status == OrderStatus.delivered) {
+        return;
+      }
+      setState(() {
+        _driver = LatLng(
+          _driver.latitude + (_customer.latitude - _driver.latitude) * 0.08,
+          _driver.longitude + (_customer.longitude - _driver.longitude) * 0.08,
+        );
+        if (_etaMinutes > 1) _etaMinutes -= 1;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    _driverTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _callDriver() async {
+    final uri = Uri(scheme: 'tel', path: '+251911234567');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
+  }
+
+  int get _statusIndex {
+    switch (_status) {
+      case OrderStatus.preparing:
+        return 0;
+      case OrderStatus.pickedUp:
+        return 1;
+      case OrderStatus.onTheWay:
+        return 2;
+      case OrderStatus.delivered:
+        return 3;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _background,
+      body: Stack(
+        children: [
+          FlutterMap(
+            options: MapOptions(
+              initialCenter: LatLng(
+                (_restaurant.latitude + _customer.latitude) / 2,
+                (_restaurant.longitude + _customer.longitude) / 2,
+              ),
+              initialZoom: 14.2,
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.kokodelivery.koko_delivery',
+              ),
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: [_restaurant, _driver, _customer],
+                    color: _orange.withValues(alpha: 0.8),
+                    strokeWidth: 4,
+                  ),
+                ],
+              ),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: _restaurant,
+                    width: 48,
+                    height: 48,
+                    child: const _MapPin(
+                      icon: Icons.storefront_rounded,
+                      color: Color(0xFF222222),
+                    ),
+                  ),
+                  Marker(
+                    point: _driver,
+                    width: 52,
+                    height: 52,
+                    child: const _MapPin(
+                      icon: Icons.delivery_dining_rounded,
+                      color: _orange,
+                    ),
+                  ),
+                  Marker(
+                    point: _customer,
+                    width: 48,
+                    height: 48,
+                    child: const _MapPin(
+                      icon: Icons.home_rounded,
+                      color: Color(0xFF22C55E),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  _RoundBtn(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x22000000),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      _etaMinutes == 0 ? 'Delivered' : 'ETA $_etaMinutes min',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: _textPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 16 + MediaQuery.paddingOf(context).bottom),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x22000000),
+                    blurRadius: 24,
+                    offset: Offset(0, -8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0E0E0),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Status',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: _textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _StatusTimeline(activeIndex: _statusIndex),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: _background,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.network(
+                            'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop',
+                            width: 58,
+                            height: 58,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 58,
+                              height: 58,
+                              color: const Color(0xFFFFF3E0),
+                              child: const Icon(Icons.person, color: _orange),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Dawit Mekonnen',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: _textPrimary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '+251 91 123 4567',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: _textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Vehicle: Bajaj · AAM-4521',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: _textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          children: [
+                            Text(
+                              'ETA',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              _etaMinutes == 0 ? 'Now' : '$_etaMinutes min',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _orange,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: _callDriver,
+                      icon: const Icon(Icons.phone_rounded),
+                      label: Text(
+                        'Call Driver',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _orange,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_status == OrderStatus.delivered) ...[
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute<void>(builder: (_) => const MainNavShell()),
+                          (route) => false,
+                        );
+                      },
+                      child: Text(
+                        'Back Home',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: _orange,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapPin extends StatelessWidget {
+  const _MapPin({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Icon(icon, color: Colors.white, size: 22),
+    );
+  }
+}
+
+class _RoundBtn extends StatelessWidget {
+  const _RoundBtn({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Color(0xFF222222)),
+      ),
+    );
+  }
+}
+
+class _StatusTimeline extends StatelessWidget {
+  const _StatusTimeline({required this.activeIndex});
+
+  final int activeIndex;
+
+  static const _labels = ['Preparing', 'Picked Up', 'On the Way', 'Delivered'];
+  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _textSecondary = Color(0xFF666666);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(_labels.length * 2 - 1, (index) {
+        if (index.isOdd) {
+          final lineIndex = index ~/ 2;
+          final done = lineIndex < activeIndex;
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Container(
+                height: 3,
+                color: done ? _orange : const Color(0xFFE5E5E5),
+              ),
+            ),
+          );
+        }
+        final step = index ~/ 2;
+        final active = step <= activeIndex;
+        return SizedBox(
+          width: 62,
+          child: Column(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: active ? _orange : const Color(0xFFE5E5E5),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  active ? Icons.check_rounded : Icons.circle,
+                  size: active ? 16 : 8,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _labels[step],
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  color: active ? _orange : _textSecondary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}

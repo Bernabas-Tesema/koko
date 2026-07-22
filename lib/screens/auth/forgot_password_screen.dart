@@ -1,0 +1,273 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'login_screen.dart';
+import 'otp_verification_screen.dart';
+
+class ForgotPasswordScreen extends StatefulWidget {
+  const ForgotPasswordScreen({super.key});
+
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _textPrimary = Color(0xFF222222);
+  static const Color _textSecondary = Color(0xFF666666);
+  static const Color _inputFill = Color(0xFFF3F3F3);
+
+  final _formKey = GlobalKey<FormState>();
+  final _phoneController = TextEditingController();
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendOtp() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    final phone = _phoneController.text.trim();
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OtpVerificationScreen(
+          phone: phone,
+          onVerified: () {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute<void>(
+                builder: (ctx) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Phone verified. You can log in now.',
+                          style: GoogleFonts.plusJakartaSans(),
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: _textPrimary,
+                      ),
+                    );
+                  });
+                  return const LoginScreen();
+                },
+              ),
+              (route) => false,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          color: _textPrimary,
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 220,
+                    height: 180,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7EB),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned(
+                          top: 28,
+                          child: Icon(
+                            Icons.lock_reset_rounded,
+                            size: 72,
+                            color: _orange.withValues(alpha: 0.95),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 28,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.06),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.sms_outlined,
+                                  size: 18,
+                                  color: _orange,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'OTP Ready',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: _textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                Text(
+                  'Forgot Password',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textPrimary,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Enter your phone number and we’ll send a verification code to reset your password.',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textSecondary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'Phone Number',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s]')),
+                  ],
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().length < 9) {
+                      return 'Enter a valid phone number';
+                    }
+                    return null;
+                  },
+                  decoration: InputDecoration(
+                    hintText: '+251 9_ ___ ____',
+                    filled: true,
+                    fillColor: _inputFill,
+                    prefixIcon: const Icon(
+                      Icons.phone_outlined,
+                      size: 20,
+                      color: _textSecondary,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _orange, width: 1.4),
+                    ),
+                    hintStyle: GoogleFonts.plusJakartaSans(
+                      color: const Color(0xFF9E9E9E),
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: _loading ? null : _sendOtp,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _orange,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: _orange.withValues(alpha: 0.65),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: _loading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            'Send OTP',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

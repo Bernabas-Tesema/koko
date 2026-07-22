@@ -1,0 +1,168 @@
+from decimal import Decimal
+
+from django.db import transaction
+from rest_framework import serializers
+
+from apps.drivers.models import DriverProfile
+from apps.orders.models import Order
+from apps.payments.models import Wallet, WithdrawalRequest
+from apps.reviews.models import DriverReview
+from apps.users.models import Role, User
+
+
+class DriverRegisterSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=150)
+    phone = serializers.CharField(max_length=32)
+    password = serializers.CharField(write_only=True, min_length=6)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    national_id = serializers.CharField(max_length=64)
+    vehicle_type = serializers.ChoiceField(choices=DriverProfile.VehicleType.choices)
+    plate_number = serializers.CharField(max_length=32)
+    emergency_contact_name = serializers.CharField(max_length=150)
+    emergency_contact_phone = serializers.CharField(max_length=32)
+    driving_license = serializers.FileField()
+    photo = serializers.ImageField(required=False, allow_null=True)
+    vehicle_photo = serializers.ImageField(required=False, allow_null=True)
+    insurance = serializers.FileField(required=False, allow_null=True)
+
+    def validate_phone(self, value):
+        if User.objects.filter(phone=value).exists():
+            raise serializers.ValidationError("Phone already registered")
+        return value
+
+    @transaction.atomic
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        photo = validated_data.pop("photo", None)
+        vehicle_photo = validated_data.pop("vehicle_photo", None)
+        insurance = validated_data.pop("insurance", None)
+        driving_license = validated_data.pop("driving_license")
+        role, _ = Role.objects.get_or_create(
+            code=Role.Code.DELIVERY_DRIVER, defaults={"name": "Delivery Driver"}
+        )
+        user = User.objects.create_user(
+            phone=validated_data["phone"],
+            password=password,
+            full_name=validated_data["full_name"],
+            email=validated_data.get("email") or None,
+            role=role,
+            status=User.Status.PENDING,
+        )
+        profile = DriverProfile.objects.create(
+            user=user,
+            national_id=validated_data["national_id"],
+            vehicle_type=validated_data["vehicle_type"],
+            plate_number=validated_data["plate_number"],
+            emergency_contact_name=validated_data["emergency_contact_name"],
+            emergency_contact_phone=validated_data["emergency_contact_phone"],
+            driving_license=driving_license,
+            photo=photo,
+            vehicle_photo=vehicle_photo,
+            insurance=insurance,
+            status=DriverProfile.Status.PENDING,
+        )
+        Wallet.objects.get_or_create(user=user)
+        return profile
+
+
+class DriverProfileSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    phone = serializers.CharField(source="user.phone", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    user_status = serializers.CharField(source="user.status", read_only=True)
+
+    class Meta:
+        model = DriverProfile
+        fields = (
+            "id",
+            "full_name",
+            "phone",
+            "email",
+            "user_status",
+            "photo",
+            "vehicle_type",
+            "plate_number",
+            "status",
+            "rating",
+            "rating_count",
+            "current_latitude",
+            "current_longitude",
+            "last_location_at",
+            "total_deliveries",
+            "approved_at",
+            "rejection_reason",
+            "created_at",
+        )
+
+
+class DriverOrderSerializer(serializers.ModelSerializer):
+    restaurant_name = serializers.CharField(source="restaurant.name", read_only=True)
+    customer_name = serializers.CharField(source="customer.user.full_name", read_only=True)
+
+    class Meta:
+        model = Order
+        fields = (
+            "id",
+            "order_number",
+            "status",
+            "restaurant_name",
+            "customer_name",
+            "delivery_address",
+            "delivery_latitude",
+            "delivery_longitude",
+            "total_amount",
+            "delivery_fee",
+            "notes",
+            "picked_up_at",
+            "delivered_at",
+            "created_at",
+        )
+
+
+class GPSUpdateSerializer(serializers.Serializer):
+    lat = serializers.DecimalField(max_digits=9, decimal_places=6)
+    lng = serializers.DecimalField(max_digits=9, decimal_places=6)
+    speed = serializers.FloatField(required=False, allow_null=True)
+    heading = serializers.FloatField(required=False, allow_null=True)
+    order_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class AvailabilitySerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=["online", "offline"])
+
+
+class WithdrawSerializer(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("1"))
+    account_name = serializers.CharField(max_length=150)
+    account_number = serializers.CharField(max_length=64)
+    bank_name = serializers.CharField(max_length=100)
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class WalletSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Wallet
+        fields = ("id", "balance", "currency", "is_locked", "updated_at")
+
+
+class WithdrawalRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WithdrawalRequest
+        fields = (
+            "id",
+            "amount",
+            "account_name",
+            "account_number",
+            "bank_name",
+            "status",
+            "note",
+            "created_at",
+        )
+
+
+class DriverReviewSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source="customer.user.full_name", read_only=True)
+
+    class Meta:
+        model = DriverReview
+        fields = ("id", "rating", "comment", "customer_name", "created_at")

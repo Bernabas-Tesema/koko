@@ -1,0 +1,134 @@
+﻿from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from apps.cart.services import haversine_km
+from apps.drivers.models import DriverProfile
+from apps.notifications.services import NotificationService
+from apps.orders.models import Order
+from apps.orders.services import OrderService
+from apps.payments.models import Transaction, Wallet
+
+
+class DriverAssignmentService:
+    @staticmethod
+    def find_nearest_driver(order: Order, max_km: float = 10.0):
+        drivers = DriverProfile.objects.filter(
+            status=DriverProfile.Status.ONLINE,
+            current_latitude__isnull=False,
+            current_longitude__isnull=False,
+        )
+        best = None
+        best_distance = None
+        for driver in drivers:
+            dist = haversine_km(
+                order.restaurant.latitude,
+                order.restaurant.longitude,
+                driver.current_latitude,
+                driver.current_longitude,
+            )
+            if dist <= max_km and (best_distance is None or dist < best_distance):
+                best = driver
+                best_distance = dist
+        return best
+
+    @staticmethod
+    @transaction.atomic
+    def auto_assign(order: Order):
+        driver = DriverAssignmentService.find_nearest_driver(order)
+        if not driver:
+            return None
+        order.driver = driver
+        order.save(update_fields=["driver", "updated_at"])
+        OrderService.update_status(order, Order.Status.DRIVER_ASSIGNED, note="Auto assigned")
+        NotificationService.notify_user(
+            driver.user,
+            title="New Delivery",
+            body=f"New delivery request {order.order_number}",
+            data={"order_id": str(order.id)},
+            audience="driver",
+        )
+        return driver
+
+    @staticmethod
+    def update_gps(driver: DriverProfile, *, latitude, longitude, speed=None, heading=None, order=None):
+        from apps.drivers.models import DriverLocationHistory
+        from apps.orders.models import OrderGPSPoint
+
+        driver.current_latitude = latitude
+        driver.current_longitude = longitude
+        driver.last_location_at = timezone.now()
+        driver.save(update_fields=["current_latitude", "current_longitude", "last_location_at", "updated_at"])
+        DriverLocationHistory.objects.create(
+            driver=driver,
+            order=order,
+            latitude=latitude,
+            longitude=longitude,
+            speed=speed,
+            heading=heading,
+        )
+        if order:
+            OrderGPSPoint.objects.create(
+                order=order,
+                driver=driver,
+                latitude=latitude,
+                longitude=longitude,
+                speed=speed,
+                heading=heading,
+            )
+        return driver
+
+
+class WalletService:
+    @staticmethod
+    @transaction.atomic
+    def credit(user, amount: Decimal, *, reference="", metadata=None):
+        wallet, _ = Wallet.objects.select_for_update().get_or_create(user=user)
+        wallet.balance = F("balance") + amount
+        wallet.save(update_fields=["balance", "updated_at"])
+        wallet.refresh_from_db()
+        return Transaction.objects.create(
+            user=user,
+            tx_type=Transaction.TxType.EARNING,
+            amount=amount,
+            balance_after=wallet.balance,
+            reference=reference,
+            metadata=metadata or {},
+        )
+
+    @staticmethod
+    @transaction.atomic
+    def request_withdrawal(user, *, amount: Decimal, account_name, account_number, bank_name, note=""):
+        from apps.payments.models import WithdrawalRequest
+
+        if amount <= 0:
+            raise ValueError("Amount must be positive")
+        wallet, _ = Wallet.objects.select_for_update().get_or_create(user=user)
+        if wallet.is_locked:
+            raise ValueError("Wallet is locked")
+        if wallet.balance < amount:
+            raise ValueError("Insufficient balance")
+        withdrawal = WithdrawalRequest.objects.create(
+            wallet=wallet,
+            amount=amount,
+            account_name=account_name,
+            account_number=account_number,
+            bank_name=bank_name,
+            note=note,
+        )
+        wallet.balance = F("balance") - amount
+        wallet.save(update_fields=["balance", "updated_at"])
+        wallet.refresh_from_db()
+        Transaction.objects.create(
+            user=user,
+            tx_type=Transaction.TxType.WITHDRAWAL,
+            amount=amount,
+            balance_after=wallet.balance,
+            reference=str(withdrawal.id),
+            metadata={"withdrawal_id": str(withdrawal.id)},
+            status="pending",
+        )
+        return withdrawal
+
