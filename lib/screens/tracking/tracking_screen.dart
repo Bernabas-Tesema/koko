@@ -101,12 +101,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
     return Scaffold(
       backgroundColor: _background,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          LiveTrackMap(
-            restaurant: _restaurant,
-            customer: _customer,
-            driver: _driver,
-            showLegend: false,
+          Positioned.fill(
+            child: LiveTrackMap(
+              restaurant: _restaurant,
+              customer: _customer,
+              driver: _driver,
+              showLegend: false,
+            ),
           ),
           SafeArea(
             child: Padding(

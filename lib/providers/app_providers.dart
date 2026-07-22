@@ -130,30 +130,99 @@ class FavoritesProvider extends ChangeNotifier {
   }
 }
 
+class AuthAccount {
+  AuthAccount({
+    required this.phone,
+    required this.password,
+    required this.role,
+    required this.fullName,
+    this.adminIssued = false,
+  });
+
+  final String phone;
+  String password;
+  final UserRole role;
+  String fullName;
+  final bool adminIssued;
+}
+
+class AuthException implements Exception {
+  AuthException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class AuthProvider extends ChangeNotifier {
   bool _isAuthenticated = false;
   String _phone = '';
   String _fullName = '';
   UserRole _role = UserRole.customer;
+  bool _adminIssued = false;
+
+  /// In-memory account directory (mock of backend / admin panel).
+  final List<AuthAccount> _accounts = [
+    AuthAccount(
+      phone: '0913261014',
+      password: '12345678',
+      role: UserRole.driver,
+      fullName: 'KOKO Driver',
+      adminIssued: true,
+    ),
+    AuthAccount(
+      phone: '0911000000',
+      password: '12345678',
+      role: UserRole.businessOwner,
+      fullName: 'Secha Kitchen Owner',
+    ),
+    AuthAccount(
+      phone: '0911223344',
+      password: '12345678',
+      role: UserRole.customer,
+      fullName: 'KOKO Customer',
+    ),
+  ];
 
   bool get isAuthenticated => _isAuthenticated;
   String get phone => _phone;
   String get email => _phone;
   String get fullName => _fullName;
   UserRole get role => _role;
+  bool get isAdminIssuedAccount => _adminIssued;
 
-  Future<void> login({
+  static String normalizePhone(String phone) =>
+      phone.replaceAll(RegExp(r'[\s+\-]'), '');
+
+  AuthAccount? _findByPhone(String phone) {
+    final normalized = normalizePhone(phone);
+    for (final account in _accounts) {
+      if (normalizePhone(account.phone) == normalized) return account;
+    }
+    return null;
+  }
+
+  /// Login with phone + password only. Role is resolved from the account.
+  Future<UserRole> login({
     required String phone,
     required String password,
-    required UserRole role,
-    String fullName = '',
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    _phone = phone;
-    _fullName = fullName.isEmpty ? _defaultNameFor(role) : fullName;
-    _role = role;
+    final account = _findByPhone(phone);
+    if (account == null) {
+      throw AuthException('No account found for this phone number');
+    }
+    if (account.password != password) {
+      throw AuthException('Incorrect password');
+    }
+
+    _phone = account.phone;
+    _fullName = account.fullName;
+    _role = account.role;
+    _adminIssued = account.adminIssued;
     _isAuthenticated = true;
     notifyListeners();
+    return account.role;
   }
 
   Future<void> signup({
@@ -163,10 +232,38 @@ class AuthProvider extends ChangeNotifier {
     required UserRole role,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    _phone = phone;
+    if (role == UserRole.driver) {
+      throw AuthException(
+        'Driver accounts are issued by KOKO admin. Contact support.',
+      );
+    }
+    final existing = _findByPhone(phone);
+    if (existing != null) {
+      throw AuthException('An account already exists for this phone');
+    }
+
+    final account = AuthAccount(
+      phone: normalizePhone(phone),
+      password: password,
+      role: role,
+      fullName: name,
+    );
+    _accounts.add(account);
+
+    _phone = account.phone;
     _fullName = name;
     _role = role;
+    _adminIssued = false;
     _isAuthenticated = true;
+    notifyListeners();
+  }
+
+  void updateProfileName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    _fullName = trimmed;
+    final account = _findByPhone(_phone);
+    if (account != null) account.fullName = trimmed;
     notifyListeners();
   }
 
@@ -175,17 +272,7 @@ class AuthProvider extends ChangeNotifier {
     _phone = '';
     _fullName = '';
     _role = UserRole.customer;
+    _adminIssued = false;
     notifyListeners();
-  }
-
-  String _defaultNameFor(UserRole role) {
-    switch (role) {
-      case UserRole.customer:
-        return 'KOKO Customer';
-      case UserRole.businessOwner:
-        return 'Restaurant Owner';
-      case UserRole.driver:
-        return 'KOKO Driver';
-    }
   }
 }

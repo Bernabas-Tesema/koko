@@ -33,12 +33,15 @@ class DriverLiveTrackScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F8F8),
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          LiveTrackMap(
-            restaurant: job.pickup,
-            customer: job.dropoff,
-            driver: driver.currentLocation,
-            showLegend: true,
+          Positioned.fill(
+            child: LiveTrackMap(
+              restaurant: job.pickup,
+              customer: job.dropoff,
+              driver: driver.currentLocation,
+              showLegend: true,
+            ),
           ),
           SafeArea(
             child: Padding(

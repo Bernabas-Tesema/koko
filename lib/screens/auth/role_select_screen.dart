@@ -5,11 +5,11 @@ import '../../models/user_role.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
 
-/// Create-account entry matching the KOKO marketing layout.
+/// Create-account entry — Customer or Restaurant only.
+/// Drivers receive credentials from KOKO admin and use Login.
 class RoleSelectScreen extends StatelessWidget {
   const RoleSelectScreen({super.key, this.forSignup = true});
 
-  /// Kept for call-site compatibility; this screen is always create-account.
   final bool forSignup;
 
   static const Color _orange = Color(0xFFF59E0B);
@@ -49,7 +49,7 @@ class RoleSelectScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Choose how you want to use KOKO Delivery.',
+                'Customers and restaurants can register here. Drivers use login credentials from admin.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   color: _textSecondary,
@@ -104,7 +104,7 @@ class RoleSelectScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const LoginRoleScreen(),
+                      builder: (_) => const LoginScreen(),
                     ),
                   );
                 },
@@ -121,103 +121,6 @@ class RoleSelectScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-/// Login role picker (includes Driver).
-class LoginRoleScreen extends StatelessWidget {
-  const LoginRoleScreen({super.key});
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F8F8),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          color: _textPrimary,
-        ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Login',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textPrimary,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Choose your account type to continue.',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 24),
-              _AccountOptionCard(
-                emoji: '🍔',
-                title: 'Customer',
-                lines: const ['Order food from local restaurants'],
-                onTap: () => _login(context, UserRole.customer),
-              ),
-              const SizedBox(height: 14),
-              _AccountOptionCard(
-                emoji: '🏪',
-                title: 'Restaurant',
-                lines: const ['Manage your restaurant and orders'],
-                onTap: () => _login(context, UserRole.businessOwner),
-              ),
-              const SizedBox(height: 14),
-              _AccountOptionCard(
-                emoji: '🛵',
-                title: 'Driver',
-                lines: const ['Deliver orders and earn with KOKO'],
-                onTap: () => _login(context, UserRole.driver),
-              ),
-              const Spacer(),
-              Center(
-                child: TextButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SignupScreen(role: UserRole.driver),
-                      ),
-                    );
-                  },
-                  child: Text(
-                    'New driver? Register here',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _orange,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _login(BuildContext context, UserRole role) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => LoginScreen(role: role)),
     );
   }
 }

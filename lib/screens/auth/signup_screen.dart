@@ -7,8 +7,7 @@ import '../../core/navigation/role_home.dart';
 import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
 import '../business/business_registration_extra.dart';
-import '../driver/driver_registration_extra.dart';
-import 'role_select_screen.dart';
+import 'login_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key, this.role = UserRole.customer});
@@ -60,25 +59,27 @@ class _SignupScreenState extends State<SignupScreen> {
     }
 
     setState(() => _loading = true);
-    await context.read<AuthProvider>().signup(
-          phone: _phoneController.text.trim(),
-          password: _passwordController.text,
-          name: _nameController.text.trim(),
-          role: widget.role,
-        );
-    if (!mounted) return;
-    setState(() => _loading = false);
-
-    if (widget.role == UserRole.driver) {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => const DriverRegistrationExtra(),
+    try {
+      await context.read<AuthProvider>().signup(
+            phone: _phoneController.text.trim(),
+            password: _passwordController.text,
+            name: _nameController.text.trim(),
+            role: widget.role,
+          );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
         ),
       );
-      if (!mounted) return;
-      goToRoleHome(context, widget.role);
       return;
     }
+    if (!mounted) return;
+    setState(() => _loading = false);
 
     if (widget.role == UserRole.businessOwner) {
       Navigator.of(context).pushReplacement(
@@ -343,7 +344,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => const LoginRoleScreen(),
+                            builder: (_) => const LoginScreen(),
                           ),
                         );
                       },

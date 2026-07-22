@@ -87,128 +87,140 @@ class _LiveTrackMapState extends State<LiveTrackMap>
 
   @override
   Widget build(BuildContext context) {
-    final map = ClipRRect(
-      borderRadius: widget.height == null
-          ? BorderRadius.zero
-          : BorderRadius.circular(18),
-      child: Stack(
-        children: [
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _center,
-              initialZoom: 14.1,
-              interactionOptions: InteractionOptions(
-                flags: widget.interactive
-                    ? InteractiveFlag.all
-                    : InteractiveFlag.none,
-              ),
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.kokodelivery.koko_delivery',
-              ),
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: _route,
-                    color: _orange.withValues(alpha: 0.85),
-                    strokeWidth: 4.5,
-                  ),
-                ],
-              ),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: widget.restaurant,
-                    width: 46,
-                    height: 46,
-                    child: const _Pin(
-                      icon: Icons.storefront_rounded,
-                      color: Color(0xFF222222),
+    final map = LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.sizeOf(context).width;
+        final h = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : (widget.height ?? 280);
+        return SizedBox(
+          width: w,
+          height: widget.height ?? h,
+          child: ClipRRect(
+            borderRadius: widget.height == null
+                ? BorderRadius.zero
+                : BorderRadius.circular(18),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: _center,
+                    initialZoom: 14.1,
+                    interactionOptions: InteractionOptions(
+                      flags: widget.interactive
+                          ? InteractiveFlag.all
+                          : InteractiveFlag.none,
                     ),
                   ),
-                  Marker(
-                    point: widget.customer,
-                    width: 46,
-                    height: 46,
-                    child: const _Pin(
-                      icon: Icons.home_rounded,
-                      color: Color(0xFF22C55E),
-                    ),
-                  ),
-                  if (widget.driver != null)
-                    Marker(
-                      point: widget.driver!,
-                      width: 56,
-                      height: 56,
-                      child: widget.pulseDriver
-                          ? AnimatedBuilder(
-                              animation: _pulse,
-                              builder: (context, child) {
-                                final t = _pulse.value;
-                                return Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Container(
-                                      width: 42 + t * 14,
-                                      height: 42 + t * 14,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: _orange.withValues(
-                                          alpha: 0.22 - t * 0.12,
-                                        ),
-                                      ),
-                                    ),
-                                    child!,
-                                  ],
-                                );
-                              },
-                              child: const _Pin(
-                                icon: Icons.delivery_dining_rounded,
-                                color: _orange,
-                                size: 52,
-                              ),
-                            )
-                          : const _Pin(
-                              icon: Icons.delivery_dining_rounded,
-                              color: _orange,
-                              size: 52,
-                            ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          if (widget.showLegend)
-            Positioned(
-              left: 12,
-              bottom: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.95),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _LegendDot(color: const Color(0xFF222222), label: 'Store'),
-                    const SizedBox(width: 10),
-                    _LegendDot(color: _orange, label: 'Driver'),
-                    const SizedBox(width: 10),
-                    _LegendDot(color: const Color(0xFF22C55E), label: 'You'),
+                    TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.kokodelivery.koko_delivery',
+                    ),
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: _route,
+                          color: _orange.withValues(alpha: 0.85),
+                          strokeWidth: 4.5,
+                        ),
+                      ],
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: widget.restaurant,
+                          width: 46,
+                          height: 46,
+                          child: const _Pin(
+                            icon: Icons.storefront_rounded,
+                            color: Color(0xFF222222),
+                          ),
+                        ),
+                        Marker(
+                          point: widget.customer,
+                          width: 46,
+                          height: 46,
+                          child: const _Pin(
+                            icon: Icons.home_rounded,
+                            color: Color(0xFF22C55E),
+                          ),
+                        ),
+                        if (widget.driver != null)
+                          Marker(
+                            point: widget.driver!,
+                            width: 56,
+                            height: 56,
+                            child: widget.pulseDriver
+                                ? AnimatedBuilder(
+                                    animation: _pulse,
+                                    builder: (context, child) {
+                                      final t = _pulse.value;
+                                      return Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          Container(
+                                            width: 42 + t * 14,
+                                            height: 42 + t * 14,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: _orange.withValues(
+                                                alpha: 0.22 - t * 0.12,
+                                              ),
+                                            ),
+                                          ),
+                                          child!,
+                                        ],
+                                      );
+                                    },
+                                    child: const _Pin(
+                                      icon: Icons.delivery_dining_rounded,
+                                      color: _orange,
+                                      size: 52,
+                                    ),
+                                  )
+                                : const _Pin(
+                                    icon: Icons.delivery_dining_rounded,
+                                    color: _orange,
+                                    size: 52,
+                                  ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-              ),
+                if (widget.showLegend)
+                  Positioned(
+                    left: 12,
+                    bottom: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _LegendDot(color: const Color(0xFF222222), label: 'Store'),
+                          const SizedBox(width: 10),
+                          _LegendDot(color: _orange, label: 'Driver'),
+                          const SizedBox(width: 10),
+                          _LegendDot(color: const Color(0xFF22C55E), label: 'You'),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
+          ),
+        );
+      },
     );
 
-    if (widget.height == null) return map;
-    return SizedBox(height: widget.height, width: double.infinity, child: map);
+    return map;
   }
 }
 

@@ -185,6 +185,16 @@ class BusinessProvider extends ChangeNotifier {
   String address = 'Secha Main Road, Arba Minch';
   String businessType = 'Restaurant';
   String tinNumber = '';
+  String businessLicenseDoc = '';
+  String tradeLicenseDoc = '';
+  String ownerIdDoc = '';
+  String healthCertificateDoc = '';
+  List<String> get uploadedDocuments => [
+        if (businessLicenseDoc.isNotEmpty) 'Business license: $businessLicenseDoc',
+        if (tradeLicenseDoc.isNotEmpty) 'Trade license: $tradeLicenseDoc',
+        if (ownerIdDoc.isNotEmpty) 'Owner ID: $ownerIdDoc',
+        if (healthCertificateDoc.isNotEmpty) 'Health certificate: $healthCertificateDoc',
+      ];
   double deliveryRadiusKm = 4.5;
   double minOrder = 100;
 
@@ -442,8 +452,12 @@ class BusinessProvider extends ChangeNotifier {
     required String ownerName,
     required String restaurantName,
     required String address,
+    required String tin,
+    required String businessLicenseDoc,
+    required String tradeLicenseDoc,
+    required String ownerIdDoc,
     String businessType = 'Restaurant',
-    String tin = '',
+    String healthCertificateDoc = '',
   }) {
     final normalized = phone.replaceAll(RegExp(r'\s+'), '');
     this.ownerName = ownerName;
@@ -451,7 +465,11 @@ class BusinessProvider extends ChangeNotifier {
     this.address = address;
     this.phone = phone;
     this.businessType = businessType;
-    tinNumber = tin;
+    tinNumber = tin.trim();
+    this.businessLicenseDoc = businessLicenseDoc;
+    this.tradeLicenseDoc = tradeLicenseDoc;
+    this.ownerIdDoc = ownerIdDoc;
+    this.healthCertificateDoc = healthCertificateDoc;
     _pendingPhones.add(normalized);
     _approvedPhones.remove(normalized);
     approvalStatus = ApprovalStatus.pending;

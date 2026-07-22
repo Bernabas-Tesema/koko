@@ -8,6 +8,7 @@ import '../auth/role_select_screen.dart';
 import '../notifications/notification_screen.dart';
 import '../profile/support_screen.dart';
 import 'driver_deliveries_screen.dart';
+import 'driver_edit_profile_screen.dart';
 import 'driver_registration_extra.dart';
 
 class DriverProfileScreen extends StatelessWidget {
@@ -201,6 +202,17 @@ class DriverProfileScreen extends StatelessWidget {
           _MenuSection(
             children: [
               _MenuTile(
+                icon: Icons.person_outline_rounded,
+                title: 'Edit profile',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DriverEditProfileScreen(),
+                    ),
+                  );
+                },
+              ),
+              _MenuTile(
                 icon: Icons.local_shipping_outlined,
                 title: 'Delivery history',
                 onTap: () {
@@ -212,8 +224,8 @@ class DriverProfileScreen extends StatelessWidget {
                 },
               ),
               _MenuTile(
-                icon: Icons.edit_note_rounded,
-                title: 'Vehicle & license',
+                icon: Icons.two_wheeler_outlined,
+                title: 'Vehicle details',
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(

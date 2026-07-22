@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/business_provider.dart';
+import '../../providers/driver_provider.dart';
 import '../../screens/business/business_pending_screen.dart';
 import '../../screens/business/business_shell.dart';
 import '../../screens/driver/driver_shell.dart';
@@ -31,6 +32,13 @@ void goToRoleHome(BuildContext context, UserRole role) {
     final business = context.read<BusinessProvider>();
     business.syncApprovalForPhone(auth.phone);
     approval = business.approvalStatus;
+  }
+  if (role == UserRole.driver) {
+    final auth = context.read<AuthProvider>();
+    context.read<DriverProvider>().syncProfile(
+          phone: auth.phone,
+          name: auth.fullName.isNotEmpty ? auth.fullName : 'KOKO Driver',
+        );
   }
 
   Navigator.of(context).pushAndRemoveUntil(

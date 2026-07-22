@@ -83,7 +83,40 @@ class BusinessPendingScreen extends StatelessWidget {
                     _InfoRow(label: 'Restaurant', value: business.restaurantName),
                     _InfoRow(label: 'Owner', value: business.ownerName.isEmpty ? auth.fullName : business.ownerName),
                     _InfoRow(label: 'Phone', value: business.phone.isEmpty ? auth.phone : business.phone),
+                    _InfoRow(label: 'TIN', value: business.tinNumber.isEmpty ? '—' : business.tinNumber),
                     _InfoRow(label: 'Status', value: business.approvalStatus.name.toUpperCase()),
+                    if (business.uploadedDocuments.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Submitted documents',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: const Color(0xFF666666),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final doc in business.uploadedDocuments)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.description_outlined, size: 16, color: Color(0xFFF59E0B)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  doc,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: const Color(0xFF222222),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),

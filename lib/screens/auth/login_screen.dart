@@ -4,15 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/role_home.dart';
-import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
 import 'forgot_password_screen.dart';
-import 'signup_screen.dart';
+import 'role_select_screen.dart';
 
+/// Single login — role is detected from phone + password.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.role = UserRole.customer});
-
-  final UserRole role;
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -42,14 +40,25 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    await context.read<AuthProvider>().login(
-          phone: _phoneController.text.trim(),
-          password: _passwordController.text,
-          role: widget.role,
-        );
-    if (!mounted) return;
-    setState(() => _loading = false);
-    goToRoleHome(context, widget.role);
+    try {
+      final role = await context.read<AuthProvider>().login(
+            phone: _phoneController.text.trim(),
+            password: _passwordController.text,
+          );
+      if (!mounted) return;
+      goToRoleHome(context, role);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -123,17 +132,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Sign in as ${widget.role.label}',
+                          'Enter your credentials — KOKO opens the right dashboard for you.',
                           style: GoogleFonts.plusJakartaSans(
                             color: _textSecondary,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
+                            height: 1.4,
                           ),
                         ),
                         const SizedBox(height: 28),
                         _AuthField(
                           label: 'Phone Number',
-                          hint: '+251 9_ ___ ____',
+                          hint: '0913 261 014',
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           inputFormatters: [
@@ -265,67 +275,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 22),
-                        Row(
-                          children: [
-                            const Expanded(child: Divider(color: _border)),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Text(
-                                'Or continue with',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _textSecondary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            const Expanded(child: Divider(color: _border)),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        SizedBox(
+                        const SizedBox(height: 20),
+                        Container(
                           width: double.infinity,
-                          height: 54,
-                          child: OutlinedButton(
-                            onPressed: () {},
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _textPrimary,
-                              side: const BorderSide(color: _border, width: 1.2),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 22,
-                                  height: 22,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(4),
-                                    color: Colors.white,
-                                    border: Border.all(color: _border),
-                                  ),
-                                  child: Text(
-                                    'G',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: const Color(0xFFEA4335),
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'Continue with Google',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8F8F8),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            'Drivers: use the phone & password given by KOKO admin. Customers and restaurants can create an account.',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: _textSecondary,
+                              fontSize: 12,
+                              height: 1.4,
                             ),
                           ),
                         ),
@@ -342,14 +305,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             GestureDetector(
                               onTap: () {
-                                Navigator.of(context).push(
+                                Navigator.of(context).pushReplacement(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => SignupScreen(role: widget.role),
+                                    builder: (_) => const RoleSelectScreen(),
                                   ),
                                 );
                               },
                               child: Text(
-                                'Create Account',
+                                'Create account',
                                 style: GoogleFonts.plusJakartaSans(
                                   color: _orange,
                                   fontSize: 14,
@@ -379,10 +342,10 @@ class _AuthField extends StatelessWidget {
     required this.controller,
     this.obscureText = false,
     this.keyboardType,
+    this.inputFormatters,
     this.prefix,
     this.suffix,
     this.validator,
-    this.inputFormatters,
   });
 
   final String label;
@@ -390,13 +353,13 @@ class _AuthField extends StatelessWidget {
   final TextEditingController controller;
   final bool obscureText;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final Widget? prefix;
   final Widget? suffix;
   final String? Function(String?)? validator;
-  final List<TextInputFormatter>? inputFormatters;
 
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _inputFill = Color(0xFFF3F3F3);
+  static const Color _border = Color(0xFFE8E8E8);
   static const Color _orange = Color(0xFFF59E0B);
 
   @override
@@ -408,7 +371,7 @@ class _AuthField extends StatelessWidget {
           label,
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -417,46 +380,35 @@ class _AuthField extends StatelessWidget {
           controller: controller,
           obscureText: obscureText,
           keyboardType: keyboardType,
-          validator: validator,
           inputFormatters: inputFormatters,
+          validator: validator,
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            filled: true,
-            fillColor: _inputFill,
+            hintStyle: GoogleFonts.plusJakartaSans(color: const Color(0xFF9E9E9E)),
             prefixIcon: prefix,
             suffixIcon: suffix,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
+            filled: true,
+            fillColor: const Color(0xFFF8F8F8),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: _orange, width: 1.4),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: Color(0xFFEF4444)),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.4),
-            ),
-            hintStyle: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFF9E9E9E),
-              fontSize: 14,
             ),
           ),
         ),

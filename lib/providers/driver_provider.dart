@@ -238,10 +238,11 @@ class DriverProvider extends ChangeNotifier {
   ];
 
   // Profile mock
-  final String driverName = 'Bekele Desta';
-  final String driverPhone = '+251911887766';
+  String driverName = 'KOKO Driver';
+  String driverPhone = '0913261014';
   String vehicleType = 'Motorcycle';
   String plateNumber = 'AM-3-4521';
+  String licenseNumber = 'DL-AM-90821';
   final double rating = 4.9;
   int get totalDeliveries =>
       _deliveryHistory.where((d) => d.status == DeliveryStatus.delivered).length +
@@ -295,6 +296,40 @@ class DriverProvider extends ChangeNotifier {
       _stopGpsMock();
     }
     notifyListeners();
+  }
+
+  void syncProfile({String? phone, String? name}) {
+    if (phone != null && phone.trim().isNotEmpty) {
+      driverPhone = phone.trim();
+    }
+    if (name != null && name.trim().isNotEmpty) {
+      driverName = name.trim();
+    }
+    notifyListeners();
+  }
+
+  void updateProfile({
+    String? name,
+    String? vehicleType,
+    String? plateNumber,
+    String? licenseNumber,
+  }) {
+    if (name != null && name.trim().isNotEmpty) driverName = name.trim();
+    if (vehicleType != null && vehicleType.trim().isNotEmpty) {
+      this.vehicleType = vehicleType.trim();
+    }
+    if (plateNumber != null && plateNumber.trim().isNotEmpty) {
+      this.plateNumber = plateNumber.trim();
+    }
+    if (licenseNumber != null) this.licenseNumber = licenseNumber.trim();
+    notifyListeners();
+  }
+
+  void updateVehicleInfo({
+    required String vehicleType,
+    required String plateNumber,
+  }) {
+    updateProfile(vehicleType: vehicleType, plateNumber: plateNumber);
   }
 
   void setAvailability(bool value) {
@@ -417,15 +452,6 @@ class DriverProvider extends ChangeNotifier {
     );
     notifyListeners();
     return true;
-  }
-
-  void updateVehicleInfo({
-    required String vehicleType,
-    required String plateNumber,
-  }) {
-    this.vehicleType = vehicleType;
-    this.plateNumber = plateNumber;
-    notifyListeners();
   }
 
   @override
