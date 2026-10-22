@@ -12,8 +12,11 @@ class Order(SoftDeleteModel):
         PREPARING = "preparing", "Preparing"
         READY = "ready", "Ready"
         DRIVER_ASSIGNED = "driver_assigned", "Driver Assigned"
+        DRIVER_ACCEPTED = "driver_accepted", "Driver Accepted"
+        ARRIVED_AT_RESTAURANT = "arrived_at_restaurant", "Arrived at Restaurant"
         PICKED_UP = "picked_up", "Picked Up"
         ON_THE_WAY = "on_the_way", "On The Way"
+        ARRIVED_AT_CUSTOMER = "arrived_at_customer", "Arrived at Customer"
         DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
         REJECTED = "rejected", "Rejected"
@@ -52,6 +55,12 @@ class Order(SoftDeleteModel):
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancellation_reason = models.TextField(blank=True)
+    delivery_pin = models.CharField(
+        max_length=8,
+        blank=True,
+        help_text="Optional proof-of-delivery PIN shown to the customer",
+    )
+    failed_delivery_reason = models.TextField(blank=True)
 
     class Meta:
         ordering = ["-created_at"]

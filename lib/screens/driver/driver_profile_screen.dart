@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
 import '../../providers/driver_provider.dart';
-import '../auth/role_select_screen.dart';
-import '../notifications/notification_screen.dart';
+import '../auth/login_screen.dart';
 import '../profile/support_screen.dart';
 import 'driver_deliveries_screen.dart';
 import 'driver_edit_profile_screen.dart';
+import 'driver_notifications_screen.dart';
 import 'driver_registration_extra.dart';
 
 class DriverProfileScreen extends StatelessWidget {
@@ -240,7 +240,7 @@ class DriverProfileScreen extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const NotificationScreen(),
+                      builder: (_) => const DriverNotificationsScreen(),
                     ),
                   );
                 },
@@ -263,7 +263,7 @@ class DriverProfileScreen extends StatelessWidget {
             onPressed: () {
               context.read<AuthProvider>().logout();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const RoleSelectScreen()),
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
                 (route) => false,
               );
             },

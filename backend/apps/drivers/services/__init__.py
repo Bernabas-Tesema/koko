@@ -1,4 +1,4 @@
-﻿from decimal import Decimal
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import F
@@ -13,6 +13,76 @@ from apps.payments.models import Transaction, Wallet
 
 
 class DriverAssignmentService:
+    @staticmethod
+    @transaction.atomic
+    def claim_order(*, order_id, driver: DriverProfile) -> Order:
+        """Atomically claim a READY unassigned order. Raises ValueError on conflict."""
+        if driver.status != DriverProfile.Status.ONLINE:
+            raise ValueError("Go online to claim deliveries")
+        active = Order.objects.filter(
+            driver=driver,
+            status__in=[
+                Order.Status.DRIVER_ASSIGNED,
+                Order.Status.DRIVER_ACCEPTED,
+                Order.Status.ARRIVED_AT_RESTAURANT,
+                Order.Status.PICKED_UP,
+                Order.Status.ON_THE_WAY,
+                Order.Status.ARRIVED_AT_CUSTOMER,
+            ],
+        ).exists()
+        if active:
+            raise ValueError("Finish your active delivery first")
+
+        order = (
+            Order.objects.select_for_update()
+            .filter(id=order_id, status=Order.Status.READY, driver__isnull=True)
+            .select_related("restaurant", "customer__user")
+            .first()
+        )
+        if not order:
+            raise ValueError("This delivery is no longer available")
+
+        order.driver = driver
+        order.save(update_fields=["driver", "updated_at"])
+        OrderService.update_status(
+            order,
+            Order.Status.DRIVER_ACCEPTED,
+            user=driver.user,
+            note="Driver claimed delivery",
+            enforce_driver=True,
+        )
+        order.refresh_from_db()
+        NotificationService.notify_user(
+            order.restaurant.owner,
+            title="Driver assigned",
+            body=f"Driver accepted {order.order_number}",
+            data={"order_id": str(order.id), "type": "driver_assigned"},
+            audience="business",
+        )
+        return order
+
+    @staticmethod
+    def available_offers(*, driver: DriverProfile, max_km: float = 12.0):
+        qs = (
+            Order.objects.filter(status=Order.Status.READY, driver__isnull=True)
+            .select_related("restaurant", "customer__user")
+            .prefetch_related("items")
+            .order_by("created_at")[:30]
+        )
+        if driver.current_latitude is None or driver.current_longitude is None:
+            return list(qs)
+        nearby = []
+        for order in qs:
+            dist = haversine_km(
+                order.restaurant.latitude,
+                order.restaurant.longitude,
+                driver.current_latitude,
+                driver.current_longitude,
+            )
+            if dist <= max_km:
+                nearby.append(order)
+        return nearby
+
     @staticmethod
     def find_nearest_driver(order: Order, max_km: float = 10.0):
         drivers = DriverProfile.objects.filter(

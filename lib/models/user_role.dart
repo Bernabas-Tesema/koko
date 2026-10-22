@@ -1,7 +1,8 @@
 enum UserRole {
   customer,
   businessOwner,
-  driver;
+  driver,
+  admin;
 
   String get label {
     switch (this) {
@@ -11,6 +12,8 @@ enum UserRole {
         return 'Restaurant';
       case UserRole.driver:
         return 'Driver';
+      case UserRole.admin:
+        return 'Admin';
     }
   }
 
@@ -22,6 +25,8 @@ enum UserRole {
         return 'Manage your restaurant';
       case UserRole.driver:
         return 'Deliver orders & earn';
+      case UserRole.admin:
+        return 'Manage KOKO platform';
     }
   }
 
@@ -33,6 +38,9 @@ enum UserRole {
         return 'business_owner';
       case UserRole.driver:
         return 'delivery_driver';
+      case UserRole.admin:
+        // Login payload maps backend super_admin → "admin" for this client.
+        return 'admin';
     }
   }
 }

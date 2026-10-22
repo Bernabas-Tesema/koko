@@ -116,6 +116,12 @@ class UpdateOrderStatusSerializer(serializers.Serializer):
         Order.Status.PREPARING,
         Order.Status.READY,
         Order.Status.REJECTED,
+        Order.Status.CANCELLED,
     )
     status = serializers.ChoiceField(choices=[(s, s) for s in BUSINESS_STATUSES])
     note = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if attrs.get("status") == Order.Status.REJECTED and not (attrs.get("note") or "").strip():
+            raise serializers.ValidationError({"note": "Rejection reason is required."})
+        return attrs

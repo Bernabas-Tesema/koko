@@ -5,6 +5,7 @@ import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/business_provider.dart';
 import '../../providers/driver_provider.dart';
+import '../../screens/admin/admin_shell.dart';
 import '../../screens/business/business_pending_screen.dart';
 import '../../screens/business/business_shell.dart';
 import '../../screens/driver/driver_shell.dart';
@@ -22,6 +23,8 @@ Widget homeForRole(UserRole role, {ApprovalStatus? businessApproval}) {
       return const BusinessShell();
     case UserRole.driver:
       return const DriverShell();
+    case UserRole.admin:
+      return const AdminShell();
   }
 }
 

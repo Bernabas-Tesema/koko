@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../providers/business_provider.dart';
 import '../../widgets/live_track_map.dart';
 
@@ -12,17 +13,47 @@ class BusinessOrderDetailScreen extends StatelessWidget {
 
   final String orderId;
 
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
+  Future<void> _reject(BuildContext context, BusinessProvider biz) async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Reject order?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Rejection reason (required)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      final err = biz.transitionOrder(
+        orderId,
+        BusinessOrderStatus.rejected,
+        note: controller.text.trim(),
+      );
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      }
+    }
+    controller.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final business = context.watch<BusinessProvider>();
-    BusinessOrder? order;
-    for (final o in business.orders) {
-      if (o.id == orderId) order = o;
-    }
+    final order = business.findOrder(orderId);
 
     if (order == null) {
       return Scaffold(
@@ -31,47 +62,87 @@ class BusinessOrderDetailScreen extends StatelessWidget {
       );
     }
 
+    final actions = BusinessOrderTransitions.nextRestaurantActions(order.status);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F8F8),
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
           order.orderNumber,
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, color: _textPrimary),
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          _card(
-            children: [
-              _row('Status', order.statusLabel),
-              _row('Customer', order.customerName),
-              _row('Phone', order.customerPhone),
-              _row('Address', order.deliveryAddress),
-              _row('Items', order.itemsSummary),
-              _row('Total', 'ETB ${order.total.toStringAsFixed(0)}'),
-              _row('Placed', DateFormat('MMM d · HH:mm').format(order.placedAt)),
-              if (order.driverName != null) _row('Driver', order.driverName!),
-              if (order.driverNote != null) _row('Tracking', order.driverNote!),
+          _card([
+            _row('Status', order.statusLabel),
+            _row('Placed', DateFormat('MMM d · HH:mm').format(order.placedAt)),
+            _row('Payment', '${order.paymentMethod} · ${order.paymentStatus}'),
+          ]),
+          const SizedBox(height: 12),
+          Text('Customer', style: _h()),
+          const SizedBox(height: 8),
+          _card([
+            _row('Name', order.customerName),
+            _row('Phone', order.customerPhone),
+            _row('Address', order.deliveryAddress),
+            if (order.notes.isNotEmpty) _row('Notes', order.notes),
+          ]),
+          const SizedBox(height: 12),
+          Text('Items', style: _h()),
+          const SizedBox(height: 8),
+          _card([
+            for (final item in order.items) ...[
+              _row(
+                '${item.name} ×${item.quantity}',
+                'ETB ${item.lineTotal.toStringAsFixed(0)}',
+              ),
+              if (item.customizations.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    item.customizations,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
             ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Live map',
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-              color: _textPrimary,
+            const Divider(),
+            _row('Item subtotal', 'ETB ${order.subtotal.toStringAsFixed(0)}'),
+            if (order.discount > 0)
+              _row('Discounts', '- ETB ${order.discount.toStringAsFixed(0)}'),
+            _row('Delivery fee', 'ETB ${order.deliveryFee.toStringAsFixed(0)}'),
+            _row(
+              'Restaurant revenue',
+              'ETB ${order.restaurantRevenue.toStringAsFixed(0)}',
             ),
-          ),
-          const SizedBox(height: 10),
+            _row('Customer total', 'ETB ${order.total.toStringAsFixed(0)}'),
+          ]),
+          const SizedBox(height: 12),
+          Text('Delivery / driver', style: _h()),
+          const SizedBox(height: 8),
+          _card([
+            _row('Driver', order.driverName ?? 'Not assigned yet'),
+            _row('Driver status', order.driverStatus ?? '—'),
+            if (order.driverNote != null) _row('Note', order.driverNote!),
+          ]),
+          const SizedBox(height: 12),
+          Text('Map', style: _h()),
+          const SizedBox(height: 8),
           LiveTrackMap(
-            height: 220,
+            height: 200,
             restaurant: order.restaurantLatLng,
             customer: order.customerLatLng,
-            driver: order.status == BusinessOrderStatus.outForDelivery ||
+            driver: order.status == BusinessOrderStatus.pickedUp ||
                     order.status == BusinessOrderStatus.ready
                 ? (order.driverLatLng ??
                     LatLng(
@@ -82,145 +153,118 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             showLegend: true,
             interactive: false,
           ),
-          const SizedBox(height: 14),
-          Text(
-            'Live tracking',
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-              color: _textPrimary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _card(
-            children: [
-              for (var i = 0; i < order.timeline.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Column(
-                        children: [
-                          Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: i == order.timeline.length - 1 ? _orange : const Color(0xFF22C55E),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          if (i != order.timeline.length - 1)
-                            Container(width: 2, height: 28, color: const Color(0xFFE8E8E8)),
-                        ],
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          order.timeline[i],
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+          const SizedBox(height: 12),
+          Text('Timeline', style: _h()),
+          const SizedBox(height: 8),
+          _card([
+            for (final step in order.timeline)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(step, style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                    ),
+                  ],
+                ),
+              ),
+          ]),
+          if (order.rejectionReason != null) ...[
+            const SizedBox(height: 12),
+            _card([_row('Rejection reason', order.rejectionReason!)]),
+          ],
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Actions', style: _h()),
+            const SizedBox(height: 8),
+            if (actions.contains(BusinessOrderStatus.accepted))
+              _actionBtn('Accept order', () => business.acceptOrder(order.id)),
+            if (actions.contains(BusinessOrderStatus.rejected))
+              _actionBtn('Reject order', () => _reject(context, business), danger: true),
+            if (actions.contains(BusinessOrderStatus.preparing))
+              _actionBtn('Start preparing', () => business.startPreparing(order.id)),
+            if (actions.contains(BusinessOrderStatus.ready))
+              _actionBtn('Mark ready for pickup', () => business.markReady(order.id)),
+            if (order.status == BusinessOrderStatus.pickedUp ||
+                order.status == BusinessOrderStatus.ready)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'After pickup, only the driver can complete delivery. Restaurant cannot mark delivered.',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          ..._actions(context, order),
+              ),
+          ],
         ],
       ),
     );
   }
 
-  List<Widget> _actions(BuildContext context, BusinessOrder order) {
-    final biz = context.read<BusinessProvider>();
-    final buttons = <Widget>[];
-
-    void addBtn(String label, VoidCallback onTap, {bool primary = true}) {
-      buttons.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: primary
-                ? ElevatedButton(
-                    onPressed: onTap,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _orange,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: Text(label, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-                  )
-                : OutlinedButton(
-                    onPressed: onTap,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFEF4444),
-                      side: const BorderSide(color: Color(0xFFEF4444)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: Text(label, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-                  ),
-          ),
-        ),
+  TextStyle _h() => GoogleFonts.plusJakartaSans(
+        fontWeight: FontWeight.w800,
+        fontSize: 16,
+        color: AppColors.textPrimary,
       );
-    }
 
-    switch (order.status) {
-      case BusinessOrderStatus.neu:
-        addBtn('Accept order', () => biz.acceptOrder(order.id));
-        addBtn('Reject order', () => biz.rejectOrder(order.id), primary: false);
-      case BusinessOrderStatus.preparing:
-        addBtn('Mark ready for pickup', () => biz.markReady(order.id));
-      case BusinessOrderStatus.ready:
-        addBtn('Hand to driver / Out for delivery', () => biz.markOutForDelivery(order.id));
-      case BusinessOrderStatus.outForDelivery:
-        addBtn('Mark delivered', () => biz.markDelivered(order.id));
-      case BusinessOrderStatus.history:
-        break;
-    }
-    return buttons;
-  }
-
-  Widget _card({required List<Widget> children}) {
+  Widget _card(List<Widget> children) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(children: children),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
 
   Widget _row(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 90,
-            child: Text(label, style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13)),
-          ),
           Expanded(
+            flex: 2,
             child: Text(
-              value,
+              label,
               style: GoogleFonts.plusJakartaSans(
-                color: _textPrimary,
-                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
                 fontSize: 13,
               ),
             ),
           ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _actionBtn(String label, VoidCallback onTap, {bool danger = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: FilledButton(
+          onPressed: onTap,
+          style: FilledButton.styleFrom(
+            backgroundColor: danger ? AppColors.error : AppColors.primary,
+          ),
+          child: Text(label, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        ),
       ),
     );
   }

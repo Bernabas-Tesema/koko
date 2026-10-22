@@ -3,16 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/app_providers.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   const OtpVerificationScreen({
     super.key,
     required this.phone,
+    required this.purpose,
     this.onVerified,
+    this.debugHintCode,
   });
 
   final String phone;
-  final VoidCallback? onVerified;
+  final OtpPurpose purpose;
+  final FutureOr<void> Function()? onVerified;
+
+  /// DEBUG-only hint from sendOtp — never used as the real production source.
+  final String? debugHintCode;
 
   @override
   State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
@@ -31,10 +40,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Timer? _timer;
   int _secondsLeft = 60;
   bool _loading = false;
+  String? _debugCode;
 
   @override
   void initState() {
     super.initState();
+    _debugCode = widget.debugHintCode;
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _nodes.first.requestFocus();
@@ -55,7 +66,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   void _startTimer() {
     _timer?.cancel();
-    setState(() => _secondsLeft = 60);
+    setState(() => _secondsLeft = AuthProvider.resendCooldown.inSeconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_secondsLeft <= 1) {
         timer.cancel();
@@ -99,10 +110,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     if (_code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Enter the 6-digit code',
-            style: GoogleFonts.plusJakartaSans(),
-          ),
+          content: Text('Enter the 6-digit code', style: GoogleFonts.plusJakartaSans()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -111,34 +119,68 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     }
 
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    setState(() => _loading = false);
-
-    if (widget.onVerified != null) {
-      widget.onVerified!();
-    } else {
-      Navigator.of(context).pop(true);
+    try {
+      await context.read<AuthProvider>().verifyOtp(
+            phone: widget.phone,
+            code: _code,
+            purpose: widget.purpose,
+          );
+      if (!mounted) return;
+      if (widget.onVerified != null) {
+        await widget.onVerified!();
+      } else {
+        Navigator.of(context).pop(true);
+      }
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _resend() {
+  Future<void> _resend() async {
     if (_secondsLeft > 0) return;
-    for (final c in _controllers) {
-      c.clear();
-    }
-    _nodes.first.requestFocus();
-    _startTimer();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'OTP resent to ${widget.phone}',
-          style: GoogleFonts.plusJakartaSans(),
+    try {
+      final debugCode = await context.read<AuthProvider>().sendOtp(
+            phone: widget.phone,
+            purpose: widget.purpose,
+          );
+      if (!mounted) return;
+      for (final c in _controllers) {
+        c.clear();
+      }
+      _nodes.first.requestFocus();
+      _startTimer();
+      setState(() => _debugCode = debugCode);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            debugCode == null
+                ? 'OTP resent to ${AuthProvider.displayPhone(widget.phone)}'
+                : 'OTP resent (debug: $debugCode)',
+            style: GoogleFonts.plusJakartaSans(),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: _textPrimary,
         ),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _textPrimary,
-      ),
-    );
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
   }
 
   @override
@@ -172,7 +214,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Enter 6-digit verification code.',
+                'Enter the 6-digit SMS code. It expires in 5 minutes.',
                 style: GoogleFonts.plusJakartaSans(
                   color: _textSecondary,
                   fontSize: 15,
@@ -182,13 +224,24 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Sent to ${widget.phone}',
+                'Sent to ${AuthProvider.displayPhone(widget.phone)}',
                 style: GoogleFonts.plusJakartaSans(
                   color: _orange,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (_debugCode != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Debug OTP: $_debugCode',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const SizedBox(height: 36),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -1,620 +1,42 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../providers/driver_provider.dart';
 import '../../core/navigation/app_transitions.dart';
-import 'driver_live_track_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../providers/driver_provider.dart';
+import 'driver_active_delivery_screen.dart';
+import 'driver_notifications_screen.dart';
 
-class DriverHomeScreen extends StatelessWidget {
+class DriverHomeScreen extends StatefulWidget {
   const DriverHomeScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
-
   @override
-  Widget build(BuildContext context) {
-    final driver = context.watch<DriverProvider>();
+  State<DriverHomeScreen> createState() => _DriverHomeScreenState();
+}
 
-    return Scaffold(
-      backgroundColor: _background,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-          children: [
-            _buildHeader(driver),
-            const SizedBox(height: 18),
-            _OnlineToggleCard(
-              isOnline: driver.isOnline,
-              onChanged: driver.setOnline,
+class _DriverHomeScreenState extends State<DriverHomeScreen> {
+  Future<void> _toggleOnline(DriverProvider driver, bool value) async {
+    await driver.setOnline(value);
+    if (!mounted) return;
+    if (value && !driver.isOnline && driver.locationMessage != null) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Location needed', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          content: Text(driver.locationMessage!, style: GoogleFonts.plusJakartaSans()),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Not now')),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                await Geolocator.openAppSettings();
+              },
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              child: const Text('Open settings'),
             ),
-            if (driver.isOnline) ...[
-              const SizedBox(height: 12),
-              _GpsStatusChip(
-                location: driver.currentLocation,
-                lastUpdate: driver.lastGpsUpdate,
-              ),
-              const SizedBox(height: 18),
-              _MiniMapPreview(
-                current: driver.currentLocation,
-                active: driver.activeDelivery,
-              ),
-            ],
-            if (driver.activeDelivery != null) ...[
-              const SizedBox(height: 20),
-              Text(
-                'Active Delivery',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _ActiveDeliveryCard(job: driver.activeDelivery!),
-            ],
-            if (driver.isOnline) ...[
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Text(
-                    'Incoming Requests',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _orange.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '${driver.incomingRequests.length}',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _orange,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (driver.incomingRequests.isEmpty || !driver.availableForJobs)
-                _EmptyHint(
-                  icon: Icons.inbox_outlined,
-                  message: !driver.availableForJobs
-                      ? 'You are marked unavailable. Enable availability in Profile.'
-                      : driver.activeDelivery != null
-                          ? 'Finish your active delivery to get new requests.'
-                          : 'No requests nearby right now.',
-                )
-              else
-                ...driver.incomingRequests.map(
-                  (job) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _IncomingRequestCard(job: job),
-                  ),
-                ),
-            ] else ...[
-              const SizedBox(height: 28),
-              _EmptyHint(
-                icon: Icons.power_settings_new_rounded,
-                message: 'Go online to receive delivery requests around Arba Minch.',
-              ),
-            ],
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(DriverProvider driver) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Hello, ${driver.driverName.split(' ').first}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textPrimary,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Ready to deliver in Arba Minch',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: driver.isOnline
-                ? const Color(0xFF22C55E).withValues(alpha: 0.12)
-                : const Color(0xFF9E9E9E).withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: driver.isOnline
-                      ? const Color(0xFF22C55E)
-                      : const Color(0xFF9E9E9E),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                driver.isOnline ? 'Online' : 'Offline',
-                style: GoogleFonts.plusJakartaSans(
-                  color: driver.isOnline
-                      ? const Color(0xFF16A34A)
-                      : _textSecondary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _OnlineToggleCard extends StatelessWidget {
-  const _OnlineToggleCard({
-    required this.isOnline,
-    required this.onChanged,
-  });
-
-  final bool isOnline;
-  final ValueChanged<bool> onChanged;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _accent = Color(0xFFFF6B00);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isOnline
-              ? [_orange, _accent]
-              : [const Color(0xFFE8E8E8), const Color(0xFFD4D4D4)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: (isOnline ? _orange : Colors.black).withValues(alpha: 0.18),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              isOnline ? Icons.delivery_dining_rounded : Icons.motorcycle_outlined,
-              color: Colors.white,
-              size: 30,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isOnline ? 'You are Online' : 'You are Offline',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: isOnline ? Colors.white : _textPrimary,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isOnline
-                      ? 'Accept nearby delivery jobs'
-                      : 'Toggle on to start receiving jobs',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: isOnline
-                        ? Colors.white.withValues(alpha: 0.9)
-                        : _textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Switch.adaptive(
-            value: isOnline,
-            activeThumbColor: Colors.white,
-            activeTrackColor: Colors.white.withValues(alpha: 0.45),
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GpsStatusChip extends StatelessWidget {
-  const _GpsStatusChip({
-    required this.location,
-    required this.lastUpdate,
-  });
-
-  final LatLng location;
-  final DateTime? lastUpdate;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = lastUpdate == null
-        ? '—'
-        : DateFormat('HH:mm:ss').format(lastUpdate!);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.my_location_rounded, size: 18, color: Color(0xFFF59E0B)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'GPS ${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}',
-              style: GoogleFonts.plusJakartaSans(
-                color: const Color(0xFF222222),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Text(
-            'Updated $time',
-            style: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFF666666),
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniMapPreview extends StatelessWidget {
-  const _MiniMapPreview({
-    required this.current,
-    required this.active,
-  });
-
-  final LatLng current;
-  final DeliveryJob? active;
-
-  static const Color _orange = Color(0xFFF59E0B);
-
-  @override
-  Widget build(BuildContext context) {
-    final markers = <Marker>[
-      Marker(
-        point: current,
-        width: 44,
-        height: 44,
-        child: const _MapPin(
-          icon: Icons.delivery_dining_rounded,
-          color: _orange,
-        ),
-      ),
-    ];
-
-    if (active != null) {
-      markers.addAll([
-        Marker(
-          point: active!.pickup,
-          width: 40,
-          height: 40,
-          child: const _MapPin(
-            icon: Icons.storefront_rounded,
-            color: Color(0xFF222222),
-          ),
-        ),
-        Marker(
-          point: active!.dropoff,
-          width: 40,
-          height: 40,
-          child: const _MapPin(
-            icon: Icons.home_rounded,
-            color: Color(0xFF22C55E),
-          ),
-        ),
-      ]);
-    }
-
-    return Container(
-      height: 168,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: FlutterMap(
-        options: MapOptions(
-          initialCenter: current,
-          initialZoom: 13.8,
-          interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.none,
-          ),
-        ),
-        children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.kokodelivery.koko_delivery',
-          ),
-          if (active != null)
-            PolylineLayer(
-              polylines: [
-                Polyline(
-                  points: [active!.pickup, current, active!.dropoff],
-                  color: _orange.withValues(alpha: 0.75),
-                  strokeWidth: 3.5,
-                ),
-              ],
-            ),
-          MarkerLayer(markers: markers),
-        ],
-      ),
-    );
-  }
-}
-
-class _MapPin extends StatelessWidget {
-  const _MapPin({required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: const [
-          BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2)),
-        ],
-      ),
-      child: Icon(icon, color: Colors.white, size: 18),
-    );
-  }
-}
-
-class _IncomingRequestCard extends StatelessWidget {
-  const _IncomingRequestCard({required this.job});
-
-  final DeliveryJob job;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  @override
-  Widget build(BuildContext context) {
-    final driver = context.read<DriverProvider>();
-    final busy = driver.activeDelivery != null;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: _orange.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.storefront_rounded, color: _orange),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      job.restaurantName,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                    Text(
-                      job.pickupAddress,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                'ETB ${job.feeEtb.toStringAsFixed(0)}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _orange,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(Icons.place_outlined, size: 16, color: _textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                'Dropoff: ${job.dropoffArea}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              const Spacer(),
-              const Icon(Icons.route_rounded, size: 16, color: _textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                '${job.distanceKm.toStringAsFixed(1)} km',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => driver.reject(job.id),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFEF4444),
-                    side: const BorderSide(color: Color(0xFFEF4444)),
-                    minimumSize: const Size(0, 46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    'Reject',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: busy
-                      ? null
-                      : () => driver.accept(job.id),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _orange.withValues(alpha: 0.4),
-                    elevation: 0,
-                    minimumSize: const Size(0, 46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    'Accept',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActiveDeliveryCard extends StatelessWidget {
-  const _ActiveDeliveryCard({required this.job});
-
-  final DeliveryJob job;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _accent = Color(0xFFFF6B00);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  Future<void> _callCustomer() async {
-    final uri = Uri(scheme: 'tel', path: job.customerPhone);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
-  Future<void> _navigate(BuildContext context) async {
-    final target = job.status == DeliveryStatus.assigned ? job.pickup : job.dropoff;
-    final uri = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${target.latitude},${target.longitude}',
-    );
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Navigate to ${target.latitude.toStringAsFixed(4)}, ${target.longitude.toStringAsFixed(4)}',
-            style: GoogleFonts.plusJakartaSans(),
-          ),
         ),
       );
     }
@@ -622,184 +44,259 @@ class _ActiveDeliveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final driver = context.read<DriverProvider>();
-    // Assigned → Picked Up → On the Way → Delivered
-    final allSteps = [
-      DeliveryStatus.assigned,
-      DeliveryStatus.pickedUp,
-      DeliveryStatus.onTheWay,
-      DeliveryStatus.delivered,
-    ];
-    final currentIndex = allSteps.indexOf(job.status);
+    final driver = context.watch<DriverProvider>();
+    final offers = driver.availableOffers;
+    final active = driver.activeDelivery;
 
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: driver.refresh,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                    child: Text(
+                      driver.driverName.isNotEmpty ? driver.driverName[0].toUpperCase() : 'D',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          driver.driverName,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                        Text(
+                          driver.isOnline ? 'Online · receiving offers' : 'Offline',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: driver.isOnline ? AppColors.success : AppColors.textSecondary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => context.pushFadeSlide(const DriverNotificationsScreen()),
+                    icon: Badge(
+                      isLabelVisible: driver.unreadNotificationCount > 0,
+                      label: Text('${driver.unreadNotificationCount}'),
+                      child: const Icon(Icons.notifications_none_rounded),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    driver.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+                    color: driver.isOnline ? AppColors.success : AppColors.error,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      driver.isOnline ? 'You are online' : 'Offline — no new delivery offers',
+                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: driver.isOnline,
+                    activeThumbColor: AppColors.primary,
+                    onChanged: (v) => _toggleOnline(driver, v),
+                  ),
+                ],
+              ),
+            ),
+            if (!driver.isOnline) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Go online to receive nearby delivery requests. Location is requested only when you go online or track an active delivery.',
+                style: GoogleFonts.plusJakartaSans(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.35,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _Stat(
+                    label: 'Completed today',
+                    value: '${driver.todayCompletedCount}',
+                    icon: Icons.check_circle_outline,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _Stat(
+                    label: "Today's earnings",
+                    value: 'ETB ${driver.todayEarnings.toStringAsFixed(0)}',
+                    icon: Icons.payments_outlined,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _Stat(
+                    label: 'Pending offers',
+                    value: '${offers.length}',
+                    icon: Icons.inbox_outlined,
+                    highlight: offers.isNotEmpty,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _Stat(
+                    label: 'This week',
+                    value: 'ETB ${driver.weekEarnings.toStringAsFixed(0)}',
+                    icon: Icons.calendar_view_week_rounded,
+                  ),
+                ),
+              ],
+            ),
+            if (active != null) ...[
+              const SizedBox(height: 18),
+              Text('Active delivery', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 8),
+              _ActiveCard(
+                job: active,
+                onOpen: () => context.pushFadeSlide(DriverActiveDeliveryScreen(jobId: active.id)),
+              ),
+            ],
+            const SizedBox(height: 18),
+            Text('Available deliveries', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 17)),
+            const SizedBox(height: 8),
+            if (!driver.isOnline)
+              _Empty('Go online to see delivery offers near you.')
+            else if (offers.isEmpty)
+              _Empty('No offers right now. Stay near busy areas in Arba Minch.')
+            else
+              ...offers.map(
+                (o) => _OfferCard(
+                  job: o,
+                  onAccept: () async {
+                    final err = await driver.claimOffer(o.id);
+                    if (!context.mounted) return;
+                    if (err != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                    } else if (driver.activeDelivery != null) {
+                      context.pushFadeSlide(
+                        DriverActiveDeliveryScreen(jobId: driver.activeDelivery!.id),
+                      );
+                    }
+                  },
+                  onDecline: () => driver.declineOffer(o.id),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.highlight = false,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _orange.withValues(alpha: 0.35)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(14),
+        border: highlight ? Border.all(color: AppColors.accent, width: 1.4) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  job.restaurantName,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  job.status.label,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _accent,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${job.pickupAddress} → ${job.dropoffArea}',
-            style: GoogleFonts.plusJakartaSans(
-              color: _textSecondary,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: List.generate(allSteps.length, (i) {
-              final done = i <= currentIndex;
-              return Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      height: 4,
-                      margin: EdgeInsets.only(right: i < allSteps.length - 1 ? 4 : 0),
-                      decoration: BoxDecoration(
-                        color: done ? _orange : const Color(0xFFE8E8E8),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      allSteps[i].label,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: done ? _textPrimary : _textSecondary,
-                        fontSize: 9,
-                        fontWeight: done ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _ActionChipBtn(
-                icon: Icons.map_rounded,
-                label: 'Live track',
-                filled: true,
-                onTap: () => context.pushFadeSlide(const DriverLiveTrackScreen()),
-              ),
-              _ActionChipBtn(
-                icon: Icons.navigation_rounded,
-                label: 'Navigate',
-                onTap: () => _navigate(context),
-              ),
-              if (job.status == DeliveryStatus.assigned)
-                _ActionChipBtn(
-                  icon: Icons.shopping_bag_rounded,
-                  label: 'Mark Picked Up',
-                  onTap: driver.markPickedUp,
-                ),
-              if (job.status == DeliveryStatus.pickedUp)
-                _ActionChipBtn(
-                  icon: Icons.directions_bike_rounded,
-                  label: 'On the Way',
-                  onTap: driver.markOnTheWay,
-                ),
-              if (job.status == DeliveryStatus.onTheWay)
-                _ActionChipBtn(
-                  icon: Icons.check_circle_rounded,
-                  label: 'Mark Delivered',
-                  onTap: driver.markDelivered,
-                ),
-              _ActionChipBtn(
-                icon: Icons.phone_rounded,
-                label: 'Call customer',
-                onTap: _callCustomer,
-              ),
-            ],
-          ),
+          Icon(icon, size: 18, color: highlight ? AppColors.accent : AppColors.primary),
+          const SizedBox(height: 8),
+          Text(value, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textSecondary)),
         ],
       ),
     );
   }
 }
 
-class _ActionChipBtn extends StatelessWidget {
-  const _ActionChipBtn({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.filled = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-
-  static const Color _orange = Color(0xFFF59E0B);
+class _ActiveCard extends StatelessWidget {
+  const _ActiveCard({required this.job, required this.onOpen});
+  final DeliveryJob job;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? _orange : _orange.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 16, color: filled ? Colors.white : _orange),
-              const SizedBox(width: 6),
+              Row(
+                children: [
+                  Text(job.orderNumber, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  Text(job.status.label, style: GoogleFonts.plusJakartaSans(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(job.restaurantName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
               Text(
-                label,
-                style: GoogleFonts.plusJakartaSans(
-                  color: filled ? Colors.white : _orange,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
+                'Next: continue delivery',
+                style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary, fontSize: 12),
               ),
             ],
           ),
@@ -809,35 +306,101 @@ class _ActionChipBtn extends StatelessWidget {
   }
 }
 
-class _EmptyHint extends StatelessWidget {
-  const _EmptyHint({required this.icon, required this.message});
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({
+    required this.job,
+    required this.onAccept,
+    required this.onDecline,
+  });
 
-  final IconData icon;
-  final String message;
+  final DeliveryJob job;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(job.orderNumber, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+              const Spacer(),
+              Text(
+                'ETB ${job.feeEtb.toStringAsFixed(0)}',
+                style: GoogleFonts.plusJakartaSans(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(job.restaurantName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          Text('Pickup: ${job.pickupAddress}', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary)),
+          Text(
+            'Drop-off area: ${job.dropoffArea}',
+            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${job.distanceKm.toStringAsFixed(1)} km · ~${job.etaMinutes} min',
+            style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          if (job.pickupNotes.isNotEmpty)
+            Text('Note: ${job.pickupNotes}', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontStyle: FontStyle.italic)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onDecline,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: const Text('Decline'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: onAccept,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: const Text('Accept'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(this.text);
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 40, color: const Color(0xFF9E9E9E)),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFF666666),
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+      child: Text(text, style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary)),
     );
   }
 }

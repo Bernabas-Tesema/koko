@@ -3,10 +3,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/navigation/app_transitions.dart';
+import '../../core/theme/app_colors.dart';
 import '../../providers/driver_provider.dart';
+import '../../widgets/state_widgets.dart';
+import 'driver_active_delivery_screen.dart';
 
 class DriverDeliveriesScreen extends StatefulWidget {
-  const DriverDeliveriesScreen({super.key});
+  const DriverDeliveriesScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<DriverDeliveriesScreen> createState() => _DriverDeliveriesScreenState();
@@ -14,246 +20,134 @@ class DriverDeliveriesScreen extends StatefulWidget {
 
 class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
-
-  late final TabController _tabController;
+  late final TabController _tabs;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) setState(() {});
-    });
+    _tabs = TabController(length: 3, vsync: this);
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final driver = context.watch<DriverProvider>();
-    final active = driver.activeDeliveries;
+    final active = driver.activeDelivery;
+    final offers = driver.availableOffers;
     final history = driver.deliveryHistory;
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: _background,
+        backgroundColor: AppColors.background,
         elevation: 0,
+        automaticallyImplyLeading: !widget.embedded,
         title: Text(
           'Deliveries',
-          style: GoogleFonts.plusJakartaSans(
-            color: _textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
         ),
-        centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  color: _orange,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                labelColor: Colors.white,
-                unselectedLabelColor: _textSecondary,
-                labelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-                tabs: const [
-                  Tab(text: 'Active'),
-                  Tab(text: 'History'),
-                ],
-              ),
-            ),
-          ),
+        bottom: TabBar(
+          controller: _tabs,
+          labelColor: AppColors.primary,
+          unselectedLabelColor: AppColors.textSecondary,
+          indicatorColor: AppColors.primary,
+          tabs: const [
+            Tab(text: 'Active'),
+            Tab(text: 'Offers'),
+            Tab(text: 'History'),
+          ],
         ),
       ),
       body: TabBarView(
-        controller: _tabController,
+        controller: _tabs,
         children: [
-          _DeliveryList(
-            jobs: active,
-            emptyMessage: 'No active delivery right now.',
-            showEarnings: false,
-          ),
-          _DeliveryList(
-            jobs: history,
-            emptyMessage: 'No past deliveries yet.',
-            showEarnings: true,
-          ),
+          active == null
+              ? const AppEmptyState(
+                  icon: Icons.local_shipping_outlined,
+                  title: 'No active delivery',
+                  message: 'Accepted jobs appear here until completed.',
+                )
+              : ListView(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, widget.embedded ? 110 : 28),
+                  children: [
+                    ListTile(
+                      tileColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      title: Text(active.orderNumber, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${active.status.label} · ${active.restaurantName}'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.pushFadeSlide(
+                        DriverActiveDeliveryScreen(jobId: active.id),
+                      ),
+                    ),
+                  ],
+                ),
+          !driver.isOnline
+              ? const AppEmptyState(
+                  icon: Icons.wifi_off_rounded,
+                  title: 'You are offline',
+                  message: 'Go online from Home to receive offers.',
+                )
+              : offers.isEmpty
+                  ? const AppEmptyState(
+                      icon: Icons.inbox_outlined,
+                      title: 'No offers',
+                      message: 'New nearby deliveries will show here.',
+                    )
+                  : ListView.builder(
+                      padding: EdgeInsets.fromLTRB(20, 12, 20, widget.embedded ? 110 : 28),
+                      itemCount: offers.length,
+                      itemBuilder: (_, i) {
+                        final o = offers[i];
+                        return Card(
+                          child: ListTile(
+                            title: Text('${o.orderNumber} · ${o.restaurantName}'),
+                            subtitle: Text('${o.dropoffArea} · ETB ${o.feeEtb.toStringAsFixed(0)}'),
+                            trailing: FilledButton(
+                              onPressed: () async {
+                                final err = await driver.claimOffer(o.id);
+                                if (!context.mounted) return;
+                                if (err != null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                                }
+                              },
+                              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                              child: const Text('Accept'),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+          history.isEmpty
+              ? const AppEmptyState(
+                  icon: Icons.history,
+                  title: 'No history yet',
+                  message: 'Completed deliveries appear here.',
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, widget.embedded ? 110 : 28),
+                  itemCount: history.length,
+                  itemBuilder: (_, i) {
+                    final h = history[i];
+                    return ListTile(
+                      title: Text(h.orderNumber, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                      subtitle: Text(
+                        '${h.restaurantName} · ${h.completedAt != null ? DateFormat('MMM d · HH:mm').format(h.completedAt!) : ''}',
+                      ),
+                      trailing: Text(
+                        'ETB ${h.feeEtb.toStringAsFixed(0)}',
+                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: AppColors.primary),
+                      ),
+                    );
+                  },
+                ),
         ],
       ),
-    );
-  }
-}
-
-class _DeliveryList extends StatelessWidget {
-  const _DeliveryList({
-    required this.jobs,
-    required this.emptyMessage,
-    required this.showEarnings,
-  });
-
-  final List<DeliveryJob> jobs;
-  final String emptyMessage;
-  final bool showEarnings;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  @override
-  Widget build(BuildContext context) {
-    if (jobs.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                showEarnings ? Icons.history_rounded : Icons.local_shipping_outlined,
-                size: 48,
-                color: const Color(0xFF9E9E9E),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                emptyMessage,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      itemCount: jobs.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final job = jobs[index];
-        final date = job.completedAt ?? DateTime.now();
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      job.restaurantName,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _orange.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      job.status.label,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _orange,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${job.pickupAddress} → ${job.dropoffArea}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  if (showEarnings) ...[
-                    Icon(Icons.payments_outlined, size: 16, color: _orange),
-                    const SizedBox(width: 4),
-                    Text(
-                      'ETB ${job.feeEtb.toStringAsFixed(0)}',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                  ],
-                  const Icon(Icons.calendar_today_outlined, size: 14, color: _textSecondary),
-                  const SizedBox(width: 4),
-                  Text(
-                    DateFormat('MMM d, yyyy · HH:mm').format(date),
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  if (job.rating != null) ...[
-                    const Spacer(),
-                    const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFBBF24)),
-                    const SizedBox(width: 2),
-                    Text(
-                      job.rating!.toStringAsFixed(1),
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

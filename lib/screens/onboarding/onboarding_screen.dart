@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../auth/role_select_screen.dart';
+import 'language_location_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -19,28 +19,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _pages = [
     _OnboardingPageData(
-      title: 'Discover Local Restaurants',
+      title: 'Food from Arba Minch, delivered.',
       subtitle:
-          'Order your favorite meals from the best restaurants in Arba Minch.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900&h=900&fit=crop',
+          'Discover local restaurants, track your order, and enjoy fast delivery to your doorstep.',
+      imageAsset: 'assets/images/del_icon.jpg',
       icon: Icons.restaurant_menu_rounded,
-    ),
-    _OnboardingPageData(
-      title: 'Track your order in real time.',
-      subtitle:
-          'Follow your meal from the kitchen to your door with live updates.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1526367790999-01507874a001?w=900&h=900&fit=crop',
-      icon: Icons.location_on_rounded,
-    ),
-    _OnboardingPageData(
-      title: 'Fast delivery to your doorstep.',
-      subtitle:
-          'Hot, fresh food delivered quickly across Arba Minch — when you want it.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=900&h=900&fit=crop',
-      icon: Icons.delivery_dining_rounded,
     ),
   ];
 
@@ -64,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _finish() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => const RoleSelectScreen(),
+        builder: (_) => const LanguageLocationScreen(),
       ),
     );
   }
@@ -162,13 +145,13 @@ class _OnboardingPageData {
   const _OnboardingPageData({
     required this.title,
     required this.subtitle,
-    required this.imageUrl,
+    required this.imageAsset,
     required this.icon,
   });
 
   final String title;
   final String subtitle;
-  final String imageUrl;
+  final String imageAsset;
   final IconData icon;
 }
 
@@ -191,65 +174,15 @@ class _OnboardingPage extends StatelessWidget {
           Expanded(
             flex: 6,
             child: Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 340),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _orange.withValues(alpha: 0.18),
-                      blurRadius: 32,
-                      offset: const Offset(0, 16),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.network(
-                        data.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: const Color(0xFFFFF3E0),
-                          alignment: Alignment.center,
-                          child: Icon(data.icon, size: 80, color: _orange),
-                        ),
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: const Color(0xFFFFF8EE),
-                            alignment: Alignment.center,
-                            child: const CircularProgressIndicator(
-                              color: _orange,
-                              strokeWidth: 2.5,
-                            ),
-                          );
-                        },
-                      ),
-                      Positioned(
-                        right: 16,
-                        bottom: 16,
-                        child: Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: _orange,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 12,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: Icon(data.icon, color: Colors.white, size: 26),
-                        ),
-                      ),
-                    ],
-                  ),
+              child: Image.asset(
+                data.imageAsset,
+                width: 280,
+                height: 280,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Icon(
+                  data.icon,
+                  size: 80,
+                  color: _orange,
                 ),
               ),
             ),

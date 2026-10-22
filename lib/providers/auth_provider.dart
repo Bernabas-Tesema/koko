@@ -1,0 +1,364 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../models/user_role.dart';
+
+class AuthAccount {
+  AuthAccount({
+    required this.phone,
+    this.password = '',
+    this.carrier = 'Ethio telecom',
+    required this.role,
+    required this.fullName,
+    this.adminIssued = false,
+    this.phoneVerified = false,
+    this.needsPasswordSetup = false,
+    this.status = 'active',
+  });
+
+  final String phone;
+  String password;
+  final String carrier;
+  final UserRole role;
+  String fullName;
+  final bool adminIssued;
+  bool phoneVerified;
+  bool needsPasswordSetup;
+  String status;
+}
+
+enum OtpPurpose {
+  register,
+  verifyPhone,
+  activateAccount,
+  resetPassword,
+}
+
+class OtpSession {
+  OtpSession({
+    required this.phone,
+    required this.code,
+    required this.purpose,
+    required this.expiresAt,
+    required this.lastSentAt,
+  });
+
+  final String phone;
+  String code;
+  final OtpPurpose purpose;
+  DateTime expiresAt;
+  DateTime lastSentAt;
+  int attempts = 0;
+  int sendCount = 1;
+  bool used = false;
+}
+
+class AuthException implements Exception {
+  AuthException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Mock auth directory + OTP rules mirroring the Django backend contract.
+/// Production apps should call the API; OTP codes must come from SMS, not UI hardcoding.
+class AuthProvider extends ChangeNotifier {
+  static const int otpLength = 6;
+  static const Duration otpTtl = Duration(minutes: 5);
+  static const Duration resendCooldown = Duration(seconds: 60);
+  static const int maxVerifyAttempts = 5;
+  static const int maxSendPerHour = 5;
+
+  bool _isAuthenticated = false;
+  String _phone = '';
+  String _fullName = '';
+  UserRole _role = UserRole.customer;
+  bool _adminIssued = false;
+
+  final _random = Random();
+  final Map<String, OtpSession> _otpByKey = {};
+
+  final List<AuthAccount> _accounts = [
+    // Admin-created driver — must activate via OTP then set password
+    AuthAccount(
+      phone: '0913261014',
+      password: '',
+      carrier: 'Ethio telecom',
+      role: UserRole.driver,
+      fullName: 'KOKO Driver',
+      adminIssued: true,
+      phoneVerified: false,
+      needsPasswordSetup: true,
+      status: 'pending',
+    ),
+    // Admin-created restaurant — activate via OTP then set password
+    AuthAccount(
+      phone: '0911000000',
+      password: '',
+      carrier: 'Safaricom',
+      role: UserRole.businessOwner,
+      fullName: 'Secha Kitchen Owner',
+      adminIssued: true,
+      phoneVerified: false,
+      needsPasswordSetup: true,
+      status: 'pending',
+    ),
+    // Demo customer already active
+    AuthAccount(
+      phone: '0911223344',
+      password: '12345678',
+      carrier: 'Ethio telecom',
+      role: UserRole.customer,
+      fullName: 'KOKO Customer',
+      phoneVerified: true,
+      status: 'active',
+    ),
+    // Admin
+    AuthAccount(
+      phone: '0979858938',
+      password: '12341234',
+      carrier: 'Ethio telecom',
+      role: UserRole.admin,
+      fullName: 'KOKO Admin',
+      phoneVerified: true,
+      status: 'active',
+    ),
+  ];
+
+  bool get isAuthenticated => _isAuthenticated;
+  String get phone => _phone;
+  String get email => _phone;
+  String get fullName => _fullName;
+  UserRole get role => _role;
+  String get carrier => _findByPhone(_phone)?.carrier ?? '';
+  bool get isAdminIssuedAccount => _adminIssued;
+
+  static String normalizePhone(String phone) {
+    var digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('251') && digits.length >= 12) {
+      digits = digits.substring(3);
+    }
+    if (digits.startsWith('0') && digits.length == 10) {
+      digits = digits.substring(1);
+    }
+    return digits;
+  }
+
+  static String displayPhone(String phone) {
+    final n = normalizePhone(phone);
+    return n.isEmpty ? phone : '+251$n';
+  }
+
+  AuthAccount? _findByPhone(String phone) {
+    final normalized = normalizePhone(phone);
+    for (final account in _accounts) {
+      if (normalizePhone(account.phone) == normalized) return account;
+    }
+    return null;
+  }
+
+  String _otpKey(String phone, OtpPurpose purpose) =>
+      '${normalizePhone(phone)}:${purpose.name}';
+
+  String _generateOtpCode() =>
+      List.generate(otpLength, (_) => _random.nextInt(10)).join();
+
+  /// Sends a 6-digit OTP. In DEBUG builds returns the code for local testing only.
+  Future<String?> sendOtp({
+    required String phone,
+    required OtpPurpose purpose,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final normalized = normalizePhone(phone);
+    if (normalized.length < 9) {
+      throw AuthException('Enter a valid Ethiopian phone number');
+    }
+
+    if (purpose == OtpPurpose.activateAccount) {
+      final account = _findByPhone(normalized);
+      if (account == null || !account.adminIssued) {
+        throw AuthException('No admin-issued account found for this phone');
+      }
+    }
+
+    final key = _otpKey(normalized, purpose);
+    final existing = _otpByKey[key];
+    final now = DateTime.now();
+
+    if (existing != null &&
+        !existing.used &&
+        now.difference(existing.lastSentAt) < resendCooldown) {
+      final wait = resendCooldown.inSeconds -
+          now.difference(existing.lastSentAt).inSeconds;
+      throw AuthException('Wait ${wait}s before requesting another code');
+    }
+
+    if (existing != null && existing.sendCount >= maxSendPerHour) {
+      throw AuthException('Too many OTP requests. Try again later');
+    }
+
+    final code = _generateOtpCode();
+    _otpByKey[key] = OtpSession(
+      phone: normalized,
+      code: code,
+      purpose: purpose,
+      expiresAt: now.add(otpTtl),
+      lastSentAt: now,
+    )..sendCount = (existing?.sendCount ?? 0) + 1;
+
+    // SMS would be sent by Django + provider here. Never hardcode OTP in production UI.
+    if (kDebugMode) {
+      debugPrint('KOKO OTP [$purpose] → +251$normalized : $code');
+      return code;
+    }
+    return null;
+  }
+
+  Future<void> verifyOtp({
+    required String phone,
+    required String code,
+    required OtpPurpose purpose,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final key = _otpKey(phone, purpose);
+    final session = _otpByKey[key];
+    if (session == null || session.used) {
+      throw AuthException('OTP not found. Request a new code');
+    }
+    if (DateTime.now().isAfter(session.expiresAt)) {
+      throw AuthException('OTP expired. Request a new code');
+    }
+    if (session.attempts >= maxVerifyAttempts) {
+      throw AuthException('Too many attempts. Request a new code');
+    }
+    if (session.code != code.trim()) {
+      session.attempts += 1;
+      throw AuthException('Invalid OTP');
+    }
+
+    session.used = true;
+    final account = _findByPhone(phone);
+    if (account != null) {
+      account.phoneVerified = true;
+    }
+    notifyListeners();
+  }
+
+  Future<UserRole> login({
+    required String phone,
+    required String password,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final account = _findByPhone(phone);
+    if (account == null) {
+      throw AuthException('No account found for this phone number');
+    }
+    if (account.status == 'suspended') {
+      throw AuthException('Account suspended');
+    }
+    if (account.needsPasswordSetup || account.password.isEmpty) {
+      throw AuthException(
+        'Activate your account first. Use Activate account below.',
+      );
+    }
+    if (account.password != password) {
+      throw AuthException('Incorrect password');
+    }
+    if (!account.phoneVerified && account.role == UserRole.customer) {
+      throw AuthException('Verify your phone with OTP before logging in');
+    }
+
+    _sessionFromAccount(account);
+    return account.role;
+  }
+
+  /// Customer self-registration — account inactive until OTP is verified.
+  Future<void> registerCustomer({
+    required String phone,
+    required String password,
+    required String name,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (password.trim().length < 6) {
+      throw AuthException('Password must be at least 6 characters');
+    }
+    final existing = _findByPhone(phone);
+    if (existing != null) {
+      throw AuthException('An account already exists for this phone');
+    }
+
+    _accounts.add(
+      AuthAccount(
+        phone: normalizePhone(phone),
+        password: password,
+        role: UserRole.customer,
+        fullName: name.trim(),
+        phoneVerified: false,
+        status: 'pending',
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// After customer OTP success — activate and sign in.
+  Future<UserRole> activateCustomerAfterOtp(String phone) async {
+    final account = _findByPhone(phone);
+    if (account == null || account.role != UserRole.customer) {
+      throw AuthException('Customer account not found');
+    }
+    account.phoneVerified = true;
+    account.status = 'active';
+    _sessionFromAccount(account);
+    return account.role;
+  }
+
+  Future<void> setPasswordAfterActivation({
+    required String phone,
+    required String password,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (password.trim().length < 6) {
+      throw AuthException('Password must be at least 6 characters');
+    }
+    final account = _findByPhone(phone);
+    if (account == null) {
+      throw AuthException('Account not found');
+    }
+    if (!account.phoneVerified) {
+      throw AuthException('Verify OTP before setting a password');
+    }
+    account.password = password;
+    account.needsPasswordSetup = false;
+    account.status = 'active';
+    notifyListeners();
+  }
+
+  void _sessionFromAccount(AuthAccount account) {
+    _phone = account.phone;
+    _fullName = account.fullName;
+    _role = account.role;
+    _adminIssued = account.adminIssued;
+    _isAuthenticated = true;
+    notifyListeners();
+  }
+
+  void updateProfileName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    _fullName = trimmed;
+    final account = _findByPhone(_phone);
+    if (account != null) account.fullName = trimmed;
+    notifyListeners();
+  }
+
+  void logout() {
+    _isAuthenticated = false;
+    _phone = '';
+    _fullName = '';
+    _role = UserRole.customer;
+    _adminIssued = false;
+    notifyListeners();
+  }
+}

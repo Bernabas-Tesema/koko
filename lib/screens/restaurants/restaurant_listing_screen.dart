@@ -136,6 +136,43 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              height: 118,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF5E8),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFE0B2)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: Text(
+                        'Find your next\nfavourite meal',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: _textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Image.asset(
+                    'assets/images/rider.jpg',
+                    width: 142,
+                    height: 118,
+                    fit: BoxFit.contain,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           SizedBox(
             height: 40,
             child: ListView.separated(

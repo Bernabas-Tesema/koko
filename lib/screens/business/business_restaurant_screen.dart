@@ -23,6 +23,9 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
   late final TextEditingController _descCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _addressCtrl;
+  late final TextEditingController _cuisineCtrl;
+  late final TextEditingController _latCtrl;
+  late final TextEditingController _lngCtrl;
   double _radius = 4.5;
   double _minOrder = 100;
   final _hoursKey = GlobalKey();
@@ -38,6 +41,9 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
     _descCtrl = TextEditingController(text: biz.description);
     _phoneCtrl = TextEditingController(text: biz.phone);
     _addressCtrl = TextEditingController(text: biz.address);
+    _cuisineCtrl = TextEditingController(text: biz.cuisineInfo);
+    _latCtrl = TextEditingController(text: biz.latitude.toStringAsFixed(4));
+    _lngCtrl = TextEditingController(text: biz.longitude.toStringAsFixed(4));
     _radius = biz.deliveryRadiusKm;
     _minOrder = biz.minOrder;
 
@@ -62,6 +68,9 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
       _descCtrl.dispose();
       _phoneCtrl.dispose();
       _addressCtrl.dispose();
+      _cuisineCtrl.dispose();
+      _latCtrl.dispose();
+      _lngCtrl.dispose();
     }
     super.dispose();
   }
@@ -72,13 +81,16 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
           description: _descCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           address: _addressCtrl.text.trim(),
+          cuisineInfo: _cuisineCtrl.text.trim(),
+          latitude: double.tryParse(_latCtrl.text.trim()),
+          longitude: double.tryParse(_lngCtrl.text.trim()),
           deliveryRadiusKm: _radius,
           minOrder: _minOrder,
         );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Restaurant details saved',
+          'Restaurant details saved. Sensitive changes may need admin approval.',
           style: GoogleFonts.plusJakartaSans(),
         ),
         behavior: SnackBarBehavior.floating,
@@ -233,9 +245,51 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                 const SizedBox(height: 12),
                 _Field(label: 'Description', controller: _descCtrl, maxLines: 3),
                 const SizedBox(height: 12),
+                _Field(label: 'Cuisine / categories', controller: _cuisineCtrl),
+                const SizedBox(height: 12),
                 _Field(label: 'Phone', controller: _phoneCtrl),
                 const SizedBox(height: 12),
                 _Field(label: 'Address', controller: _addressCtrl, maxLines: 2),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _Field(label: 'Latitude', controller: _latCtrl)),
+                    const SizedBox(width: 10),
+                    Expanded(child: _Field(label: 'Longitude', controller: _lngCtrl)),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Logo & cover: tap below to update photos',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: _textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _mockUpload('Logo'),
+                        icon: const Icon(Icons.image_outlined),
+                        label: const Text('Logo'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _mockUpload('Cover'),
+                        icon: const Icon(Icons.photo_outlined),
+                        label: const Text('Cover'),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 18),
                 Align(
                   alignment: Alignment.centerLeft,

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/driver_provider.dart';
 import '../../widgets/rudder_bottom_nav.dart';
+import 'driver_deliveries_screen.dart';
 import 'driver_earnings_screen.dart';
 import 'driver_home_screen.dart';
-import 'driver_map_screen.dart';
 import 'driver_profile_screen.dart';
 
-/// Main entry shell for the driver role after login.
+/// Driver shell — Home / Deliveries / Earnings / Profile.
+/// IndexedStack keeps an active delivery reachable while switching tabs.
 class DriverShell extends StatefulWidget {
   const DriverShell({super.key});
 
@@ -19,8 +22,8 @@ class _DriverShellState extends State<DriverShell> {
 
   final _pages = const [
     DriverHomeScreen(),
-    DriverMapScreen(),
-    DriverEarningsScreen(),
+    DriverDeliveriesScreen(embedded: true),
+    DriverEarningsScreen(embedded: true),
     DriverProfileScreen(),
   ];
 
@@ -31,13 +34,13 @@ class _DriverShellState extends State<DriverShell> {
       label: 'Home',
     ),
     RudderNavItem(
-      icon: Icons.map_outlined,
-      activeIcon: Icons.map_rounded,
-      label: 'Map',
+      icon: Icons.local_shipping_outlined,
+      activeIcon: Icons.local_shipping_rounded,
+      label: 'Deliveries',
     ),
     RudderNavItem(
-      icon: Icons.account_balance_wallet_outlined,
-      activeIcon: Icons.account_balance_wallet_rounded,
+      icon: Icons.payments_outlined,
+      activeIcon: Icons.payments_rounded,
       label: 'Earnings',
     ),
     RudderNavItem(
@@ -49,37 +52,54 @@ class _DriverShellState extends State<DriverShell> {
 
   @override
   Widget build(BuildContext context) {
+    final hasActive = context.watch<DriverProvider>().activeDelivery != null;
+
     return Scaffold(
       extendBody: true,
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        transitionBuilder: (child, animation) {
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.02, 0),
-                end: Offset.zero,
-              ).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-              ),
-              child: child,
-            ),
-          );
-        },
-        child: KeyedSubtree(
-          key: ValueKey(_index),
-          child: IndexedStack(
-            index: _index,
-            children: _pages,
-          ),
-        ),
+      body: IndexedStack(
+        index: _index,
+        children: _pages,
       ),
-      bottomNavigationBar: RudderBottomNav(
-        items: _navItems,
-        currentIndex: _index,
-        centerIndex: 1, // Map / deliveries as rudder hub
-        onTap: (i) => setState(() => _index = i),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hasActive && _index != 0)
+            Material(
+              color: const Color(0xFFFF6B00),
+              child: InkWell(
+                onTap: () => setState(() => _index = 0),
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.delivery_dining_rounded, color: Colors.white, size: 20),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Active delivery in progress — tap to return',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          RudderBottomNav(
+            items: _navItems,
+            currentIndex: _index,
+            onTap: (i) => setState(() => _index = i),
+          ),
+        ],
       ),
     );
   }

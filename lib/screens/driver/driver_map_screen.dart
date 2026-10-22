@@ -103,7 +103,7 @@ class DriverMapScreen extends StatelessWidget {
                       ),
                     )
                   : _IdleCard(
-                      requestCount: driver.incomingRequests.length,
+                      requestCount: driver.availableOffers.length,
                       isOnline: driver.isOnline,
                     ),
             ),

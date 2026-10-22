@@ -29,9 +29,25 @@ docker compose up -d db
 
 python manage.py migrate
 python manage.py seed_roles
-python manage.py createsuperuser
+python manage.py seed_demo_accounts   # optional local demo users
+# or: python manage.py createsuperuser
 python manage.py runserver
 ```
+
+### Admin ↔ Flutter auth contract
+
+| Action | Endpoint |
+|--------|----------|
+| Issue restaurant owner | `POST /api/v1/admin/businesses/issue/` |
+| Issue driver | `POST /api/v1/admin/drivers/issue/` |
+| Resend activation OTP | `POST /api/v1/admin/users/<id>/resend-activation/` or `POST /api/v1/auth/otp/resend/` with `purpose=activate_account` |
+| Verify activation OTP | `POST /api/v1/auth/otp/verify/` (`purpose=activate_account`) |
+| Set first password | `POST /api/v1/auth/password/activate/` |
+| Approve business / driver | `POST /api/v1/admin/businesses/<id>/approve/` · `.../drivers/<id>/approve/` |
+
+Login returns Flutter-facing `user.role` (`admin`, `business_owner`, `delivery_driver`, `customer`) plus DB `role_code`.
+
+Demo phones (after `seed_demo_accounts`): admin `0979858938`/`12341234`, customer `0911223344`/`12345678`, restaurant `0911000000` and driver `0913261014` (activate via OTP then set password).
 
 API docs: http://127.0.0.1:8000/api/docs/  
 Health: http://127.0.0.1:8000/api/v1/health/

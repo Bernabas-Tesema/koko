@@ -5,8 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/navigation/role_home.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/auth_page_decor.dart';
 import 'forgot_password_screen.dart';
-import 'role_select_screen.dart';
+import 'signup_screen.dart';
 
 /// Single login — role is detected from phone + password.
 class LoginScreen extends StatefulWidget {
@@ -42,9 +43,9 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loading = true);
     try {
       final role = await context.read<AuthProvider>().login(
-            phone: _phoneController.text.trim(),
-            password: _passwordController.text,
-          );
+        phone: _phoneController.text.trim(),
+        password: _passwordController.text,
+      );
       if (!mounted) return;
       goToRoleHome(context, role);
     } on AuthException catch (e) {
@@ -64,95 +65,69 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.32,
-            width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.network(
-                  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1000&h=700&fit=crop',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(color: _orange),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.15),
-                        Colors.white.withValues(alpha: 0),
-                        Colors.white,
-                      ],
-                      stops: const [0, 0.55, 1],
+      backgroundColor: AuthColors.page,
+      body: AuthPageDecor(
+        child: Column(
+          children: [
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.32,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const ColoredBox(
+                    color: AuthColors.page,
+                    child: AuthHeroImage(
+                      asset: 'assets/images/login.jpg',
+                      fit: BoxFit.contain,
                     ),
                   ),
-                ),
-                SafeArea(
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                      color: Colors.white,
+                  SafeArea(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                        color: _textPrimary,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: Transform.translate(
-              offset: const Offset(0, -18),
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-                  child: Form(
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Login',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _textPrimary,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
+                        const KokoBrandTitle(fontSize: 24),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: Text(
+                            'Login',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: _orange,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Enter your credentials — KOKO opens the right dashboard for you.',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _textSecondary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 24),
                         _AuthField(
                           label: 'Phone Number',
-                          hint: '0913 261 014',
+                          hint: '9__ ___ ____',
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           inputFormatters: [
-                            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s]')),
+                            FilteringTextInputFormatter.digitsOnly,
                           ],
-                          prefix: const Icon(
-                            Icons.phone_outlined,
-                            size: 20,
-                            color: _textSecondary,
+                          prefix: const Padding(
+                            padding: EdgeInsets.only(left: 12, right: 4),
+                            child: EthiopiaPhonePrefix(),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().length < 9) {
@@ -161,175 +136,161 @@ class _LoginScreenState extends State<LoginScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 18),
-                        _AuthField(
-                          label: 'Password',
-                          hint: '••••••••',
-                          controller: _passwordController,
-                          obscureText: _obscure,
-                          prefix: const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 20,
+                      const SizedBox(height: 18),
+                      _AuthField(
+                        label: 'Password',
+                        hint: '••••••••',
+                        controller: _passwordController,
+                        obscureText: _obscure,
+                        prefix: const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 20,
+                          color: _textSecondary,
+                        ),
+                        suffix: IconButton(
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
                             color: _textSecondary,
+                            size: 20,
                           ),
-                          suffix: IconButton(
-                            onPressed: () => setState(() => _obscure = !_obscure),
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              color: _textSecondary,
-                              size: 20,
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.length < 4) {
-                              return 'Password is too short';
-                            }
-                            return null;
-                          },
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: Checkbox(
-                                value: _rememberMe,
-                                activeColor: _orange,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                side: const BorderSide(color: _border, width: 1.4),
-                                onChanged: (value) {
-                                  setState(() => _rememberMe = value ?? false);
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Remember Me',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _textSecondary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const ForgotPasswordScreen(),
-                                  ),
-                                );
-                              },
-                              style: TextButton.styleFrom(
-                                foregroundColor: _orange,
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                'Forgot Password',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: _loading ? null : _login,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _orange,
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor:
-                                  _orange.withValues(alpha: 0.65),
-                              elevation: 0,
+                        validator: (value) {
+                          if (value == null || value.length < 4) {
+                            return 'Password is too short';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: Checkbox(
+                              value: _rememberMe,
+                              activeColor: _orange,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(6),
                               ),
+                              side: const BorderSide(
+                                color: _border,
+                                width: 1.4,
+                              ),
+                              onChanged: (value) {
+                                setState(() => _rememberMe = value ?? false);
+                              },
                             ),
-                            child: _loading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.4,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    'Login',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8F8F8),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            'Drivers: use the phone & password given by KOKO admin. Customers and restaurants can create an account.',
+                          const SizedBox(width: 8),
+                          Text(
+                            'Remember Me',
                             style: GoogleFonts.plusJakartaSans(
                               color: _textSecondary,
-                              fontSize: 12,
-                              height: 1.4,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              "Don't have an account? ",
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _textSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const RoleSelectScreen(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                'Create account',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _orange,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const ForgotPasswordScreen(),
                                 ),
+                              );
+                            },
+                            style: TextButton.styleFrom(
+                              foregroundColor: _orange,
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              'Forgot Password',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed: _loading ? null : _login,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _orange,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: _orange.withValues(
+                              alpha: 0.65,
+                            ),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Login',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "Don't have an account? ",
+                            style: GoogleFonts.plusJakartaSans(
+                              color: _textSecondary,
+                              fontSize: 14,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SignupScreen(),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              'Signup',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _orange,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -388,12 +349,18 @@ class _AuthField extends StatelessWidget {
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.plusJakartaSans(color: const Color(0xFF9E9E9E)),
+            hintStyle: GoogleFonts.plusJakartaSans(
+              color: const Color(0xFF9E9E9E),
+            ),
             prefixIcon: prefix,
+            prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             suffixIcon: suffix,
             filled: true,
-            fillColor: const Color(0xFFF8F8F8),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            fillColor: const Color(0xFFFFF6E8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,

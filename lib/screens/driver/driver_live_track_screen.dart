@@ -215,35 +215,33 @@ class DriverLiveTrackScreen extends StatelessWidget {
   }
 
   String _actionLabel(DeliveryStatus status) {
-    switch (status) {
-      case DeliveryStatus.assigned:
-        return 'Mark picked up';
-      case DeliveryStatus.pickedUp:
-        return 'Start delivery';
-      case DeliveryStatus.onTheWay:
-        return 'Mark delivered';
-      case DeliveryStatus.delivered:
-        return 'Done';
-    }
+    final next = DriverStatusTransitions.nextActions(status);
+    if (next.contains(DeliveryStatus.arrivedRestaurant)) return 'Arrived at restaurant';
+    if (next.contains(DeliveryStatus.pickedUp)) return 'Confirm pickup';
+    if (next.contains(DeliveryStatus.onTheWay)) return 'On the way';
+    if (next.contains(DeliveryStatus.arrivedCustomer)) return 'Arrived at customer';
+    if (next.contains(DeliveryStatus.delivered)) return 'Confirm delivery';
+    return 'Continue';
   }
 
   void _advance(BuildContext context, DriverProvider driver, DeliveryJob job) {
-    switch (job.status) {
-      case DeliveryStatus.assigned:
-        driver.markPickedUp();
-      case DeliveryStatus.pickedUp:
-        driver.markOnTheWay();
-      case DeliveryStatus.onTheWay:
-        driver.markDelivered();
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Delivery completed', style: GoogleFonts.plusJakartaSans()),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      case DeliveryStatus.delivered:
-        break;
+    final next = driver.nextSuggestedAction;
+    if (next == null) return;
+    final err = driver.advanceStatus(next);
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err, style: GoogleFonts.plusJakartaSans())),
+      );
+      return;
+    }
+    if (driver.activeDelivery == null) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Delivery completed', style: GoogleFonts.plusJakartaSans()),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 }

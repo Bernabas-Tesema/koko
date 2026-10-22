@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../../providers/driver_provider.dart';
 
 class DriverEarningsScreen extends StatelessWidget {
-  const DriverEarningsScreen({super.key});
+  const DriverEarningsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   static const Color _orange = Color(0xFFF59E0B);
   static const Color _accent = Color(0xFFFF6B00);
@@ -110,8 +112,9 @@ class DriverEarningsScreen extends StatelessWidget {
                     final amount = double.tryParse(amountController.text.trim()) ?? 0;
                     final ok = driver.withdraw(
                       amount: amount,
-                      bank: bank,
-                      account: accountController.text.trim(),
+                      bankName: bank,
+                      accountName: accountController.text.trim(),
+                      accountNumber: accountController.text.trim(),
                     );
                     Navigator.of(ctx).pop(ok);
                   },
@@ -176,6 +179,7 @@ class DriverEarningsScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: _background,
         elevation: 0,
+        automaticallyImplyLeading: !embedded,
         title: Text(
           'Earnings',
           style: GoogleFonts.plusJakartaSans(
@@ -186,7 +190,7 @@ class DriverEarningsScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: EdgeInsets.fromLTRB(20, 8, 20, embedded ? 110 : 28),
         children: [
           Container(
             padding: const EdgeInsets.all(22),
@@ -337,7 +341,7 @@ class _StatCard extends StatelessWidget {
 class _TransactionTile extends StatelessWidget {
   const _TransactionTile({required this.tx});
 
-  final WalletTransaction tx;
+  final DriverEarningRecord tx;
 
   @override
   Widget build(BuildContext context) {

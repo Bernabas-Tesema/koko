@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import '../../data/mock_data.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/state_widgets.dart';
-import '../auth/role_select_screen.dart';
+import '../auth/login_screen.dart';
 import '../favorites/favorites_tab.dart';
 import '../orders/orders_screen.dart';
 import 'addresses_screen.dart';
@@ -167,7 +167,7 @@ class _ProfileTabState extends State<ProfileTab> {
               context.read<AuthProvider>().logout();
               context.read<CartProvider>().clear();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const RoleSelectScreen()),
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
                 (route) => false,
               );
             },

@@ -2,57 +2,62 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../providers/business_provider.dart';
 
 class BusinessAnalyticsScreen extends StatefulWidget {
-  const BusinessAnalyticsScreen({super.key});
+  const BusinessAnalyticsScreen({super.key, this.embedded = false});
+
+  /// When true, used as a bottom-nav tab (no back button, extra bottom padding).
+  final bool embedded;
 
   @override
   State<BusinessAnalyticsScreen> createState() => _BusinessAnalyticsScreenState();
 }
 
 class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  int _period = 0; // 0 today, 1 week, 2 month
 
-  int _period = 0; // 0 daily, 1 weekly, 2 monthly
+  Duration get _lookback {
+    switch (_period) {
+      case 1:
+        return const Duration(days: 7);
+      case 2:
+        return const Duration(days: 30);
+      default:
+        return const Duration(days: 1);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final biz = context.watch<BusinessProvider>();
-    final multiplier = _period == 0 ? 1.0 : (_period == 1 ? 6.2 : 24.0);
-    final revenue = biz.todayRevenue * multiplier;
-    final completed = (biz.completedCount * multiplier).round().clamp(1, 999);
-    final cancelled = (biz.cancelledCount * (_period + 1)).clamp(0, 99);
-    final avgDelivery = _period == 0 ? 28 : (_period == 1 ? 26 : 25);
-    final topFoods = biz.topFoods;
-    final maxCount = topFoods.isEmpty
-        ? 1
-        : topFoods.map((e) => e.value).reduce((a, b) => a > b ? a : b);
+    final s = biz.salesSummary(lookback: _lookback);
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: _background,
+        backgroundColor: AppColors.background,
         elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          color: _textPrimary,
-        ),
+        automaticallyImplyLeading: !widget.embedded,
+        leading: widget.embedded
+            ? null
+            : IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                color: AppColors.textPrimary,
+              ),
         title: Text(
-          'Analytics',
+          'Sales & Reports',
           style: GoogleFonts.plusJakartaSans(
-            color: _textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
         centerTitle: true,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: EdgeInsets.fromLTRB(20, 8, 20, widget.embedded ? 110 : 28),
         children: [
           Container(
             padding: const EdgeInsets.all(4),
@@ -62,240 +67,198 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
             ),
             child: Row(
               children: [
-                _PeriodChip(
-                  label: 'Daily',
-                  selected: _period == 0,
-                  onTap: () => setState(() => _period = 0),
-                ),
-                _PeriodChip(
-                  label: 'Weekly',
-                  selected: _period == 1,
-                  onTap: () => setState(() => _period = 1),
-                ),
-                _PeriodChip(
-                  label: 'Monthly',
-                  selected: _period == 2,
-                  onTap: () => setState(() => _period = 2),
-                ),
+                _chip('Today', 0),
+                _chip('Weekly', 1),
+                _chip('Monthly', 2),
               ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.35,
-            children: [
-              _MetricCard(
-                label: 'Revenue',
-                value: 'ETB ${revenue.toStringAsFixed(0)}',
-                icon: Icons.payments_outlined,
-              ),
-              _MetricCard(
-                label: 'Completed',
-                value: '$completed',
-                icon: Icons.check_circle_outline_rounded,
-              ),
-              _MetricCard(
-                label: 'Cancelled',
-                value: '$cancelled',
-                icon: Icons.cancel_outlined,
-              ),
-              _MetricCard(
-                label: 'Avg delivery',
-                value: '$avgDelivery min',
-                icon: Icons.timer_outlined,
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Text(
-            'Top foods',
-            style: GoogleFonts.plusJakartaSans(
-              color: _textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Most ordered items this period',
-            style: GoogleFonts.plusJakartaSans(
-              color: _textSecondary,
-              fontSize: 13,
             ),
           ),
           const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 16,
-                  offset: Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              children: topFoods.map((entry) {
-                final ratio = entry.value / maxCount;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              entry.key,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _textPrimary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
+          _moneyCard('Gross sales (food)', s.grossSales),
+          _moneyCard('Discounts', -s.discounts),
+          _moneyCard('Refunds / cancelled', -s.refunds),
+          _moneyCard('Delivery fees (not restaurant)', s.deliveryFees, muted: true),
+          _moneyCard('Platform commission', -s.platformCommission),
+          _moneyCard('Net restaurant earnings', s.netEarnings, emphasize: true),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _stat('Orders', '${s.orderCount}')),
+              const SizedBox(width: 8),
+              Expanded(child: _stat('Completed', '${s.completedCount}')),
+              const SizedBox(width: 8),
+              Expanded(child: _stat('Cancelled', '${s.cancelledCount}')),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _stat('Avg order value', 'ETB ${s.avgOrderValue.toStringAsFixed(0)}'),
+          const SizedBox(height: 18),
+          Text(
+            'Best-selling foods',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          if (s.topFoods.isEmpty)
+            Text(
+              'No completed sales in this period.',
+              style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+            )
+          else
+            ...s.topFoods.map((e) {
+              final max = s.topFoods.first.value;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            e.key,
+                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
                           ),
-                          Text(
-                            '${(entry.value * (_period == 0 ? 1 : _period == 1 ? 5 : 18)).round()}',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: _textSecondary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: ratio,
-                          minHeight: 10,
-                          backgroundColor: _orange.withValues(alpha: 0.12),
-                          valueColor: const AlwaysStoppedAnimation<Color>(_orange),
                         ),
+                        Text(
+                          '${e.value} sold',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: max == 0 ? 0 : e.value / max,
+                        minHeight: 8,
+                        backgroundColor: AppColors.border,
+                        color: AppColors.primary,
                       ),
-                    ],
-                  ),
-                );
-              }).toList(),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          const SizedBox(height: 16),
+          Text(
+            'By payment method',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          if (s.byPaymentMethod.isEmpty)
+            Text(
+              'No payment data yet.',
+              style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+            )
+          else
+            ...s.byPaymentMethod.entries.map(
+              (e) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(e.key, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                trailing: Text(
+                  'ETB ${e.value.toStringAsFixed(0)}',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            'Figures are calculated from order records (subtotal − discounts − commission). '
+            'Delivery fees are excluded from restaurant earnings.',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+              height: 1.4,
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _PeriodChip extends StatelessWidget {
-  const _PeriodChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  static const Color _orange = Color(0xFFF59E0B);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _chip(String label, int value) {
+    final selected = _period == value;
     return Expanded(
       child: InkWell(
-        onTap: onTap,
+        onTap: () => setState(() => _period = value),
         borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? _orange : Colors.transparent,
+            color: selected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
+          alignment: Alignment.center,
           child: Text(
             label,
-            textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(
-              color: selected ? Colors.white : const Color(0xFF666666),
               fontWeight: FontWeight.w700,
               fontSize: 13,
+              color: selected ? Colors.white : AppColors.textSecondary,
             ),
           ),
         ),
       ),
     );
   }
-}
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _moneyCard(String label, double amount, {bool emphasize = false, bool muted = false}) {
+    final negative = amount < 0;
+    final display = amount.abs();
     return Container(
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
+        color: emphasize ? AppColors.primary.withValues(alpha: 0.1) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
+                color: muted ? AppColors.textSecondary : AppColors.textPrimary,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          Text(
+            '${negative ? '− ' : ''}ETB ${display.toStringAsFixed(0)}',
+            style: GoogleFonts.plusJakartaSans(
+              fontWeight: FontWeight.w800,
+              color: emphasize
+                  ? AppColors.primary
+                  : (negative ? AppColors.error : AppColors.textPrimary),
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _stat(String label, String value) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _orange.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: _orange, size: 20),
-          ),
-          const Spacer(),
           Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
-              color: _textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
           ),
-          const SizedBox(height: 2),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
-              color: _textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
+            style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textSecondary),
           ),
         ],
       ),

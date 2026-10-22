@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/role_home.dart';
 import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
-import '../business/business_registration_extra.dart';
+import '../../widgets/auth_page_decor.dart';
 import 'login_screen.dart';
+import 'otp_verification_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key, this.role = UserRole.customer});
@@ -23,15 +25,14 @@ class _SignupScreenState extends State<SignupScreen> {
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
   static const Color _border = Color(0xFFE8E8E8);
-  static const Color _background = Color(0xFFF8F8F8);
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _obscurePassword = true;
   bool _acceptTerms = false;
+  bool _obscure = true;
   bool _loading = false;
 
   @override
@@ -58,17 +59,50 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
+    if (widget.role != UserRole.customer) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Restaurant and driver accounts are created by KOKO admin.',
+            style: GoogleFonts.plusJakartaSans(),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+      return;
+    }
+
     setState(() => _loading = true);
+    final phone = _phoneController.text.trim();
     try {
-      await context.read<AuthProvider>().signup(
-            phone: _phoneController.text.trim(),
+      final auth = context.read<AuthProvider>();
+      await auth.registerCustomer(
+            phone: phone,
             password: _passwordController.text,
             name: _nameController.text.trim(),
-            role: widget.role,
           );
+      final debugCode = await auth.sendOtp(
+            phone: phone,
+            purpose: OtpPurpose.register,
+          );
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => OtpVerificationScreen(
+            phone: phone,
+            purpose: OtpPurpose.register,
+            debugHintCode: debugCode,
+            onVerified: () async {
+              final role = await auth.activateCustomerAfterOtp(phone);
+              if (!mounted) return;
+              goToRoleHome(context, role);
+            },
+          ),
+        ),
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
@@ -76,160 +110,116 @@ class _SignupScreenState extends State<SignupScreen> {
           backgroundColor: const Color(0xFFEF4444),
         ),
       );
-      return;
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-    if (!mounted) return;
-    setState(() => _loading = false);
-
-    if (widget.role == UserRole.businessOwner) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => const BusinessRegistrationExtra(),
-        ),
-      );
-      return;
-    }
-
-    goToRoleHome(context, widget.role);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _background,
-      appBar: AppBar(
-        backgroundColor: _background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          color: _textPrimary,
-        ),
-        title: Text(
-          'Create ${widget.role.label} Account',
-          style: GoogleFonts.plusJakartaSans(
-            color: _textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                GestureDetector(
-                  onTap: () {},
-                  child: Stack(
-                    alignment: Alignment.bottomRight,
-                    children: [
-                      Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _border, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.person_outline_rounded,
-                          size: 48,
-                          color: _textSecondary,
+      backgroundColor: AuthColors.page,
+      body: AuthPageDecor(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            children: [
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.28,
+                width: double.infinity,
+                child: Stack(
+                  children: [
+                    const Center(
+                      child: AuthHeroImage(
+                        asset: 'assets/images/del_icon.jpg',
+                        width: 200,
+                        height: 200,
+                      ),
+                    ),
+                    SafeArea(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: IconButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                          color: _textPrimary,
                         ),
                       ),
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: _orange,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.camera_alt_rounded,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Profile Image',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                _SignupField(
-                  label: 'Full Name',
-                  hint: 'Abel Tadesse',
-                  controller: _nameController,
-                  prefix: const Icon(
-                    Icons.person_outline_rounded,
-                    size: 20,
-                    color: _textSecondary,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Enter your full name';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                _SignupField(
-                  label: 'Phone Number',
-                  hint: '+251 9_ ___ ____',
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s]')),
+                    ),
                   ],
-                  prefix: const Icon(
-                    Icons.phone_outlined,
-                    size: 20,
-                    color: _textSecondary,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().length < 9) {
-                      return 'Enter a valid phone number';
-                    }
-                    return null;
-                  },
                 ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                  child: Form(
+                        key: _formKey,
+                        child: Column(
+                          children: [
+                            const KokoBrandTitle(fontSize: 24),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Signup',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _orange,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            _SignupField(
+                              label: 'Full Name',
+                              hint: 'Abel Tadesse',
+                              controller: _nameController,
+                              prefix: const Icon(
+                                Icons.person_outline_rounded,
+                                size: 20,
+                                color: _textSecondary,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Enter your full name';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            _SignupField(
+                              label: 'Phone Number',
+                              hint: '9__ ___ ____',
+                              controller: _phoneController,
+                              keyboardType: TextInputType.phone,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              prefix: const Padding(
+                                padding: EdgeInsets.only(left: 12, right: 4),
+                                child: EthiopiaPhonePrefix(),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().length < 9) {
+                                  return 'Enter a valid phone number';
+                                }
+                                return null;
+                              },
+                            ),
                 const SizedBox(height: 16),
                 _SignupField(
                   label: 'Password',
                   hint: '••••••••',
                   controller: _passwordController,
-                  obscureText: _obscurePassword,
+                  obscureText: _obscure,
                   prefix: const Icon(
                     Icons.lock_outline_rounded,
                     size: 20,
                     color: _textSecondary,
                   ),
                   suffix: IconButton(
-                    onPressed: () {
-                      setState(() => _obscurePassword = !_obscurePassword);
-                    },
+                    onPressed: () => setState(() => _obscure = !_obscure),
                     icon: Icon(
-                      _obscurePassword
+                      _obscure
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                       color: _textSecondary,
@@ -238,12 +228,12 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.length < 6) {
-                      return 'Use at least 6 characters';
+                      return 'Password must be at least 6 characters';
                     }
                     return null;
                   },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -329,7 +319,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                   ),
                 ),
-                const SizedBox(height: 22),
+                      const SizedBox(height: 32),
+                      const _SocialAuthButtons(),
+                      const SizedBox(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -364,6 +356,77 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ),
       ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SocialAuthButtons extends StatelessWidget {
+  const _SocialAuthButtons();
+
+  static const Color _border = Color(0xFFE8E8E8);
+  static const Color _text = Color(0xFF222222);
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = GoogleFonts.plusJakartaSans(
+      color: _text,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    );
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            const Expanded(child: Divider(color: _border)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text('or continue with', style: textStyle.copyWith(fontSize: 12)),
+            ),
+            const Expanded(child: Divider(color: _border)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () {},
+                icon: const FaIcon(FontAwesomeIcons.google, size: 17),
+                label: Text('Google', style: textStyle),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _text,
+                  minimumSize: const Size(0, 50),
+                  side: const BorderSide(color: _border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () {},
+                icon: const FaIcon(FontAwesomeIcons.apple, size: 18),
+                label: Text('Apple', style: textStyle),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _text,
+                  minimumSize: const Size(0, 50),
+                  side: const BorderSide(color: _border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -373,26 +436,26 @@ class _SignupField extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.controller,
-    this.obscureText = false,
     this.keyboardType,
     this.prefix,
     this.suffix,
     this.validator,
     this.inputFormatters,
+    this.obscureText = false,
   });
 
   final String label;
   final String hint;
   final TextEditingController controller;
-  final bool obscureText;
   final TextInputType? keyboardType;
   final Widget? prefix;
   final Widget? suffix;
   final String? Function(String?)? validator;
   final List<TextInputFormatter>? inputFormatters;
+  final bool obscureText;
 
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _inputFill = Color(0xFFF3F3F3);
+  static const Color _inputFill = Color(0xFFFFF6E8);
   static const Color _orange = Color(0xFFF59E0B);
 
   @override
@@ -411,48 +474,30 @@ class _SignupField extends StatelessWidget {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          obscureText: obscureText,
           keyboardType: keyboardType,
+          obscureText: obscureText,
           validator: validator,
           inputFormatters: inputFormatters,
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: GoogleFonts.plusJakartaSans(color: const Color(0xFF9E9E9E)),
+            prefixIcon: prefix,
+            prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+            suffixIcon: suffix,
             filled: true,
             fillColor: _inputFill,
-            prefixIcon: prefix,
-            suffixIcon: suffix,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: _orange, width: 1.4),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFEF4444)),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.4),
-            ),
-            hintStyle: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFF9E9E9E),
-              fontSize: 14,
             ),
           ),
         ),

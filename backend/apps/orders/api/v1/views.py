@@ -130,10 +130,16 @@ class OrderViewSet(SuccessResponseMixin, viewsets.ReadOnlyModelViewSet):
 
         serializer = UpdateOrderStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        order = OrderService.update_status(
-            order,
-            serializer.validated_data["status"],
-            user=request.user,
-            note=serializer.validated_data.get("note") or "",
-        )
+        note = serializer.validated_data.get("note") or ""
+        new_status = serializer.validated_data["status"]
+        try:
+            order = OrderService.update_status(
+                order,
+                new_status,
+                user=request.user,
+                note=note,
+                enforce_business=True,
+            )
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
         return success_response(OrderSerializer(order).data)

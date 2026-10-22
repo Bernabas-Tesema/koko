@@ -12,6 +12,7 @@ from apps.users.models import BusinessProfile, CustomerProfile, User
 
 class AdminUserSerializer(serializers.ModelSerializer):
     role = serializers.CharField(source="role_code", read_only=True)
+    needs_password_setup = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -23,6 +24,9 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "role",
             "status",
             "is_active",
+            "phone_verified",
+            "admin_issued",
+            "needs_password_setup",
             "created_at",
         )
 
@@ -173,3 +177,40 @@ class RejectSerializer(serializers.Serializer):
 
 class SuspendSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class IssueBusinessSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=32)
+    owner_name = serializers.CharField(max_length=150)
+    business_name = serializers.CharField(max_length=200)
+    business_type = serializers.ChoiceField(
+        choices=BusinessProfile.BusinessType.choices,
+        required=False,
+        default=BusinessProfile.BusinessType.RESTAURANT,
+    )
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    tin_number = serializers.CharField(required=False, allow_blank=True, default="")
+    address = serializers.CharField(required=False, allow_blank=True, default="Arba Minch")
+    city = serializers.CharField(required=False, allow_blank=True, default="Arba Minch")
+    latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False)
+    longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False)
+    delivery_radius_km = serializers.DecimalField(
+        max_digits=6, decimal_places=2, required=False, default=5
+    )
+    send_otp = serializers.BooleanField(required=False, default=True)
+
+
+class IssueDriverSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=32)
+    full_name = serializers.CharField(max_length=150)
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    national_id = serializers.CharField(required=False, allow_blank=True, default="")
+    vehicle_type = serializers.ChoiceField(
+        choices=DriverProfile.VehicleType.choices,
+        required=False,
+        default=DriverProfile.VehicleType.MOTORCYCLE,
+    )
+    plate_number = serializers.CharField(required=False, allow_blank=True, default="PENDING")
+    emergency_contact_name = serializers.CharField(required=False, allow_blank=True, default="")
+    emergency_contact_phone = serializers.CharField(required=False, allow_blank=True, default="")
+    send_otp = serializers.BooleanField(required=False, default=True)

@@ -11,6 +11,7 @@ class OTPVerification(TimeStampedModel):
         REGISTER = "register", "Register"
         RESET_PASSWORD = "reset_password", "Reset Password"
         VERIFY_PHONE = "verify_phone", "Verify Phone"
+        ACTIVATE_ACCOUNT = "activate_account", "Activate Account"
 
     phone = models.CharField(max_length=32, db_index=True)
     code = models.CharField(max_length=8)

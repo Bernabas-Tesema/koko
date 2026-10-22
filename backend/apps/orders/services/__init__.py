@@ -1,4 +1,4 @@
-﻿import secrets
+import secrets
 from decimal import Decimal
 
 from django.db import transaction
@@ -93,15 +93,95 @@ class OrderService:
         )
         return order, payment
 
+    # Restaurant-owned transitions only. Delivered/picked_up are driver/system.
+    BUSINESS_TRANSITIONS = {
+        Order.Status.PENDING: {Order.Status.ACCEPTED, Order.Status.REJECTED},
+        Order.Status.ACCEPTED: {Order.Status.PREPARING, Order.Status.CANCELLED},
+        Order.Status.PREPARING: {Order.Status.READY},
+        Order.Status.READY: set(),
+        Order.Status.DRIVER_ASSIGNED: set(),
+        Order.Status.PICKED_UP: set(),
+        Order.Status.ON_THE_WAY: set(),
+        Order.Status.DELIVERED: set(),
+        Order.Status.CANCELLED: set(),
+        Order.Status.REJECTED: set(),
+        Order.Status.REFUNDED: set(),
+    }
+
+    DRIVER_TRANSITIONS = {
+        Order.Status.READY: {Order.Status.DRIVER_ASSIGNED, Order.Status.DRIVER_ACCEPTED},
+        Order.Status.DRIVER_ASSIGNED: {
+            Order.Status.DRIVER_ACCEPTED,
+            Order.Status.READY,  # reject / unassign
+            Order.Status.CANCELLED,
+        },
+        Order.Status.DRIVER_ACCEPTED: {
+            Order.Status.ARRIVED_AT_RESTAURANT,
+            Order.Status.CANCELLED,
+        },
+        Order.Status.ARRIVED_AT_RESTAURANT: {
+            Order.Status.PICKED_UP,
+            Order.Status.CANCELLED,
+        },
+        Order.Status.PICKED_UP: {Order.Status.ON_THE_WAY, Order.Status.CANCELLED},
+        Order.Status.ON_THE_WAY: {
+            Order.Status.ARRIVED_AT_CUSTOMER,
+            Order.Status.DELIVERED,
+            Order.Status.CANCELLED,
+        },
+        Order.Status.ARRIVED_AT_CUSTOMER: {
+            Order.Status.DELIVERED,
+            Order.Status.CANCELLED,
+        },
+    }
+
+    @staticmethod
+    def assert_business_transition(order: Order, status: str, *, note=""):
+        allowed = OrderService.BUSINESS_TRANSITIONS.get(order.status, set())
+        if status not in allowed:
+            raise ValueError(
+                f"Invalid status transition from '{order.status}' to '{status}'. "
+                "Restaurant cannot mark delivered after driver pickup."
+            )
+        if status == Order.Status.REJECTED and not (note or "").strip():
+            raise ValueError("Rejection reason is required")
+
+    @staticmethod
+    def assert_driver_transition(order: Order, status: str):
+        allowed = OrderService.DRIVER_TRANSITIONS.get(order.status, set())
+        if status not in allowed:
+            raise ValueError(
+                f"Invalid driver status transition from '{order.status}' to '{status}'"
+            )
+
     @staticmethod
     @transaction.atomic
-    def update_status(order: Order, status: str, *, user=None, note=""):
+    def update_status(
+        order: Order,
+        status: str,
+        *,
+        user=None,
+        note="",
+        enforce_business=False,
+        enforce_driver=False,
+        delivery_pin="",
+    ):
+        if enforce_business:
+            OrderService.assert_business_transition(order, status, note=note)
+        if enforce_driver:
+            OrderService.assert_driver_transition(order, status)
+            if status == Order.Status.DELIVERED and order.delivery_pin:
+                if (delivery_pin or "").strip() != order.delivery_pin:
+                    raise ValueError("Invalid delivery PIN")
+
         order.status = status
         now = timezone.now()
         updates = ["status", "updated_at"]
         if status == Order.Status.ACCEPTED:
             order.accepted_at = now
             updates.append("accepted_at")
+        elif status == Order.Status.PREPARING:
+            pass
         elif status == Order.Status.READY:
             order.prepared_at = now
             updates.append("prepared_at")
@@ -117,6 +197,8 @@ class OrderService:
             if note:
                 order.cancellation_reason = note
                 updates.append("cancellation_reason")
+                order.failed_delivery_reason = note
+                updates.append("failed_delivery_reason")
         order.save(update_fields=updates)
         OrderStatusHistory.objects.create(order=order, status=status, note=note, changed_by=user)
         NotificationService.notify_order_status(order)

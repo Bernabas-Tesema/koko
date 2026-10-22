@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
+import '../../core/theme/app_colors.dart';
 import '../../providers/business_provider.dart';
 import '../../widgets/state_widgets.dart';
 import 'business_order_detail_screen.dart';
@@ -16,17 +18,21 @@ class BusinessOrdersScreen extends StatefulWidget {
 
 class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
-
   late final TabController _tabController;
+
+  static const _tabs = [
+    'New',
+    'Accepted',
+    'Preparing',
+    'Ready for Pickup',
+    'Completed',
+    'Cancelled',
+  ];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: _tabs.length, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
     });
@@ -38,28 +44,78 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
     super.dispose();
   }
 
+  List<BusinessOrder> _itemsForTab(BusinessProvider biz, int index) {
+    switch (index) {
+      case 0:
+        return biz.ordersByStatus(BusinessOrderStatus.neu);
+      case 1:
+        return biz.ordersByStatus(BusinessOrderStatus.accepted);
+      case 2:
+        return biz.ordersByStatus(BusinessOrderStatus.preparing);
+      case 3:
+        return [
+          ...biz.ordersByStatus(BusinessOrderStatus.ready),
+          ...biz.ordersByStatus(BusinessOrderStatus.pickedUp),
+        ];
+      case 4:
+        return biz.ordersByStatus(BusinessOrderStatus.completed);
+      case 5:
+        return [
+          ...biz.ordersByStatus(BusinessOrderStatus.cancelled),
+          ...biz.ordersByStatus(BusinessOrderStatus.rejected),
+        ];
+      default:
+        return const [];
+    }
+  }
+
+  Future<void> _reject(BusinessProvider biz, String id) async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Reject order?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Rejection reason (required)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      final err = biz.rejectOrder(id, reason: controller.text.trim());
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      }
+    }
+    controller.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final biz = context.watch<BusinessProvider>();
-    const statuses = [
-      BusinessOrderStatus.neu,
-      BusinessOrderStatus.preparing,
-      BusinessOrderStatus.ready,
-      BusinessOrderStatus.outForDelivery,
-      BusinessOrderStatus.history,
-    ];
-    final status = statuses[_tabController.index];
-    final items = biz.ordersByStatus(status);
+    final items = _itemsForTab(biz, _tabController.index);
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: _background,
+        backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
           'Orders',
           style: GoogleFonts.plusJakartaSans(
-            color: _textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -78,27 +134,17 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 indicator: BoxDecoration(
-                  color: _orange,
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 dividerColor: Colors.transparent,
                 labelColor: Colors.white,
-                unselectedLabelColor: _textSecondary,
+                unselectedLabelColor: AppColors.textSecondary,
                 labelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
-                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-                tabs: const [
-                  Tab(text: 'New'),
-                  Tab(text: 'Preparing'),
-                  Tab(text: 'Ready'),
-                  Tab(text: 'On way'),
-                  Tab(text: 'History'),
-                ],
+                tabs: [for (final t in _tabs) Tab(text: t)],
               ),
             ),
           ),
@@ -108,331 +154,203 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
           ? AppEmptyState(
               icon: Icons.receipt_long_outlined,
               title: 'No orders',
-              message: _emptyMessage(status),
+              message: 'Orders in this stage will appear here.',
             )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
-              itemCount: items.length,
-              itemBuilder: (_, index) => _BusinessOrderCard(order: items[index]),
+          : RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: () => biz.refreshFromApi(),
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                itemCount: items.length,
+                itemBuilder: (_, i) => _OrderCard(
+                  order: items[i],
+                  onOpen: () => context.pushFadeSlide(
+                    BusinessOrderDetailScreen(orderId: items[i].id),
+                  ),
+                  onAccept: () => biz.acceptOrder(items[i].id),
+                  onReject: () => _reject(biz, items[i].id),
+                  onPrepare: () => biz.startPreparing(items[i].id),
+                  onReady: () => biz.markReady(items[i].id),
+                ),
+              ),
             ),
     );
   }
-
-  String _emptyMessage(BusinessOrderStatus status) {
-    switch (status) {
-      case BusinessOrderStatus.neu:
-        return 'New incoming orders will appear here for you to accept.';
-      case BusinessOrderStatus.preparing:
-        return 'Accepted orders you are preparing will show up here.';
-      case BusinessOrderStatus.ready:
-        return 'Orders ready for pickup will appear in this tab.';
-      case BusinessOrderStatus.outForDelivery:
-        return 'Orders out with a driver will appear here.';
-      case BusinessOrderStatus.history:
-        return 'Completed and rejected orders will be listed here.';
-    }
-  }
 }
 
-class _BusinessOrderCard extends StatelessWidget {
-  const _BusinessOrderCard({required this.order});
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({
+    required this.order,
+    required this.onOpen,
+    required this.onAccept,
+    required this.onReject,
+    required this.onPrepare,
+    required this.onReady,
+  });
 
   final BusinessOrder order;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-
-  String _timeAgo(DateTime time) {
-    final mins = DateTime.now().difference(time).inMinutes;
-    if (mins < 1) return 'Just now';
-    if (mins < 60) return '${mins}m ago';
-    final hours = mins ~/ 60;
-    if (hours < 24) return '${hours}h ago';
-    return '${hours ~/ 24}d ago';
-  }
-
-  Color _chipColor() {
-    switch (order.status) {
-      case BusinessOrderStatus.neu:
-        return _orange;
-      case BusinessOrderStatus.preparing:
-        return const Color(0xFF3B82F6);
-      case BusinessOrderStatus.ready:
-        return const Color(0xFF22C55E);
-      case BusinessOrderStatus.outForDelivery:
-        return const Color(0xFF8B5CF6);
-      case BusinessOrderStatus.history:
-        if (order.historyKind == BusinessOrderHistoryKind.rejected ||
-            order.historyKind == BusinessOrderHistoryKind.cancelled) {
-          return const Color(0xFFEF4444);
-        }
-        return _textSecondary;
-    }
-  }
+  final VoidCallback onOpen;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
+  final VoidCallback onPrepare;
+  final VoidCallback onReady;
 
   @override
   Widget build(BuildContext context) {
-    final biz = context.read<BusinessProvider>();
-    final chip = _chipColor();
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => context.pushFadeSlide(
-          BusinessOrderDetailScreen(orderId: order.id),
-        ),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    order.orderNumber,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
+    final highlight = order.status == BusinessOrderStatus.neu;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: highlight ? Border.all(color: AppColors.accent.withValues(alpha: 0.4)) : null,
+        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      order.orderNumber,
+                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: chip.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      order.statusLabel,
+                    const SizedBox(width: 8),
+                    _chip(order.statusLabel),
+                    const Spacer(),
+                    Text(
+                      DateFormat('MMM d · HH:mm').format(order.placedAt),
                       style: GoogleFonts.plusJakartaSans(
-                        color: chip,
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(order.customerName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                for (final item in order.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      '${item.name} ×${item.quantity}',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
-                  const Spacer(),
+                const SizedBox(height: 8),
+                Text(
+                  'Item subtotal  ETB ${order.subtotal.toStringAsFixed(0)}',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+                Text(
+                  'Delivery fee  ETB ${order.deliveryFee.toStringAsFixed(0)}  (not restaurant revenue)',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  'Restaurant revenue  ETB ${order.restaurantRevenue.toStringAsFixed(0)}',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                if (order.notes.isNotEmpty) ...[
+                  const SizedBox(height: 6),
                   Text(
-                    _timeAgo(order.placedAt),
+                    'Note: ${order.notes}',
                     style: GoogleFonts.plusJakartaSans(
-                      color: _textSecondary,
                       fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.accent,
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                order.customerName,
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textPrimary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+                const SizedBox(height: 6),
+                Text(
+                  '${order.paymentMethod} · ${order.paymentStatus}',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                order.itemsSummary,
-                style: GoogleFonts.plusJakartaSans(
-                  color: _textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    'ETB ${order.total.toStringAsFixed(0)}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${order.itemCount} item${order.itemCount == 1 ? '' : 's'}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-              if ((order.status == BusinessOrderStatus.ready ||
-                      order.status == BusinessOrderStatus.outForDelivery) &&
-                  order.driverNote != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF22C55E).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
+                if (order.status == BusinessOrderStatus.neu) ...[
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
-                      const Icon(
-                        Icons.delivery_dining_rounded,
-                        size: 18,
-                        color: Color(0xFF22C55E),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: onReject,
+                          style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                          child: const Text('Reject'),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          order.driverNote!,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: const Color(0xFF166534),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        child: FilledButton(
+                          onPressed: onAccept,
+                          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                          child: const Text('Accept'),
                         ),
                       ),
                     ],
                   ),
-                ),
+                ],
+                if (order.status == BusinessOrderStatus.accepted) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: onPrepare,
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                      child: const Text('Start preparing'),
+                    ),
+                  ),
+                ],
+                if (order.status == BusinessOrderStatus.preparing) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: onReady,
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                      child: const Text('Ready for pickup'),
+                    ),
+                  ),
+                ],
               ],
-              if (order.status != BusinessOrderStatus.history) ...[
-                const SizedBox(height: 12),
-                _Actions(order: order, biz: biz),
-              ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-class _Actions extends StatelessWidget {
-  const _Actions({required this.order, required this.biz});
-
-  final BusinessOrder order;
-  final BusinessProvider biz;
-
-  static const Color _orange = Color(0xFFF59E0B);
-
-  @override
-  Widget build(BuildContext context) {
-    switch (order.status) {
-      case BusinessOrderStatus.neu:
-        return Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => biz.rejectOrder(order.id),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFEF4444),
-                  side: const BorderSide(color: Color(0xFFEF4444)),
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Reject',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () => biz.acceptOrder(order.id),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _orange,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Accept',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          ],
-        );
-      case BusinessOrderStatus.preparing:
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => biz.markReady(order.id),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _orange,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              'Mark Ready',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-            ),
-          ),
-        );
-      case BusinessOrderStatus.ready:
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => biz.markOutForDelivery(order.id),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF22C55E),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              'Hand to driver',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-            ),
-          ),
-        );
-      case BusinessOrderStatus.outForDelivery:
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => biz.markDelivered(order.id),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8B5CF6),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              'Mark delivered',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-            ),
-          ),
-        );
-      case BusinessOrderStatus.history:
-        return const SizedBox.shrink();
-    }
+  Widget _chip(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
   }
 }

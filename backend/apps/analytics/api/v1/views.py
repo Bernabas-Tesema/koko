@@ -1,5 +1,7 @@
 from datetime import timedelta
+from decimal import Decimal
 
+from django.conf import settings
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth, TruncWeek
 from django.utils import timezone
@@ -86,17 +88,54 @@ class SalesAnalyticsView(APIView):
                 filter=Q(status__in=[Order.Status.CANCELLED, Order.Status.REJECTED]),
             ),
         )
+        delivered = qs.filter(status=Order.Status.DELIVERED)
+        financials = delivered.aggregate(
+            gross_sales=Sum("subtotal"),
+            discounts=Sum("discount_amount"),
+            delivery_fees=Sum("delivery_fee"),
+        )
+        cancelled_qs = qs.filter(
+            status__in=[Order.Status.CANCELLED, Order.Status.REJECTED, Order.Status.REFUNDED]
+        )
+        refunds = cancelled_qs.aggregate(v=Sum("subtotal"))["v"] or Decimal("0")
+        gross = financials["gross_sales"] or Decimal("0")
+        discounts = financials["discounts"] or Decimal("0")
+        delivery_fees = financials["delivery_fees"] or Decimal("0")
+        commission_rate = Decimal(str(getattr(settings, "PLATFORM_COMMISSION_RATE", 0.15)))
+        after_discount = gross - discounts
+        commission = (after_discount * commission_rate).quantize(Decimal("0.01"))
+        net = after_discount - commission
+        payment_breakdown = (
+            delivered.values("payment__method")
+            .annotate(amount=Sum("subtotal"))
+            .order_by("-amount")
+        )
         return success_response(
             {
                 "period": period,
                 "from": start.isoformat(),
                 "to": end.isoformat(),
+                "currency": "ETB",
                 "totals": {
                     "orders": totals["orders"] or 0,
                     "revenue": str(totals["revenue"] or 0),
                     "completed": totals["completed"] or 0,
                     "cancelled": totals["cancelled"] or 0,
+                    "gross_sales": str(gross),
+                    "discounts": str(discounts),
+                    "refunds": str(refunds),
+                    "delivery_fees": str(delivery_fees),
+                    "platform_commission": str(commission),
+                    "platform_commission_rate": str(commission_rate),
+                    "net_restaurant_earnings": str(net),
                 },
+                "by_payment_method": [
+                    {
+                        "method": row["payment__method"] or "unknown",
+                        "amount": str(row["amount"] or 0),
+                    }
+                    for row in payment_breakdown
+                ],
                 "series": data,
             }
         )

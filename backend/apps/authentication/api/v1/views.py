@@ -10,6 +10,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from apps.authentication.api.v1.serializers import (
+    ActivatePasswordSerializer,
     ForgotPasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
@@ -19,6 +20,7 @@ from apps.authentication.api.v1.serializers import (
     RegisterCustomerSerializer,
     ResetPasswordSerializer,
 )
+from apps.common.phone import normalize_ethiopian_phone
 from apps.authentication.models import OTPVerification
 from apps.authentication.permissions import IsAuthenticatedAndActive
 from apps.authentication.services import AuthService
@@ -110,16 +112,21 @@ class VerifyOTPView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            AuthService.verify_otp(data["phone"], data["code"], data["purpose"])
+            phone = normalize_ethiopian_phone(data["phone"])
+            AuthService.verify_otp(phone, data["code"], data["purpose"])
         except ValueError as exc:
             return error_response(str(exc))
 
-        user = User.objects.filter(phone=data["phone"]).first()
-        if user and data["purpose"] == OTPVerification.Purpose.VERIFY_PHONE:
+        user = User.objects.filter(phone=phone).first()
+        if user and data["purpose"] in {
+            OTPVerification.Purpose.VERIFY_PHONE,
+            OTPVerification.Purpose.REGISTER,
+            OTPVerification.Purpose.ACTIVATE_ACCOUNT,
+        }:
             user.phone_verified = True
             user.save(update_fields=["phone_verified", "updated_at"])
 
-        return success_response({"message": "OTP verified successfully.", "phone": data["phone"]})
+        return success_response({"message": "OTP verified successfully.", "phone": phone})
 
 
 class ResendOTPView(APIView):
@@ -132,9 +139,16 @@ class ResendOTPView(APIView):
         serializer = OTPResendSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        otp = AuthService.create_otp(data["phone"], data["purpose"])
-        payload = {"message": "OTP sent successfully.", "phone": data["phone"]}
-        if settings.DEBUG:
+        try:
+            if data["purpose"] == OTPVerification.Purpose.ACTIVATE_ACCOUNT:
+                otp = AuthService.request_activation_otp(data["phone"])
+            else:
+                otp = AuthService.create_otp(data["phone"], data["purpose"])
+            phone = normalize_ethiopian_phone(data["phone"])
+        except ValueError as exc:
+            return error_response(str(exc))
+        payload = {"message": "OTP sent successfully.", "phone": phone}
+        if settings.DEBUG or getattr(settings, "SMS_PROVIDER", "console") == "console":
             payload["debug_code"] = otp.code
         return success_response(payload)
 
@@ -150,8 +164,9 @@ class ForgotPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         phone = serializer.validated_data["phone"]
         otp = AuthService.create_otp(phone, OTPVerification.Purpose.RESET_PASSWORD)
+        phone = normalize_ethiopian_phone(phone)
         payload = {"message": "Password reset OTP sent.", "phone": phone}
-        if settings.DEBUG:
+        if settings.DEBUG or getattr(settings, "SMS_PROVIDER", "console") == "console":
             payload["debug_code"] = otp.code
         return success_response(payload)
 
@@ -167,20 +182,49 @@ class ResetPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
+            phone = normalize_ethiopian_phone(data["phone"])
             AuthService.verify_otp(
-                data["phone"],
+                phone,
                 data["code"],
                 OTPVerification.Purpose.RESET_PASSWORD,
             )
         except ValueError as exc:
             return error_response(str(exc))
 
-        user = User.objects.filter(phone=data["phone"]).first()
+        user = User.objects.filter(phone=phone).first()
         if not user:
             return error_response("User not found.")
         user.set_password(data["new_password"])
         user.save(update_fields=["password", "updated_at"])
         return success_response({"message": "Password reset successfully."})
+
+
+class ActivatePasswordView(APIView):
+    """After activate_account OTP is verified, set the first password (Flutter SetPasswordScreen)."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=ActivatePasswordSerializer, tags=["Auth"])
+    def post(self, request):
+        serializer = ActivatePasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            user = AuthService.set_password_after_activation(
+                phone=data["phone"],
+                password=data["password"],
+            )
+        except ValueError as exc:
+            return error_response(str(exc))
+        return success_response(
+            {
+                "message": "Password set successfully. You can now login.",
+                "phone": user.phone,
+                "role": user.role_code,
+            }
+        )
 
 
 class RefreshTokenView(APIView):

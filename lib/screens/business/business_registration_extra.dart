@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/file_pick_helper.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/business_provider.dart';
 import 'business_pending_screen.dart';
@@ -26,11 +27,12 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
   final _tinController = TextEditingController();
   String _type = 'Restaurant';
 
-  String? _businessLicense;
-  String? _tradeLicense;
-  String? _ownerId;
-  String? _healthCert;
+  PickedAppFile? _businessLicense;
+  PickedAppFile? _tradeLicense;
+  PickedAppFile? _ownerId;
+  PickedAppFile? _healthCert;
   String? _docsError;
+  bool _picking = false;
 
   @override
   void dispose() {
@@ -41,85 +43,112 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
   }
 
   Future<void> _attachDoc(String kind) async {
-    // Demo picker — marks a required document as uploaded for admin review.
-    final name = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Upload $kind',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: _textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Choose a source. Admin will verify this file before approval.',
-                  style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13),
-                ),
-                const SizedBox(height: 16),
-                ListTile(
-                  leading: const Icon(Icons.photo_library_outlined, color: _orange),
-                  title: Text('Photo / gallery', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
-                  onTap: () => Navigator.pop(ctx, '${kind.replaceAll(' ', '_')}_photo.jpg'),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_outlined, color: _orange),
-                  title: Text('PDF document', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
-                  onTap: () => Navigator.pop(ctx, '${kind.replaceAll(' ', '_')}.pdf'),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.camera_alt_outlined, color: _orange),
-                  title: Text('Take photo', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
-                  onTap: () => Navigator.pop(ctx, '${kind.replaceAll(' ', '_')}_scan.jpg'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (name == null) return;
+    if (_picking) return;
     setState(() {
+      _picking = true;
       _docsError = null;
-      switch (kind) {
-        case 'Business license':
-          _businessLicense = name;
-        case 'Trade license':
-          _tradeLicense = name;
-        case 'Owner ID':
-          _ownerId = name;
-        case 'Health certificate':
-          _healthCert = name;
-      }
     });
+
+    try {
+      final imagesOnly = kind == 'Owner ID';
+      final file = await showModalBottomSheet<PickedAppFile?>(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (ctx) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Upload $kind',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                      color: _textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Opens your device file manager or gallery.',
+                    style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library_outlined, color: _orange),
+                    title: Text(
+                      'Gallery / photos',
+                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                    ),
+                    onTap: () async {
+                      final pickedFile = await FilePickHelper.pickImage();
+                      if (ctx.mounted) Navigator.pop(ctx, pickedFile);
+                    },
+                  ),
+                  if (!imagesOnly)
+                    ListTile(
+                      leading: const Icon(Icons.folder_open_rounded, color: _orange),
+                      title: Text(
+                        'Files (PDF / image)',
+                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                      ),
+                      onTap: () async {
+                        final pickedFile = await FilePickHelper.pickDocument();
+                        if (ctx.mounted) Navigator.pop(ctx, pickedFile);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      if (file == null) return;
+      setState(() {
+        switch (kind) {
+          case 'Business license':
+            _businessLicense = file;
+          case 'Trade license':
+            _tradeLicense = file;
+          case 'Owner ID':
+            _ownerId = file;
+          case 'Health certificate':
+            _healthCert = file;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not open file manager: $e',
+            style: GoogleFonts.plusJakartaSans(),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
   }
 
   void _submit() {
     final formOk = _formKey.currentState!.validate();
-    final docsOk = _businessLicense != null &&
-        _tradeLicense != null &&
-        _ownerId != null;
+    final docsOk =
+        _businessLicense != null && _tradeLicense != null && _ownerId != null;
 
     if (!docsOk) {
       setState(() {
-        _docsError = 'Upload business license, trade license, and owner ID';
+        _docsError = 'Upload business license, trade license, and owner ID from your files';
       });
     }
-
     if (!formOk || !docsOk) return;
 
     final auth = context.read<AuthProvider>();
@@ -130,10 +159,14 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
           address: _addressController.text.trim(),
           businessType: _type,
           tin: _tinController.text.trim(),
-          businessLicenseDoc: _businessLicense!,
-          tradeLicenseDoc: _tradeLicense!,
-          ownerIdDoc: _ownerId!,
-          healthCertificateDoc: _healthCert ?? '',
+          businessLicenseDoc: _businessLicense!.name,
+          tradeLicenseDoc: _tradeLicense!.name,
+          ownerIdDoc: _ownerId!.name,
+          healthCertificateDoc: _healthCert?.name ?? '',
+          businessLicensePath: _businessLicense!.path,
+          tradeLicensePath: _tradeLicense!.path,
+          ownerIdPath: _ownerId!.path,
+          healthCertificatePath: _healthCert?.path,
         );
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const BusinessPendingScreen()),
@@ -160,10 +193,39 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
             children: [
+              SizedBox(
+                height: 142,
+                width: double.infinity,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: Text(
+                          'Build your restaurant\nwith KOKO',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _orange,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Image.asset(
+                      'assets/images/rider.jpg',
+                      width: 160,
+                      height: 142,
+                      fit: BoxFit.contain,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
               Text(
-                'Complete your restaurant profile and upload required licenses. Admin reviews everything before you go live.',
+                'Upload real license files from your device. Admin reviews them before approval.',
                 style: GoogleFonts.plusJakartaSans(color: _textSecondary, height: 1.4),
               ),
               const SizedBox(height: 20),
@@ -185,10 +247,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               const SizedBox(height: 14),
               _field('Address', _addressController, 'Secha, Arba Minch'),
               const SizedBox(height: 14),
-              Text(
-                'TIN number *',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-              ),
+              Text('TIN number *', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _tinController,
@@ -216,43 +275,43 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Upload clear photos or PDFs. Missing files block submission.',
+                'Tap each item to open your phone file manager or gallery.',
                 style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               _DocUploadTile(
                 title: 'Business license',
-                subtitle: 'Valid trade / business license',
-                fileName: _businessLicense,
+                subtitle: 'PDF or photo from files',
+                fileName: _businessLicense?.name,
                 requiredDoc: true,
-                onTap: () => _attachDoc('Business license'),
+                onTap: _picking ? null : () => _attachDoc('Business license'),
                 onClear: () => setState(() => _businessLicense = null),
               ),
               const SizedBox(height: 10),
               _DocUploadTile(
                 title: 'Trade license',
-                subtitle: 'City / woreda trade registration',
-                fileName: _tradeLicense,
+                subtitle: 'PDF or photo from files',
+                fileName: _tradeLicense?.name,
                 requiredDoc: true,
-                onTap: () => _attachDoc('Trade license'),
+                onTap: _picking ? null : () => _attachDoc('Trade license'),
                 onClear: () => setState(() => _tradeLicense = null),
               ),
               const SizedBox(height: 10),
               _DocUploadTile(
                 title: 'Owner ID',
-                subtitle: 'Kebele ID or passport of owner',
-                fileName: _ownerId,
+                subtitle: 'Photo from gallery / files',
+                fileName: _ownerId?.name,
                 requiredDoc: true,
-                onTap: () => _attachDoc('Owner ID'),
+                onTap: _picking ? null : () => _attachDoc('Owner ID'),
                 onClear: () => setState(() => _ownerId = null),
               ),
               const SizedBox(height: 10),
               _DocUploadTile(
                 title: 'Health certificate',
-                subtitle: 'Optional but recommended',
-                fileName: _healthCert,
+                subtitle: 'Optional',
+                fileName: _healthCert?.name,
                 requiredDoc: false,
-                onTap: () => _attachDoc('Health certificate'),
+                onTap: _picking ? null : () => _attachDoc('Health certificate'),
                 onClear: () => setState(() => _healthCert = null),
               ),
               if (_docsError != null) ...[
@@ -270,7 +329,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               SizedBox(
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: _submit,
+                  onPressed: _picking ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _orange,
                     foregroundColor: Colors.white,
@@ -278,7 +337,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text(
-                    'Submit for approval',
+                    _picking ? 'Opening files…' : 'Submit for approval',
                     style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
@@ -299,11 +358,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
     );
   }
 
-  Widget _field(
-    String label,
-    TextEditingController controller,
-    String hint,
-  ) {
+  Widget _field(String label, TextEditingController controller, String hint) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -333,7 +388,7 @@ class _DocUploadTile extends StatelessWidget {
   final String subtitle;
   final String? fileName;
   final bool requiredDoc;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final VoidCallback onClear;
 
   static const Color _orange = Color(0xFFF59E0B);
@@ -352,9 +407,7 @@ class _DocUploadTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: uploaded
-                  ? const Color(0xFF22C55E)
-                  : (requiredDoc ? const Color(0xFFE8E8E8) : const Color(0xFFE8E8E8)),
+              color: uploaded ? const Color(0xFF22C55E) : const Color(0xFFE8E8E8),
               width: uploaded ? 1.4 : 1,
             ),
           ),
@@ -370,7 +423,7 @@ class _DocUploadTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  uploaded ? Icons.check_circle_rounded : Icons.upload_file_rounded,
+                  uploaded ? Icons.check_circle_rounded : Icons.folder_open_rounded,
                   color: uploaded ? const Color(0xFF16A34A) : _orange,
                 ),
               ),

@@ -1,9 +1,12 @@
 import os
 
-from celery import Celery
-
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 
-app = Celery("koko_delivery")
-app.config_from_object("django.conf:settings", namespace="CELERY")
-app.autodiscover_tasks()
+try:
+    from celery import Celery
+except ImportError:  # pragma: no cover - optional for local manage.py without Celery
+    app = None
+else:
+    app = Celery("koko_delivery")
+    app.config_from_object("django.conf:settings", namespace="CELERY")
+    app.autodiscover_tasks()

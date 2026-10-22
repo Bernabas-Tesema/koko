@@ -1,5 +1,6 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
+from apps.authentication.services import AuthService
 from apps.users.models import (
     BusinessProfile,
     CustomerAddress,
@@ -34,14 +35,33 @@ class UserAdmin(admin.ModelAdmin):
         "email",
         "role",
         "status",
-        "is_active",
+        "admin_issued",
         "phone_verified",
+        "is_active",
         "created_at",
     )
-    list_filter = ("status", "role", "is_active", "phone_verified")
+    list_filter = ("status", "role", "is_active", "phone_verified", "admin_issued")
     search_fields = ("phone", "full_name", "email", "referral_code")
     readonly_fields = ("referral_code", "created_at", "updated_at", "last_login_at")
     ordering = ("-created_at",)
+    actions = ("resend_activation_otp",)
+
+    @admin.action(description="Resend activation OTP (admin-issued accounts)")
+    def resend_activation_otp(self, request, queryset):
+        sent = 0
+        for user in queryset.filter(admin_issued=True):
+            try:
+                otp = AuthService.request_activation_otp(user.phone)
+                sent += 1
+                self.message_user(
+                    request,
+                    f"{user.phone}: OTP sent" + (f" (debug {otp.code})" if otp else ""),
+                    messages.SUCCESS,
+                )
+            except ValueError as exc:
+                self.message_user(request, f"{user.phone}: {exc}", messages.ERROR)
+        if not sent:
+            self.message_user(request, "No activation OTPs sent.", messages.WARNING)
 
 
 @admin.register(CustomerProfile)
@@ -64,12 +84,33 @@ class BusinessProfileAdmin(admin.ModelAdmin):
     list_filter = ("approval_status", "business_type")
     search_fields = ("business_name", "owner_name", "tin_number", "user__phone")
     readonly_fields = ("approved_at", "created_at", "updated_at")
-    actions = ("approve_businesses",)
+    actions = ("approve_businesses", "resend_owner_activation_otp")
 
     @admin.action(description="Approve selected businesses")
     def approve_businesses(self, request, queryset):
         for profile in queryset.filter(approval_status=BusinessProfile.ApprovalStatus.PENDING):
             profile.approve()
+
+    @admin.action(description="Resend owner activation OTP")
+    def resend_owner_activation_otp(self, request, queryset):
+        for profile in queryset.select_related("user"):
+            user = profile.user
+            if not user.admin_issued:
+                self.message_user(
+                    request,
+                    f"{profile.business_name}: not an admin-issued account",
+                    messages.WARNING,
+                )
+                continue
+            try:
+                otp = AuthService.request_activation_otp(user.phone)
+                self.message_user(
+                    request,
+                    f"{user.phone}: OTP sent" + (f" (debug {otp.code})" if otp else ""),
+                    messages.SUCCESS,
+                )
+            except ValueError as exc:
+                self.message_user(request, f"{user.phone}: {exc}", messages.ERROR)
 
 
 @admin.register(CustomerAddress)

@@ -91,7 +91,7 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(28),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
@@ -99,8 +99,8 @@ class _NavItem extends StatelessWidget {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                width: selected ? 42 : 36,
-                height: selected ? 42 : 36,
+                width: selected ? 38 : 32,
+                height: selected ? 38 : 32,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected
@@ -110,16 +110,17 @@ class _NavItem extends StatelessWidget {
                 child: Icon(
                   selected ? item.activeIcon : item.icon,
                   color: color,
-                  size: selected ? 22 : 21,
+                  size: selected ? 20 : 19,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 220),
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
+                  fontSize: 9.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
+                  height: 1.1,
                 ),
                 child: Text(
                   item.label,

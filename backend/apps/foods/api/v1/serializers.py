@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from decimal import Decimal
 
-from apps.foods.models import FoodImage, FoodItem
+from apps.foods.models import FoodExtra, FoodImage, FoodItem
 
 
 class FoodImageSerializer(serializers.ModelSerializer):
@@ -12,8 +12,16 @@ class FoodImageSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "created_at")
 
 
+class FoodExtraSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FoodExtra
+        fields = ("id", "name", "price", "is_available", "sort_order")
+        read_only_fields = ("id",)
+
+
 class FoodItemSerializer(serializers.ModelSerializer):
     images = FoodImageSerializer(many=True, read_only=True)
+    extras = FoodExtraSerializer(many=True, read_only=True)
     effective_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     restaurant_name = serializers.CharField(source="restaurant.name", read_only=True)
     category_name = serializers.CharField(source="category.name", read_only=True)
@@ -44,6 +52,7 @@ class FoodItemSerializer(serializers.ModelSerializer):
             "rating_count",
             "sort_order",
             "images",
+            "extras",
             "created_at",
             "updated_at",
         )

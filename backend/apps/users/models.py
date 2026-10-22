@@ -50,7 +50,14 @@ class User(AbstractBaseUser, PermissionsMixin, SoftDeleteModel):
     is_active = models.BooleanField(default=True)
     phone_verified = models.BooleanField(default=False)
     email_verified = models.BooleanField(default=False)
+    # Admin-created restaurant/driver accounts activate via OTP then set password.
+    admin_issued = models.BooleanField(default=False)
     last_login_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def needs_password_setup(self) -> bool:
+        return self.admin_issued and not self.has_usable_password()
+
     referral_code = models.CharField(max_length=20, unique=True, blank=True)
     referred_by = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="referrals"
@@ -109,8 +116,8 @@ class BusinessProfile(SoftDeleteModel):
     business_name = models.CharField(max_length=200)
     owner_name = models.CharField(max_length=150)
     business_type = models.CharField(max_length=32, choices=BusinessType.choices)
-    business_license = models.FileField(upload_to="business/licenses/")
-    tin_number = models.CharField(max_length=64)
+    business_license = models.FileField(upload_to="business/licenses/", blank=True, null=True)
+    tin_number = models.CharField(max_length=64, blank=True, default="")
     logo = models.ImageField(upload_to="business/logos/", blank=True, null=True)
     cover_image = models.ImageField(upload_to="business/covers/", blank=True, null=True)
     address = models.CharField(max_length=255)

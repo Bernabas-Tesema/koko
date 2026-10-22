@@ -21,8 +21,8 @@ class DriverProfile(SoftDeleteModel):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="driver_profile")
     photo = models.ImageField(upload_to="drivers/photos/", blank=True, null=True)
-    driving_license = models.FileField(upload_to="drivers/licenses/")
-    national_id = models.CharField(max_length=64)
+    driving_license = models.FileField(upload_to="drivers/licenses/", blank=True, null=True)
+    national_id = models.CharField(max_length=64, blank=True, default="")
     vehicle_type = models.CharField(max_length=20, choices=VehicleType.choices)
     plate_number = models.CharField(max_length=32)
     vehicle_photo = models.ImageField(upload_to="drivers/vehicles/", blank=True, null=True)

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Sum
 from django.utils import timezone
@@ -5,6 +6,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 
 from apps.authentication.permissions import IsAuthenticatedAndActive, IsSuperAdmin
+from apps.authentication.services import AuthService
 from apps.categories.models import Category
 from apps.common.responses import success_response
 from apps.core.models import AppSetting
@@ -23,6 +25,8 @@ from apps.dashboard.api.v1.serializers import (
     AdminSettingSerializer,
     AdminUserSerializer,
     BroadcastSerializer,
+    IssueBusinessSerializer,
+    IssueDriverSerializer,
     RejectSerializer,
     SuspendSerializer,
 )
@@ -37,6 +41,88 @@ from apps.users.models import BusinessProfile, CustomerProfile, Role, User
 
 class AdminPermissionMixin:
     permission_classes = [IsAuthenticatedAndActive, IsSuperAdmin]
+
+
+def _error(message, status_code=status.HTTP_400_BAD_REQUEST):
+    from rest_framework.response import Response
+
+    return Response(
+        {"success": False, "errors": {"detail": message}, "status_code": status_code},
+        status=status_code,
+    )
+
+
+def _attach_debug_otp(payload: dict, otp) -> dict:
+    """Expose OTP in DEBUG or console SMS mode (local/dev only)."""
+    if otp is None:
+        return payload
+    if settings.DEBUG or getattr(settings, "SMS_PROVIDER", "console") == "console":
+        payload["debug_code"] = otp.code
+    return payload
+
+
+class IssueBusinessView(AdminPermissionMixin, APIView):
+    """Create restaurant owner account (no password); sends activation OTP."""
+
+    def post(self, request):
+        serializer = IssueBusinessSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        send_otp = data.pop("send_otp", True)
+        data["issued_by"] = request.user
+        try:
+            user, profile, otp = AuthService.issue_business_account(data=data, send_otp=send_otp)
+        except ValueError as exc:
+            return _error(str(exc))
+        payload = _attach_debug_otp(
+            {
+                "business": AdminBusinessSerializer(profile).data,
+                "user": AdminUserSerializer(user).data,
+                "message": "Restaurant account issued. Owner must verify OTP and set a password.",
+            },
+            otp,
+        )
+        return success_response(payload, status=status.HTTP_201_CREATED)
+
+
+class IssueDriverView(AdminPermissionMixin, APIView):
+    """Create driver account (no password); sends activation OTP."""
+
+    def post(self, request):
+        serializer = IssueDriverSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        send_otp = data.pop("send_otp", True)
+        data["issued_by"] = request.user
+        try:
+            user, profile, otp = AuthService.issue_driver_account(data=data, send_otp=send_otp)
+        except ValueError as exc:
+            return _error(str(exc))
+        payload = _attach_debug_otp(
+            {
+                "driver": AdminDriverSerializer(profile).data,
+                "user": AdminUserSerializer(user).data,
+                "message": "Driver account issued. Driver must verify OTP and set a password.",
+            },
+            otp,
+        )
+        return success_response(payload, status=status.HTTP_201_CREATED)
+
+
+class ResendActivationView(AdminPermissionMixin, APIView):
+    def post(self, request, user_id):
+        user = User.objects.filter(id=user_id).first()
+        if not user:
+            return success_response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            otp = AuthService.request_activation_otp(user.phone)
+        except ValueError as exc:
+            return _error(str(exc))
+        payload = _attach_debug_otp(
+            {"message": "Activation OTP sent.", "phone": user.phone},
+            otp,
+        )
+        return success_response(payload)
 
 
 class ApproveBusinessView(AdminPermissionMixin, APIView):

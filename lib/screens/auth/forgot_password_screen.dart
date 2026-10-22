@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/app_providers.dart';
 import 'login_screen.dart';
 import 'otp_verification_screen.dart';
 
@@ -31,41 +33,57 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _sendOtp() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    setState(() => _loading = false);
-
-    final phone = _phoneController.text.trim();
-    if (!mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OtpVerificationScreen(
-          phone: phone,
-          onVerified: () {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute<void>(
-                builder: (ctx) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Phone verified. You can log in now.',
-                          style: GoogleFonts.plusJakartaSans(),
+    final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    final phone = digits;
+    try {
+      final debugCode = await context.read<AuthProvider>().sendOtp(
+            phone: phone,
+            purpose: OtpPurpose.resetPassword,
+          );
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OtpVerificationScreen(
+            phone: phone,
+            purpose: OtpPurpose.resetPassword,
+            debugHintCode: debugCode,
+            onVerified: () {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (ctx) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Phone verified. You can set a new password on login.',
+                            style: GoogleFonts.plusJakartaSans(),
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                          backgroundColor: _textPrimary,
                         ),
-                        behavior: SnackBarBehavior.floating,
-                        backgroundColor: _textPrimary,
-                      ),
-                    );
-                  });
-                  return const LoginScreen();
-                },
-              ),
-              (route) => false,
-            );
-          },
+                      );
+                    });
+                    return const LoginScreen();
+                  },
+                ),
+                (route) => false,
+              );
+            },
+          ),
         ),
-      ),
-    );
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -84,7 +102,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
           child: Form(
             key: _formKey,
             child: Column(
@@ -186,7 +204,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s]')),
+                    FilteringTextInputFormatter.digitsOnly,
                   ],
                   style: GoogleFonts.plusJakartaSans(
                     color: _textPrimary,
@@ -200,13 +218,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     return null;
                   },
                   decoration: InputDecoration(
-                    hintText: '+251 9_ ___ ____',
+                    hintText: '9__ ___ ____',
                     filled: true,
                     fillColor: _inputFill,
                     prefixIcon: const Icon(
                       Icons.phone_outlined,
                       size: 20,
                       color: _textSecondary,
+                    ),
+                    prefixText: '+251 ',
+                    prefixStyle: GoogleFonts.plusJakartaSans(
+                      color: _textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,

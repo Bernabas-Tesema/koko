@@ -5,10 +5,11 @@ import 'package:provider/provider.dart';
 import '../../core/navigation/app_transitions.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/business_provider.dart';
-import '../auth/role_select_screen.dart';
+import '../auth/login_screen.dart';
 import '../profile/settings_screen.dart';
 import '../profile/support_screen.dart';
 import 'business_analytics_screen.dart';
+import 'business_notifications_screen.dart';
 import 'business_promotions_screen.dart';
 import 'business_restaurant_screen.dart';
 import 'business_reviews_screen.dart';
@@ -168,7 +169,7 @@ class BusinessProfileScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '85% of order',
+                  'Net after commission',
                   style: GoogleFonts.plusJakartaSans(
                     color: _textSecondary,
                     fontSize: 11,
@@ -186,9 +187,21 @@ class BusinessProfileScreen extends StatelessWidget {
             child: Column(
               children: [
                 _MenuTile(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Notifications',
+                  subtitle: biz.unreadNotificationCount > 0
+                      ? '${biz.unreadNotificationCount} unread'
+                      : 'Orders, drivers & announcements',
+                  onTap: () => context.pushFadeSlide(
+                    const BusinessNotificationsScreen(),
+                  ),
+                ),
+                _MenuTile(
                   icon: Icons.storefront_outlined,
                   title: biz.restaurantName,
-                  subtitle: 'Restaurant details & hours',
+                  subtitle: biz.cuisineInfo.isNotEmpty
+                      ? biz.cuisineInfo
+                      : 'Restaurant details & hours',
                   onTap: () => context.pushFadeSlide(
                     const BusinessRestaurantScreen(),
                   ),
@@ -216,6 +229,34 @@ class BusinessProfileScreen extends StatelessWidget {
                   onTap: () => context.pushFadeSlide(
                     const BusinessAnalyticsScreen(),
                   ),
+                ),
+                SwitchListTile.adaptive(
+                  secondary: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: _orange.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.event_busy_outlined, color: _orange),
+                  ),
+                  title: Text(
+                    'Temporary closure',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: _textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Close the restaurant for a short period',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: _textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  value: biz.temporaryClosure,
+                  activeThumbColor: _orange,
+                  onChanged: (v) => biz.setTemporaryClosure(v),
                 ),
                 SwitchListTile.adaptive(
                   secondary: Container(
@@ -264,7 +305,7 @@ class BusinessProfileScreen extends StatelessWidget {
               context.read<AuthProvider>().logout();
               context.read<CartProvider>().clear();
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const RoleSelectScreen()),
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
                 (route) => false,
               );
             },

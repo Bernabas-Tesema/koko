@@ -1,10 +1,15 @@
 from django.contrib import admin
 
-from apps.foods.models import FoodImage, FoodItem
+from apps.foods.models import FoodExtra, FoodImage, FoodItem
 
 
 class FoodImageInline(admin.TabularInline):
     model = FoodImage
+    extra = 0
+
+
+class FoodExtraInline(admin.TabularInline):
+    model = FoodExtra
     extra = 0
 
 
@@ -24,7 +29,7 @@ class FoodItemAdmin(admin.ModelAdmin):
     )
     list_filter = ("is_available", "is_popular", "is_recommended", "category")
     search_fields = ("name", "restaurant__name", "tags")
-    inlines = [FoodImageInline]
+    inlines = [FoodImageInline, FoodExtraInline]
     raw_id_fields = ("restaurant", "category")
 
 

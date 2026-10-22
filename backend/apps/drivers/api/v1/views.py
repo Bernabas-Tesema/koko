@@ -4,12 +4,15 @@ from rest_framework.views import APIView
 
 from apps.authentication.permissions import IsAuthenticatedAndActive, IsBusinessOwner, IsDriver
 from apps.common.responses import success_response
+from decimal import Decimal
+
 from apps.drivers.api.v1.serializers import (
     AvailabilitySerializer,
     DriverOrderSerializer,
     DriverProfileSerializer,
     DriverRegisterSerializer,
     DriverReviewSerializer,
+    DriverStatusUpdateSerializer,
     GPSUpdateSerializer,
     WalletSerializer,
     WithdrawalRequestSerializer,
@@ -39,6 +42,35 @@ class DriverRegisterView(APIView):
         return success_response(DriverProfileSerializer(profile).data, status=status.HTTP_201_CREATED)
 
 
+class DriverOffersView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsDriver]
+
+    def get(self, request):
+        driver = _get_driver(request.user)
+        if not driver:
+            return success_response([])
+        if driver.status != DriverProfile.Status.ONLINE:
+            return success_response([])
+        orders = DriverAssignmentService.available_offers(driver=driver)
+        return success_response(
+            DriverOrderSerializer(orders, many=True, context={"offer": True}).data
+        )
+
+
+class DriverClaimOrderView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsDriver]
+
+    def post(self, request, order_id):
+        driver = _get_driver(request.user)
+        if not driver:
+            return success_response({"detail": "Driver profile not found"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            order = DriverAssignmentService.claim_order(order_id=order_id, driver=driver)
+        except ValueError as exc:
+            return success_response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+        return success_response(DriverOrderSerializer(order, context={"assigned": True}).data)
+
+
 class DriverAcceptOrderView(APIView):
     permission_classes = [IsAuthenticatedAndActive, IsDriver]
 
@@ -51,7 +83,66 @@ class DriverAcceptOrderView(APIView):
             return success_response({"detail": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
         if order.status not in (Order.Status.DRIVER_ASSIGNED, Order.Status.READY):
             return success_response({"detail": "Order cannot be accepted"}, status=status.HTTP_400_BAD_REQUEST)
-        OrderService.update_status(order, Order.Status.DRIVER_ASSIGNED, user=request.user, note="Driver accepted")
+        try:
+            if order.status == Order.Status.READY and order.driver_id is None:
+                order = DriverAssignmentService.claim_order(order_id=order_id, driver=driver)
+            else:
+                OrderService.update_status(
+                    order,
+                    Order.Status.DRIVER_ACCEPTED,
+                    user=request.user,
+                    note="Driver accepted",
+                    enforce_driver=True,
+                )
+        except ValueError as exc:
+            return success_response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        order.refresh_from_db()
+        return success_response(DriverOrderSerializer(order, context={"assigned": True}).data)
+
+
+class DriverUpdateOrderStatusView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsDriver]
+
+    def post(self, request, order_id):
+        driver = _get_driver(request.user)
+        if not driver:
+            return success_response({"detail": "Driver profile not found"}, status=status.HTTP_404_NOT_FOUND)
+        order = (
+            Order.objects.filter(id=order_id, driver=driver)
+            .select_related("restaurant", "customer__user")
+            .prefetch_related("items")
+            .first()
+        )
+        if not order:
+            return success_response({"detail": "Order not found"}, status=status.HTTP_404_NOT_FOUND)
+        serializer = DriverStatusUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            order = OrderService.update_status(
+                order,
+                data["status"],
+                user=request.user,
+                note=data.get("note") or "",
+                enforce_driver=True,
+                delivery_pin=data.get("delivery_pin") or "",
+            )
+        except ValueError as exc:
+            return success_response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if data["status"] == Order.Status.DELIVERED:
+            amount = order.delivery_fee or Decimal("0")
+            if amount > 0:
+                WalletService.credit(
+                    request.user,
+                    amount,
+                    reference=order.order_number,
+                    metadata={"order_id": str(order.id), "type": "delivery_fee"},
+                )
+            driver.total_deliveries = (driver.total_deliveries or 0) + 1
+            driver.save(update_fields=["total_deliveries", "updated_at"])
+
+        order.refresh_from_db()
         return success_response(DriverOrderSerializer(order).data)
 
 
@@ -82,8 +173,11 @@ class DriverCurrentOrderView(APIView):
             return success_response(None)
         active_statuses = [
             Order.Status.DRIVER_ASSIGNED,
+            Order.Status.DRIVER_ACCEPTED,
+            Order.Status.ARRIVED_AT_RESTAURANT,
             Order.Status.PICKED_UP,
             Order.Status.ON_THE_WAY,
+            Order.Status.ARRIVED_AT_CUSTOMER,
         ]
         order = (
             Order.objects.filter(driver=driver, status__in=active_statuses)

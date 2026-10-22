@@ -54,3 +54,19 @@ class FoodImage(TimeStampedModel):
 
     class Meta:
         ordering = ["sort_order", "created_at"]
+
+
+class FoodExtra(TimeStampedModel):
+    """Optional paid extras / customizations for a food item."""
+
+    food = models.ForeignKey(FoodItem, on_delete=models.CASCADE, related_name="extras")
+    name = models.CharField(max_length=120)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    is_available = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return f"{self.name} (+{self.price})"

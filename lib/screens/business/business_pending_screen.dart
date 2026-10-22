@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
 import '../../providers/business_provider.dart';
-import '../auth/role_select_screen.dart';
+import '../auth/login_screen.dart';
 import 'business_shell.dart';
 
 class BusinessPendingScreen extends StatelessWidget {
@@ -184,7 +184,7 @@ class BusinessPendingScreen extends StatelessWidget {
                 onPressed: () {
                   context.read<AuthProvider>().logout();
                   Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute<void>(builder: (_) => const RoleSelectScreen()),
+                    MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
                     (_) => false,
                   );
                 },

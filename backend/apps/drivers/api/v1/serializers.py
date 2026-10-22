@@ -95,9 +95,29 @@ class DriverProfileSerializer(serializers.ModelSerializer):
         )
 
 
+class DriverOrderItemBriefSerializer(serializers.Serializer):
+    food_name = serializers.CharField()
+    quantity = serializers.IntegerField()
+
+
 class DriverOrderSerializer(serializers.ModelSerializer):
     restaurant_name = serializers.CharField(source="restaurant.name", read_only=True)
-    customer_name = serializers.CharField(source="customer.user.full_name", read_only=True)
+    restaurant_address = serializers.CharField(source="restaurant.address", read_only=True)
+    restaurant_phone = serializers.CharField(source="restaurant.phone", read_only=True, default="")
+    restaurant_latitude = serializers.DecimalField(
+        source="restaurant.latitude", max_digits=9, decimal_places=6, read_only=True
+    )
+    restaurant_longitude = serializers.DecimalField(
+        source="restaurant.longitude", max_digits=9, decimal_places=6, read_only=True
+    )
+    customer_name = serializers.SerializerMethodField()
+    customer_phone = serializers.SerializerMethodField()
+    delivery_address = serializers.SerializerMethodField()
+    driver_compensation = serializers.DecimalField(
+        source="delivery_fee", max_digits=12, decimal_places=2, read_only=True
+    )
+    requires_delivery_pin = serializers.SerializerMethodField()
+    items = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -106,17 +126,74 @@ class DriverOrderSerializer(serializers.ModelSerializer):
             "order_number",
             "status",
             "restaurant_name",
+            "restaurant_address",
+            "restaurant_phone",
+            "restaurant_latitude",
+            "restaurant_longitude",
             "customer_name",
+            "customer_phone",
             "delivery_address",
             "delivery_latitude",
             "delivery_longitude",
             "total_amount",
             "delivery_fee",
+            "driver_compensation",
             "notes",
+            "requires_delivery_pin",
+            "items",
             "picked_up_at",
             "delivered_at",
             "created_at",
         )
+
+    def _reveal_customer(self, obj: Order) -> bool:
+        return obj.status in {
+            Order.Status.PICKED_UP,
+            Order.Status.ON_THE_WAY,
+            Order.Status.ARRIVED_AT_CUSTOMER,
+            Order.Status.DELIVERED,
+        }
+
+    def get_customer_name(self, obj):
+        if self.context.get("offer"):
+            return ""
+        if not self._reveal_customer(obj) and not self.context.get("assigned"):
+            return ""
+        return obj.customer.user.full_name
+
+    def get_customer_phone(self, obj):
+        if self.context.get("offer") or not self._reveal_customer(obj):
+            return ""
+        return obj.customer.user.phone
+
+    def get_delivery_address(self, obj):
+        if self.context.get("offer"):
+            # Area-level only before claim
+            parts = (obj.delivery_address or "").split(",")
+            return (parts[-1].strip() if parts else "Arba Minch") + " · delivery area"
+        return obj.delivery_address
+
+    def get_requires_delivery_pin(self, obj):
+        return bool(obj.delivery_pin)
+
+    def get_items(self, obj):
+        return [{"food_name": i.food_name, "quantity": i.quantity} for i in obj.items.all()]
+
+
+class DriverStatusUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=[
+            Order.Status.DRIVER_ACCEPTED,
+            Order.Status.ARRIVED_AT_RESTAURANT,
+            Order.Status.PICKED_UP,
+            Order.Status.ON_THE_WAY,
+            Order.Status.ARRIVED_AT_CUSTOMER,
+            Order.Status.DELIVERED,
+            Order.Status.CANCELLED,
+        ]
+    )
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+    delivery_pin = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class GPSUpdateSerializer(serializers.Serializer):
