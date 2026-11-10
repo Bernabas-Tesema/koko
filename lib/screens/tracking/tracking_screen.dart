@@ -3,15 +3,30 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../core/utils/phone_launch.dart';
+import '../../providers/business_provider.dart';
 import '../../widgets/live_track_map.dart';
 import '../shell/main_nav_shell.dart';
 
 enum OrderStatus { preparing, pickedUp, onTheWay, delivered }
 
 class TrackingScreen extends StatefulWidget {
-  const TrackingScreen({super.key});
+  const TrackingScreen({
+    super.key,
+    this.orderId,
+    this.restaurantName = 'Lake View Kitchen',
+    this.orderSummary = '2 items · Tibs Special, Doro Wat',
+    this.initialStatus = OrderStatus.preparing,
+  });
+
+  /// When set, the map follows the real order shared with the restaurant and driver.
+  final String? orderId;
+  final String restaurantName;
+  final String orderSummary;
+  final OrderStatus initialStatus;
 
   @override
   State<TrackingScreen> createState() => _TrackingScreenState();
@@ -28,15 +43,23 @@ class _TrackingScreenState extends State<TrackingScreen> {
   static final _driverStart = LatLng(6.0288, 37.5540);
 
   late LatLng _driver;
-  OrderStatus _status = OrderStatus.preparing;
+  late OrderStatus _status;
   Timer? _statusTimer;
   Timer? _driverTimer;
-  int _etaMinutes = 30;
+  late int _etaMinutes;
 
   @override
   void initState() {
     super.initState();
     _driver = _driverStart;
+    _status = widget.initialStatus;
+    _etaMinutes = switch (widget.initialStatus) {
+      OrderStatus.preparing => 28,
+      OrderStatus.pickedUp => 18,
+      OrderStatus.onTheWay => 12,
+      OrderStatus.delivered => 0,
+    };
+    if (widget.orderId != null || _status == OrderStatus.delivered) return;
     _statusTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted) return;
       setState(() {
@@ -77,14 +100,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
   }
 
   Future<void> _callDriver() async {
-    final uri = Uri(scheme: 'tel', path: '+251911234567');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
+    await openPhoneCall('+251911234567');
   }
 
-  int get _statusIndex {
-    switch (_status) {
+  int _indexFor(OrderStatus status) {
+    switch (status) {
       case OrderStatus.preparing:
         return 0;
       case OrderStatus.pickedUp:
@@ -96,8 +116,61 @@ class _TrackingScreenState extends State<TrackingScreen> {
     }
   }
 
+  BusinessOrder? _liveOrder(BuildContext context) {
+    final id = widget.orderId;
+    if (id == null) return null;
+    for (final order in context.watch<BusinessProvider>().orders) {
+      if (order.id == id) return order;
+    }
+    return null;
+  }
+
+  OrderStatus _statusFor(BusinessOrder order) {
+    switch (order.status) {
+      case BusinessOrderStatus.pickedUp:
+        final driver = (order.driverStatus ?? '').toLowerCase();
+        if (driver.contains('way') || driver.contains('customer')) {
+          return OrderStatus.onTheWay;
+        }
+        return OrderStatus.pickedUp;
+      case BusinessOrderStatus.completed:
+        return OrderStatus.delivered;
+      case BusinessOrderStatus.neu:
+      case BusinessOrderStatus.accepted:
+      case BusinessOrderStatus.preparing:
+      case BusinessOrderStatus.ready:
+      case BusinessOrderStatus.cancelled:
+      case BusinessOrderStatus.rejected:
+        return OrderStatus.preparing;
+    }
+  }
+
+  int _etaFor(BusinessOrder order) {
+    switch (order.status) {
+      case BusinessOrderStatus.neu:
+      case BusinessOrderStatus.accepted:
+        return 32;
+      case BusinessOrderStatus.preparing:
+        return 24;
+      case BusinessOrderStatus.ready:
+        return 18;
+      case BusinessOrderStatus.pickedUp:
+        return 12;
+      case BusinessOrderStatus.completed:
+      case BusinessOrderStatus.cancelled:
+      case BusinessOrderStatus.rejected:
+        return 0;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final live = _liveOrder(context);
+    final status = live == null ? _status : _statusFor(live);
+    final eta = live == null ? _etaMinutes : _etaFor(live);
+    final restaurantName = live?.restaurantLabel ?? widget.restaurantName;
+    final summary = live?.itemsSummary ?? widget.orderSummary;
+    final stage = live?.status.label ?? (eta == 0 ? 'Delivered' : 'ETA $eta min');
     return Scaffold(
       backgroundColor: _background,
       body: Stack(
@@ -105,10 +178,16 @@ class _TrackingScreenState extends State<TrackingScreen> {
         children: [
           Positioned.fill(
             child: LiveTrackMap(
-              restaurant: _restaurant,
-              customer: _customer,
-              driver: _driver,
+              restaurant: live?.restaurantLatLng ?? _restaurant,
+              customer: live?.customerLatLng ?? _customer,
+              driver: live?.driverLatLng ?? (live == null ? _driver : null),
               showLegend: false,
+              cameraPadding: EdgeInsets.fromLTRB(
+                36,
+                96,
+                36,
+                MediaQuery.sizeOf(context).height * 0.24,
+              ),
             ),
           ),
           SafeArea(
@@ -135,7 +214,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ],
                     ),
                     child: Text(
-                      _etaMinutes == 0 ? 'Delivered' : 'ETA $_etaMinutes min',
+                      stage,
                       style: GoogleFonts.plusJakartaSans(
                         color: _textPrimary,
                         fontWeight: FontWeight.w700,
@@ -147,11 +226,13 @@ class _TrackingScreenState extends State<TrackingScreen> {
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
+          DraggableScrollableSheet(
+            initialChildSize: 0.2,
+            minChildSize: 0.16,
+            maxChildSize: 0.72,
+            builder: (context, scrollController) {
+              return Container(
               width: double.infinity,
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 16 + MediaQuery.paddingOf(context).bottom),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -163,31 +244,57 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: ListView(
+                controller: scrollController,
+                padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE0E0E0),
-                      borderRadius: BorderRadius.circular(4),
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE0E0E0),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Status',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Track delivery',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _orange,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          restaurantName,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          summary,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _textSecondary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _StatusTimeline(activeIndex: _statusIndex),
+                  _StatusTimeline(activeIndex: _indexFor(status)),
                   const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -255,7 +362,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               ),
                             ),
                             Text(
-                              _etaMinutes == 0 ? 'Now' : '$_etaMinutes min',
+                              eta == 0 ? 'Now' : '$eta min',
                               style: GoogleFonts.plusJakartaSans(
                                 color: _orange,
                                 fontSize: 14,
@@ -291,7 +398,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ),
                     ),
                   ),
-                  if (_status == OrderStatus.delivered) ...[
+                  if (status == OrderStatus.delivered) ...[
                     const SizedBox(height: 10),
                     TextButton(
                       onPressed: () {
@@ -311,7 +418,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   ],
                 ],
               ),
-            ),
+            );
+            },
           ),
         ],
       ),

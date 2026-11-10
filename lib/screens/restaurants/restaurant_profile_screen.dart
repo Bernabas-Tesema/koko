@@ -6,6 +6,7 @@ import '../../core/navigation/app_transitions.dart';
 import '../../data/mock_data.dart';
 import '../../models/models.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/photo_top_bar.dart';
 import '../../widgets/state_widgets.dart';
 import '../cart/cart_screen.dart';
 import '../food/food_detail_screen.dart';
@@ -75,43 +76,39 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               slivers: [
                 SliverToBoxAdapter(
-                  child: Stack(
+                  child: Column(
+                    children: [
+                      PhotoTopBar(
+                        title: restaurant.name,
+                        trailing: _RoundIconButton(
+                          icon: favorites.isRestaurantFavorite(restaurant.id)
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          iconColor: favorites.isRestaurantFavorite(restaurant.id)
+                              ? const Color(0xFFEF4444)
+                              : _textPrimary,
+                          onTap: () => favorites.toggleRestaurant(restaurant.id),
+                          animateIcon: true,
+                        ),
+                      ),
+                      Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Hero(
                         tag: 'restaurant-image-${restaurant.id}',
-                        child: SizedBox(
-                          height: 220,
-                          width: double.infinity,
-                          child: Image.network(
-                            restaurant.imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(color: _orange),
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(28),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        top: MediaQuery.paddingOf(context).top + 8,
-                        left: 12,
-                        right: 12,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _RoundIconButton(
-                              icon: Icons.arrow_back_ios_new_rounded,
-                              onTap: () => Navigator.of(context).pop(),
+                          child: SizedBox(
+                            height: 200,
+                            width: double.infinity,
+                            child: Image.network(
+                              restaurant.imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(color: _orange),
                             ),
-                            _RoundIconButton(
-                              icon: favorites.isRestaurantFavorite(restaurant.id)
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              iconColor: favorites.isRestaurantFavorite(restaurant.id)
-                                  ? const Color(0xFFEF4444)
-                                  : _textPrimary,
-                              onTap: () => favorites.toggleRestaurant(restaurant.id),
-                              animateIcon: true,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                       Positioned(
@@ -145,6 +142,8 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                             ),
                           ),
                         ),
+                      ),
+                    ],
                       ),
                     ],
                   ),
@@ -484,15 +483,18 @@ class _MenuFoodCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Text(
-                        'ETB ${food.price.toInt()}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _orange,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          'ETB ${food.price.toInt()}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _orange,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       GestureDetector(
                         onTap: onAdd,
                         child: AnimatedContainer(

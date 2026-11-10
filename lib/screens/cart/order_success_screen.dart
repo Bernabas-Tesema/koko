@@ -7,9 +7,16 @@ import '../shell/main_nav_shell.dart';
 import '../tracking/tracking_screen.dart';
 
 class OrderSuccessScreen extends StatefulWidget {
-  const OrderSuccessScreen({super.key, this.total = 0});
+  const OrderSuccessScreen({
+    super.key,
+    this.total = 0,
+    this.orderId,
+    this.restaurantName = 'Secha Kitchen',
+  });
 
   final double total;
+  final String? orderId;
+  final String restaurantName;
 
   @override
   State<OrderSuccessScreen> createState() => _OrderSuccessScreenState();
@@ -75,7 +82,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
               ),
               const SizedBox(height: 12),
               Text(
-                'Your food is being prepared and will arrive soon.',
+                '${widget.restaurantName} has the order. They accept it, cook it, then a driver brings it to you.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   color: _textSecondary,
@@ -137,7 +144,12 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () => context.pushFadeSlide(const TrackingScreen()),
+                  onPressed: () => context.pushFadeSlide(
+                    TrackingScreen(
+                      orderId: widget.orderId,
+                      restaurantName: widget.restaurantName,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _orange,
                     foregroundColor: Colors.white,
@@ -147,7 +159,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     ),
                   ),
                   child: Text(
-                    'Track Order',
+                    'Track delivery',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

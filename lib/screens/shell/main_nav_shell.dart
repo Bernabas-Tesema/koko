@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -87,20 +88,25 @@ class _MainNavShellState extends State<MainNavShell> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 72),
+        padding: const EdgeInsets.only(bottom: 84),
         child: AnimatedScale(
           scale: cartCount > 0 ? 1 : 0,
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutBack,
           child: cartCount > 0
-              ? FloatingActionButton(
-                  backgroundColor: const Color(0xFFF59E0B),
+              ? FloatingActionButton.extended(
+                  backgroundColor: const Color(0xFF2A2118),
                   foregroundColor: Colors.white,
+                  elevation: 6,
                   onPressed: () => context.pushFadeSlide(const CartScreen()),
-                  child: Badge(
+                  icon: Badge(
                     isLabelVisible: cartCount > 0,
                     label: Text('$cartCount'),
-                    child: const Icon(Icons.shopping_bag_outlined),
+                    child: const Icon(Icons.shopping_bag_rounded),
+                  ),
+                  label: Text(
+                    'Cart',
+                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -110,6 +116,7 @@ class _MainNavShellState extends State<MainNavShell> {
         items: _navItems,
         currentIndex: _index,
         centerIndex: 0,
+        prominent: true,
         onTap: (i) => setState(() => _index = i),
       ),
     );

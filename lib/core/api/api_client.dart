@@ -77,8 +77,22 @@ class ApiClient {
     }
     String message = 'Request failed (${res.statusCode})';
     if (body is Map) {
-      message = (body['message'] ?? body['detail'] ?? body['error'] ?? message)
-          .toString();
+      final errors = body['errors'];
+      if (errors is Map && errors['detail'] != null) {
+        message = errors['detail'].toString();
+      } else if (body['detail'] != null) {
+        message = body['detail'].toString();
+      } else if (body['message'] != null) {
+        message = body['message'].toString();
+      } else {
+        final parts = <String>[];
+        for (final value in body.values) {
+          if (value is List && value.isNotEmpty) {
+            parts.add(value.join(' '));
+          }
+        }
+        if (parts.isNotEmpty) message = parts.join(' ');
+      }
     }
     throw ApiException(message, statusCode: res.statusCode);
   }

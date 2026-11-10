@@ -44,78 +44,97 @@ class DriverProfileScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 16,
-                  offset: Offset(0, 6),
+                  color: const Color(0xFF5A3410).withValues(alpha: 0.22),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-            child: Row(
+            child: Column(
               children: [
-                CircleAvatar(
-                  radius: 34,
-                  backgroundColor: _orange.withValues(alpha: 0.15),
-                  child: Text(
-                    driver.driverName
-                        .split(' ')
-                        .map((p) => p.isNotEmpty ? p[0] : '')
-                        .take(2)
-                        .join(),
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _orange,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      child: Text(
+                        driver.driverName
+                            .split(' ')
+                            .map((p) => p.isNotEmpty ? p[0] : '')
+                            .take(2)
+                            .join(),
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        driver.driverName,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        driver.driverPhone,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFBBF24)),
-                          const SizedBox(width: 4),
                           Text(
-                            driver.rating.toStringAsFixed(1),
+                            driver.driverName,
                             style: GoogleFonts.plusJakartaSans(
-                              color: _textPrimary,
-                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            driver.driverPhone,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white.withValues(alpha: 0.75),
                               fontSize: 13,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Text(
-                            '${driver.totalDeliveries} deliveries',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: _textSecondary,
-                              fontSize: 12,
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: driver.isOnline
+                                  ? const Color(0xFF22C55E)
+                                  : Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              driver.isOnline ? 'Online · ${driver.verificationStatus}' : 'Offline',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
                       ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      _HeroStat(driver.rating.toStringAsFixed(1), 'Rating'),
+                      _HeroStat('${driver.totalDeliveries}', 'Trips'),
+                      _HeroStat('${(driver.acceptanceRate * 100).round()}%', 'Accept'),
+                      _HeroStat('${(driver.completionRate * 100).round()}%', 'Complete'),
                     ],
                   ),
                 ),
@@ -279,6 +298,39 @@ class DriverProfileScreen extends StatelessWidget {
             child: Text(
               'Logout',
               style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat(this.value, this.label);
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.plusJakartaSans(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              color: Colors.white.withValues(alpha: 0.7),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

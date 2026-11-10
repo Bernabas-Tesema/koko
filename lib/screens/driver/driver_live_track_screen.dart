@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/phone_launch.dart';
 import '../../providers/driver_provider.dart';
 import '../../widgets/live_track_map.dart';
 
@@ -40,7 +40,13 @@ class DriverLiveTrackScreen extends StatelessWidget {
               restaurant: job.pickup,
               customer: job.dropoff,
               driver: driver.currentLocation,
-              showLegend: true,
+              showLegend: false,
+              cameraPadding: EdgeInsets.fromLTRB(
+                36,
+                96,
+                36,
+                MediaQuery.sizeOf(context).height * 0.3,
+              ),
             ),
           ),
           SafeArea(
@@ -84,12 +90,14 @@ class DriverLiveTrackScreen extends StatelessWidget {
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              padding: const EdgeInsets.all(18),
+          DraggableScrollableSheet(
+            initialChildSize: 0.26,
+            minChildSize: 0.18,
+            maxChildSize: 0.58,
+            builder: (context, scrollController) {
+              return Container(
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
@@ -101,10 +109,21 @@ class DriverLiveTrackScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: ListView(
+                controller: scrollController,
+                padding: EdgeInsets.zero,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE0D6C8),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
                   Row(
                     children: [
                       Container(
@@ -166,12 +185,21 @@ class DriverLiveTrackScreen extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () async {
-                            final uri = Uri(scheme: 'tel', path: job.customerPhone);
-                            if (await canLaunchUrl(uri)) await launchUrl(uri);
+                            final phone = job.canShowCustomerPhone
+                                ? job.customerPhone
+                                : job.restaurantPhone;
+                            final opened = await openPhoneCall(phone);
+                            if (!opened && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Could not open the phone app for this number'),
+                                ),
+                              );
+                            }
                           },
                           icon: const Icon(Icons.call_rounded),
                           label: Text(
-                            'Call',
+                            job.canShowCustomerPhone ? 'Call' : 'Call store',
                             style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
                           ),
                           style: OutlinedButton.styleFrom(
@@ -207,7 +235,8 @@ class DriverLiveTrackScreen extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
+            );
+            },
           ),
         ],
       ),

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/mock_data.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/business_provider.dart';
 import 'order_success_screen.dart';
 
 enum PaymentMethod { telebirr, cbeBirr, cashOnDelivery }
@@ -35,16 +37,59 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _placeOrder() async {
-    setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
     final cart = context.read<CartProvider>();
-    final total = cart.total;
-    cart.clear();
+    if (cart.items.isEmpty) return;
+    final restaurantIds = cart.items.map((item) => item.food.restaurantId).toSet();
+    if (restaurantIds.length > 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Order from one restaurant at a time')),
+      );
+      return;
+    }
+    final restaurant = MockData.restaurantById(restaurantIds.first);
+    final auth = context.read<AuthProvider>();
+    final business = context.read<BusinessProvider>();
+    setState(() => _loading = true);
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    final payment = switch (_payment) {
+      PaymentMethod.telebirr => 'Telebirr',
+      PaymentMethod.cbeBirr => 'CBE Birr',
+      PaymentMethod.cashOnDelivery => 'Cash',
+    };
+    final error = business.receiveCustomerOrder(
+      customerName: auth.fullName,
+      customerPhone: auth.phone,
+      address: _addressController.text,
+      items: cart.items,
+      paymentMethod: payment,
+      subtotal: cart.subtotal,
+      deliveryFee: cart.deliveryFee,
+      discount: cart.discount,
+      total: cart.total,
+      restaurantName: restaurant?.name ?? business.restaurantName,
+      pickupAddress: restaurant?.address ?? business.address,
+      restaurantLat: business.latitude,
+      restaurantLng: business.longitude,
+      notes: _noteController.text,
+    );
+    if (!mounted) return;
     setState(() => _loading = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    final total = cart.total;
+    final orderId = business.lastCustomerOrderId;
+    final restaurantName = restaurant?.name ?? business.restaurantName;
+    cart.clear();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => OrderSuccessScreen(total: total),
+        builder: (_) => OrderSuccessScreen(
+          total: total,
+          orderId: orderId,
+          restaurantName: restaurantName,
+        ),
       ),
     );
   }

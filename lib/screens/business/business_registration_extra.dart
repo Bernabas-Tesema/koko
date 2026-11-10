@@ -234,6 +234,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               Text('Business type', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _type,
                 items: const [
                   DropdownMenuItem(value: 'Restaurant', child: Text('Restaurant')),

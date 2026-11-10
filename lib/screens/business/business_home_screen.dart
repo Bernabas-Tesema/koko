@@ -86,6 +86,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                       const SizedBox(height: 14),
                       _OpenToggle(biz: biz),
                       const SizedBox(height: 16),
+                      const _FlowStrip(),
+                      const SizedBox(height: 16),
                       Text(
                         "Today's overview",
                         style: GoogleFonts.plusJakartaSans(
@@ -183,6 +185,39 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                             onReject: () => _rejectDialog(biz, o.id),
                             onOpen: () => context.pushFadeSlide(
                               BusinessOrderDetailScreen(orderId: o.id),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'In the kitchen',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (biz.kitchenOrders.isEmpty)
+                        _EmptyCard('Accepted orders show here until a driver picks them up')
+                      else
+                        ...biz.kitchenOrders.map(
+                          (order) => _KitchenCard(
+                            order: order,
+                            onNext: () {
+                              final next = switch (order.status) {
+                                BusinessOrderStatus.accepted => biz.startPreparing(order.id),
+                                BusinessOrderStatus.preparing => biz.markReady(order.id),
+                                _ => null,
+                              };
+                              if (next != null && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(next)),
+                                );
+                              }
+                            },
+                            onOpen: () => context.pushFadeSlide(
+                              BusinessOrderDetailScreen(orderId: order.id),
                             ),
                           ),
                         ),
@@ -292,6 +327,165 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FlowStrip extends StatelessWidget {
+  const _FlowStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = ['Customer', 'Kitchen', 'Driver', 'Door'];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2118),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How an order moves',
+            style: GoogleFonts.plusJakartaSans(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0)
+                  const Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 14),
+                      child: Divider(color: Color(0xFFF59E0B), thickness: 2),
+                    ),
+                  ),
+                Column(
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF59E0B),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${i + 1}',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: const Color(0xFF2A2118),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      steps[i],
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KitchenCard extends StatelessWidget {
+  const _KitchenCard({
+    required this.order,
+    required this.onNext,
+    required this.onOpen,
+  });
+
+  final BusinessOrder order;
+  final VoidCallback onNext;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = order.status == BusinessOrderStatus.ready;
+    final action = switch (order.status) {
+      BusinessOrderStatus.accepted => 'Start cooking',
+      BusinessOrderStatus.preparing => 'Ready for driver',
+      _ => 'Waiting for driver',
+    };
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF3E6D0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${order.orderNumber} · ${order.customerName}',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                ),
+              ),
+              Text(
+                order.status.label,
+                style: GoogleFonts.plusJakartaSans(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            order.itemsSummary,
+            style: GoogleFonts.plusJakartaSans(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
+          if ((order.driverStatus ?? '').isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Driver · ${order.driverStatus}',
+              style: GoogleFonts.plusJakartaSans(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              TextButton(onPressed: onOpen, child: const Text('Details')),
+              const Spacer(),
+              FilledButton(
+                onPressed: ready ? null : onNext,
+                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                child: Text(action),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -110,7 +110,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
               child: Column(
                 children: [
                   DropdownButtonFormField<String>(
-                    value: _vehicleType,
+                    isExpanded: true,
+                    initialValue: _vehicleType,
                     decoration: InputDecoration(
                       labelText: 'Vehicle type',
                       filled: true,
@@ -121,7 +122,12 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
                       ),
                     ),
                     items: _vehicleTypes
-                        .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                        .map(
+                          (v) => DropdownMenuItem(
+                            value: v,
+                            child: Text(v, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _vehicleType = v);

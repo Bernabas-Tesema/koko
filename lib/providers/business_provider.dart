@@ -4,6 +4,8 @@ import 'package:latlong2/latlong.dart';
 import '../core/api/api_config.dart';
 import '../data/mock_data.dart';
 import '../models/business_models.dart';
+import '../models/driver_models.dart';
+import '../models/models.dart';
 import '../repositories/business_repository.dart';
 
 export '../models/business_models.dart';
@@ -23,6 +25,10 @@ class BusinessProvider extends ChangeNotifier {
   bool loading = false;
   String? errorMessage;
   int defaultPrepMinutes = 20;
+  String? lastCustomerOrderId;
+
+  /// Fired when the kitchen marks an order ready, so a driver can pick it up.
+  void Function(BusinessOrder order)? onReadyForDriver;
   double walletBalance = 0;
   double rating = 4.7;
   int ratingCount = 128;
@@ -381,6 +387,24 @@ class BusinessProvider extends ChangeNotifier {
 
   List<BusinessOrder> get pendingOrders => ordersByStatus(BusinessOrderStatus.neu);
 
+  List<BusinessOrder> get kitchenOrders => _orders
+      .where(
+        (o) =>
+            o.status == BusinessOrderStatus.accepted ||
+            o.status == BusinessOrderStatus.preparing ||
+            o.status == BusinessOrderStatus.ready,
+      )
+      .toList();
+
+  List<BusinessOrder> ordersForPhone(String phone) {
+    final wanted = phone.replaceAll(RegExp(r'\D'), '');
+    if (wanted.isEmpty) return const [];
+    return _orders.where((order) {
+      final digits = order.customerPhone.replaceAll(RegExp(r'\D'), '');
+      return digits.endsWith(wanted) || wanted.endsWith(digits);
+    }).toList();
+  }
+
   List<BusinessOrder> get recentHistory => _orders
       .where((o) =>
           o.status == BusinessOrderStatus.completed ||
@@ -658,6 +682,9 @@ class BusinessProvider extends ChangeNotifier {
 
     _pushNotificationForTransition(order, from, to);
     notifyListeners();
+    if (to == BusinessOrderStatus.ready) {
+      onReadyForDriver?.call(order);
+    }
 
     if (ApiConfig.useRemoteApi) {
       _repository.updateOrderStatus(id, to, note: note).then((remote) {
@@ -690,6 +717,111 @@ class BusinessProvider extends ChangeNotifier {
         orderId: order.id,
       ),
     );
+  }
+
+  /// Customer checkout. Returns an error message, or null when the kitchen has the order.
+  String? receiveCustomerOrder({
+    required String customerName,
+    required String customerPhone,
+    required String address,
+    required List<CartItem> items,
+    required String paymentMethod,
+    required double subtotal,
+    required double deliveryFee,
+    required double discount,
+    required double total,
+    required String restaurantName,
+    required String pickupAddress,
+    required double restaurantLat,
+    required double restaurantLng,
+    String notes = '',
+  }) {
+    if (!_isOpen || pauseNewOrders || temporaryClosure) {
+      return 'The restaurant is not taking new orders right now';
+    }
+    if (items.isEmpty) return 'Your cart is empty';
+    final id = 'live_${DateTime.now().millisecondsSinceEpoch}';
+    final number = '#${1100 + _orders.length}';
+    final cash = paymentMethod.toLowerCase().contains('cash');
+    final order = BusinessOrder(
+      id: id,
+      orderNumber: number,
+      customerName: customerName.trim().isEmpty ? 'KOKO Customer' : customerName.trim(),
+      customerPhone: customerPhone,
+      deliveryAddress: address.trim().isEmpty ? 'Arba Minch' : address.trim(),
+      items: [
+        for (final item in items)
+          BusinessOrderLineItem(
+            name: item.food.name,
+            quantity: item.quantity,
+            unitPrice: item.quantity == 0 ? item.food.price : item.lineTotal / item.quantity,
+          ),
+      ],
+      subtotal: subtotal,
+      deliveryFee: deliveryFee,
+      discount: discount,
+      total: total,
+      placedAt: DateTime.now(),
+      status: BusinessOrderStatus.neu,
+      paymentMethod: paymentMethod,
+      paymentStatus: cash ? 'Pending' : 'Paid',
+      notes: notes,
+      restaurantLabel: restaurantName,
+      pickupAddress: pickupAddress,
+      restaurantLatLng: LatLng(restaurantLat, restaurantLng),
+      customerLatLng: const LatLng(6.0368, 37.5482),
+      timeline: ['Order placed by the customer'],
+    );
+    _orders.insert(0, order);
+    lastCustomerOrderId = id;
+    _notifications.insert(
+      0,
+      BusinessNotification(
+        id: 'n_$id',
+        title: 'New order $number',
+        body: '${order.customerName} · ${order.itemsSummary}',
+        type: 'order_status',
+        createdAt: DateTime.now(),
+        orderId: id,
+      ),
+    );
+    notifyListeners();
+    return null;
+  }
+
+  /// Driver progress updates the same order the restaurant and customer are watching.
+  void applyDriverProgress(DeliveryJob job) {
+    final order = _findOrder(job.id);
+    if (order == null) return;
+    order.driverName = 'KOKO Driver';
+    order.driverStatus = job.status.label;
+    final moving = job.status == DeliveryStatus.pickedUp ||
+        job.status == DeliveryStatus.onTheWay ||
+        job.status == DeliveryStatus.arrivedCustomer;
+    if (moving && order.status == BusinessOrderStatus.ready) {
+      systemTransition(order.id, BusinessOrderStatus.pickedUp);
+    }
+    if (job.status == DeliveryStatus.delivered) {
+      if (order.status == BusinessOrderStatus.ready) {
+        systemTransition(order.id, BusinessOrderStatus.pickedUp);
+      }
+      if (order.status == BusinessOrderStatus.pickedUp) {
+        systemTransition(order.id, BusinessOrderStatus.completed);
+      }
+    } else if (job.status == DeliveryStatus.cancelled || job.status == DeliveryStatus.failed) {
+      if (!order.isTerminal) {
+        order.status = BusinessOrderStatus.cancelled;
+        order.timeline.add('Delivery cancelled');
+      }
+    } else if (job.status == DeliveryStatus.accepted ||
+        job.status == DeliveryStatus.arrivedRestaurant) {
+      final note = job.status == DeliveryStatus.accepted
+          ? 'Driver accepted · heading to the kitchen'
+          : 'Driver is at the kitchen';
+      if (!order.timeline.contains(note)) order.timeline.add(note);
+    }
+    order.driverStatus = job.status.label;
+    notifyListeners();
   }
 
   String? acceptOrder(String id) =>

@@ -10,6 +10,7 @@ import '../../providers/driver_provider.dart';
 import '../../widgets/driver_ui.dart';
 import '../../widgets/live_track_map.dart';
 import 'driver_active_delivery_screen.dart';
+import 'driver_offer_detail_screen.dart';
 import 'driver_live_track_screen.dart';
 import 'driver_notifications_screen.dart';
 
@@ -110,31 +111,26 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             const SizedBox(height: 18),
             _AvailabilityCard(
               online: driver.isOnline,
-              locationOk: driver.lastGpsUpdate != null || driver.isOnline,
+              locationOk: driver.lastGpsUpdate != null,
+              shiftLabel: _shiftLabel(driver.onlineSince),
               onChanged: (v) => _toggleOnline(driver, v),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(child: _MetricTile('${driver.activeOrderCount}', 'Active orders', Icons.local_shipping_outlined)),
-                const SizedBox(width: 10),
-                Expanded(child: _MetricTile('${driver.todayEarnings.toStringAsFixed(0)} ETB', "Today's earnings", Icons.payments_outlined)),
-              ],
+            const SizedBox(height: 12),
+            _GoalCard(
+              earned: driver.todayEarnings,
+              goal: DriverProvider.dailyGoalEtb,
+              trips: driver.todayCompletedCount,
+              tripGoal: DriverProvider.dailyTripGoal,
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: _MetricTile('${driver.todayCompletedCount}', 'Completed today', Icons.check_circle_outline)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _MetricTile(
-                    driver.rating.toStringAsFixed(1),
-                    'Driver rating',
-                    Icons.star_rounded,
-                    iconColor: AppColors.star,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 12),
+            _DemandBanner(text: driver.demandHint),
+            const SizedBox(height: 12),
+            _StatsStrip(
+              active: driver.activeOrderCount,
+              earned: driver.todayEarnings,
+              completed: driver.todayCompletedCount,
+              rating: driver.rating,
+              acceptance: driver.acceptanceRate,
             ),
             if (active != null) ...[
               const SizedBox(height: 22),
@@ -163,6 +159,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               ...offers.map(
                 (o) => _OfferCard(
                   job: o,
+                  onDetails: () => context.pushFadeSlide(DriverOfferDetailScreen(jobId: o.id)),
                   onAccept: () async {
                     final err = await driver.claimOffer(o.id);
                     if (!context.mounted) return;
@@ -186,6 +183,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     if (h < 12) return 'morning';
     if (h < 17) return 'afternoon';
     return 'evening';
+  }
+
+  String _shiftLabel(DateTime? since) {
+    if (since == null) return 'Start a shift to receive requests';
+    final d = DateTime.now().difference(since);
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60);
+    if (h <= 0) return 'On shift · ${m}m';
+    return 'On shift · ${h}h ${m}m';
   }
 }
 
@@ -227,44 +233,84 @@ class _AvailabilityCard extends StatelessWidget {
   const _AvailabilityCard({
     required this.online,
     required this.locationOk,
+    required this.shiftLabel,
     required this.onChanged,
   });
 
   final bool online;
   final bool locationOk;
+  final String shiftLabel;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final fg = online ? Colors.white : DriverUi.ink;
+    final muted = online ? Colors.white.withValues(alpha: 0.78) : DriverUi.muted;
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: DriverUi.cardDecoration(),
+      padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+      decoration: BoxDecoration(
+        gradient: online
+            ? const LinearGradient(
+                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : null,
+        color: online ? null : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: (online ? const Color(0xFF5A3410) : Colors.black).withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your availability', style: DriverUi.label()),
-          const SizedBox(height: 4),
-          Text('Receive new delivery requests', style: DriverUi.title(size: 15)),
-          const SizedBox(height: 14),
           Row(
             children: [
-              DriverUi.softChip(
-                text: online ? 'ONLINE' : 'OFFLINE',
-                color: online ? AppColors.success : AppColors.error,
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: online ? AppColors.success : AppColors.error,
+                  shape: BoxShape.circle,
+                  boxShadow: online
+                      ? [
+                          BoxShadow(
+                            color: AppColors.success.withValues(alpha: 0.6),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                online ? 'ONLINE' : 'OFFLINE',
+                style: DriverUi.label(color: fg, size: 12).copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
               ),
               const Spacer(),
               Switch.adaptive(
                 value: online,
-                activeThumbColor: DriverUi.brand,
+                activeThumbColor: Colors.white,
+                activeTrackColor: DriverUi.brand,
                 onChanged: onChanged,
               ),
             ],
           ),
           Text(
+            online ? 'Receiving nearby requests' : 'Go online to receive requests',
+            style: DriverUi.title(color: fg, size: 18),
+          ),
+          const SizedBox(height: 4),
+          Text(
             online
-                ? (locationOk ? 'Ready for deliveries · location available' : 'Online · waiting for GPS fix')
-                : 'Offline · you will not receive new requests',
-            style: DriverUi.label(size: 12),
+                ? (locationOk ? '$shiftLabel · GPS live' : '$shiftLabel · waiting for GPS')
+                : 'You will not be offered new deliveries',
+            style: DriverUi.body(color: muted, size: 13),
           ),
         ],
       ),
@@ -272,34 +318,142 @@ class _AvailabilityCard extends StatelessWidget {
   }
 }
 
-class _MetricTile extends StatelessWidget {
-  const _MetricTile(this.value, this.label, this.icon, {this.iconColor});
-  final String value;
-  final String label;
-  final IconData icon;
-  final Color? iconColor;
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    required this.earned,
+    required this.goal,
+    required this.trips,
+    required this.tripGoal,
+  });
+
+  final double earned;
+  final double goal;
+  final int trips;
+  final int tripGoal;
+
+  @override
+  Widget build(BuildContext context) {
+    final moneyProgress = goal <= 0 ? 0.0 : (earned / goal).clamp(0.0, 1.0);
+    final tripProgress = tripGoal <= 0 ? 0.0 : (trips / tripGoal).clamp(0.0, 1.0);
+    final remaining = (goal - earned).clamp(0, goal);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: DriverUi.cardDecoration(radius: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text("Today's goal", style: DriverUi.title(size: 15)),
+              const Spacer(),
+              Text(
+                'ETB ${earned.toStringAsFixed(0)} / ${goal.toStringAsFixed(0)}',
+                style: DriverUi.money(size: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: moneyProgress,
+              minHeight: 8,
+              backgroundColor: const Color(0xFFF3E6D4),
+              color: DriverUi.brand,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            remaining <= 0
+                ? 'Daily earnings goal reached'
+                : 'ETB ${remaining.toStringAsFixed(0)} left · $trips of $tripGoal trips toward the peak bonus',
+            style: DriverUi.label(size: 12),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: tripProgress,
+              minHeight: 4,
+              backgroundColor: const Color(0xFFF3E6D4),
+              color: DriverUi.accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DemandBanner extends StatelessWidget {
+  const _DemandBanner({required this.text});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: DriverUi.cardDecoration(radius: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1E4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DriverUi.accent.withValues(alpha: 0.2)),
+      ),
+      child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: (iconColor ?? DriverUi.brand).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: iconColor ?? DriverUi.brand),
-          ),
-          const SizedBox(height: 12),
-          Text(value, style: DriverUi.title(size: 18)),
+          const Icon(Icons.local_fire_department_rounded, color: DriverUi.accent, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w600))),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatsStrip extends StatelessWidget {
+  const _StatsStrip({
+    required this.active,
+    required this.earned,
+    required this.completed,
+    required this.rating,
+    required this.acceptance,
+  });
+
+  final int active;
+  final double earned;
+  final int completed;
+  final double rating;
+  final double acceptance;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: DriverUi.cardDecoration(radius: 18),
+      child: Row(
+        children: [
+          _cell('$active', 'Active'),
+          _div(),
+          _cell(earned.toStringAsFixed(0), 'ETB today'),
+          _div(),
+          _cell('$completed', 'Done'),
+          _div(),
+          _cell(rating.toStringAsFixed(1), 'Rating'),
+          _div(),
+          _cell('${(acceptance * 100).round()}%', 'Accept'),
+        ],
+      ),
+    );
+  }
+
+  Widget _div() => Container(width: 1, height: 28, color: const Color(0xFFEDE6DA));
+
+  Widget _cell(String value, String label) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(value, style: DriverUi.title(size: 15)),
           const SizedBox(height: 2),
-          Text(label, style: DriverUi.label(size: 11)),
+          Text(label, style: DriverUi.label(size: 10), textAlign: TextAlign.center),
         ],
       ),
     );
@@ -327,13 +481,18 @@ class _CurrentDeliveryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LiveTrackMap(
-            height: 168,
-            restaurant: job.pickup,
-            customer: job.dropoff,
-            driver: driver.currentLocation,
-            showLegend: false,
-            interactive: false,
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.42,
+            width: double.infinity,
+            child: LiveTrackMap(
+              height: MediaQuery.sizeOf(context).height * 0.42,
+              restaurant: job.pickup,
+              customer: job.dropoff,
+              driver: driver.currentLocation,
+              showLegend: false,
+              interactive: false,
+              cameraPadding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -342,20 +501,25 @@ class _CurrentDeliveryCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    DriverUi.softChip(text: 'In progress', color: DriverUi.accent),
+                    DriverUi.softChip(text: job.status.label, color: DriverUi.accent),
+                    const SizedBox(width: 8),
+                    DriverUi.softChip(
+                      text: job.isCash ? 'Collect ETB ${job.cashToCollect.toStringAsFixed(0)}' : 'Prepaid',
+                      color: job.isCash ? AppColors.star : AppColors.success,
+                    ),
                     const Spacer(),
-                    Text(job.status.label, style: DriverUi.label()),
+                    Text('~${job.etaMinutes} min', style: DriverUi.label()),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Text('Order ${job.orderNumber}', style: DriverUi.title(size: 18)),
-                Text('Restaurant: ${job.restaurantName}', style: DriverUi.subtitle(size: 13)),
+                Text(job.restaurantName, style: DriverUi.subtitle(size: 13)),
                 const SizedBox(height: 12),
-                _line(Icons.storefront_outlined, 'Pickup location', job.pickupAddress),
+                _line(Icons.storefront_outlined, 'Pickup', job.pickupAddress),
                 const SizedBox(height: 8),
-                _line(Icons.location_on_outlined, 'Customer location', job.dropoffAddress),
+                _line(Icons.location_on_outlined, 'Drop-off', job.dropoffAddress),
                 const SizedBox(height: 8),
-                _line(Icons.payments_outlined, 'Delivery fee', '${job.feeEtb.toStringAsFixed(0)} ETB'),
+                _line(Icons.payments_outlined, 'Your fee', 'ETB ${job.feeEtb.toStringAsFixed(0)}'),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -415,9 +579,15 @@ class _CurrentDeliveryCard extends StatelessWidget {
 }
 
 class _OfferCard extends StatelessWidget {
-  const _OfferCard({required this.job, required this.onAccept, required this.onDecline});
+  const _OfferCard({
+    required this.job,
+    required this.onDetails,
+    required this.onAccept,
+    required this.onDecline,
+  });
 
   final DeliveryJob job;
+  final VoidCallback onDetails;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
 
@@ -433,29 +603,82 @@ class _OfferCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(job.orderNumber, style: DriverUi.title(size: 15)),
-              const Spacer(),
-              if (secs != null) ...[
-                DriverUi.softChip(
-                  text: '${secs}s',
-                  color: secs <= 10 ? AppColors.error : DriverUi.brand,
-                ),
-                const SizedBox(width: 8),
-              ],
+              Expanded(child: Text(job.orderNumber, style: DriverUi.title(size: 15))),
               Text('ETB ${job.feeEtb.toStringAsFixed(0)}', style: DriverUi.money(size: 16)),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(job.restaurantName, style: DriverUi.subtitle(color: DriverUi.ink, size: 14)),
           const SizedBox(height: 4),
-          Text('Pickup: ${job.pickupAddress}', style: DriverUi.label()),
-          Text('Drop-off: ${job.dropoffArea} · ${job.dropoffAddress}', style: DriverUi.label()),
-          const SizedBox(height: 6),
-          Text(
-            '${job.distanceKm.toStringAsFixed(1)} km · ~${job.etaMinutes} min',
-            style: DriverUi.body(size: 12).copyWith(fontWeight: FontWeight.w700),
-          ),
+          Text('Your delivery fee', style: DriverUi.label(size: 11)),
           const SizedBox(height: 12),
+          _RouteLine(
+            icon: Icons.storefront_outlined,
+            title: job.restaurantName,
+            subtitle: job.pickupAddress,
+            showRail: true,
+          ),
+          _RouteLine(
+            icon: Icons.location_on_outlined,
+            title: job.dropoffArea,
+            subtitle: job.dropoffAddress,
+          ),
+          if (job.items.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              job.items.map((item) => '${item.quantity}× ${item.name}').join(' · '),
+              style: DriverUi.body(size: 13),
+            ),
+          ],
+          if (job.pickupNotes.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(job.pickupNotes, style: DriverUi.label(size: 12)),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              DriverUi.softChip(
+                text: '${job.distanceKm.toStringAsFixed(1)} km · ~${job.etaMinutes} min',
+                color: DriverUi.ink,
+              ),
+              DriverUi.softChip(
+                text: job.isCash ? 'Cash · collect ETB ${job.cashToCollect.toStringAsFixed(0)}' : 'Prepaid · no cash',
+                color: job.isCash ? DriverUi.accent : AppColors.success,
+              ),
+              if (secs != null)
+                DriverUi.softChip(
+                  text: secs == 0 ? 'Expiring' : '${secs}s left',
+                  color: secs <= 10 ? AppColors.error : DriverUi.brand,
+                ),
+            ],
+          ),
+          if (secs != null) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: (secs / 60).clamp(0.0, 1.0),
+                minHeight: 4,
+                backgroundColor: const Color(0xFFF3E6D4),
+                color: secs <= 10 ? AppColors.error : DriverUi.brand,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton(
+              onPressed: onDetails,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: DriverUi.ink,
+                side: const BorderSide(color: Color(0xFFE8E0D4)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text('View request details', style: DriverUi.button(color: DriverUi.ink, size: 13)),
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -486,6 +709,57 @@ class _OfferCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RouteLine extends StatelessWidget {
+  const _RouteLine({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.showRail = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool showRail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 22,
+          child: Column(
+            children: [
+              Icon(icon, size: 16, color: DriverUi.brand),
+              if (showRail)
+                Container(
+                  width: 2,
+                  height: 28,
+                  margin: const EdgeInsets.only(top: 2),
+                  color: const Color(0xFFE8E0D4),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: showRail ? 8 : 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w700)),
+                Text(subtitle, style: DriverUi.label(size: 12)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

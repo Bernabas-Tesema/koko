@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/driver_provider.dart';
 import '../../widgets/driver_ui.dart';
 import 'driver_active_delivery_screen.dart';
+import 'driver_offer_detail_screen.dart';
 
 class DriverDeliveriesScreen extends StatefulWidget {
   const DriverDeliveriesScreen({super.key, this.embedded = false});
@@ -57,9 +58,9 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
           unselectedLabelColor: DriverUi.muted,
           indicatorColor: DriverUi.brand,
           indicatorWeight: 3,
-          tabs: const [
-            Tab(text: 'Active'),
-            Tab(text: 'Offers'),
+          tabs: [
+            Tab(text: active == null ? 'Active' : 'Active · 1'),
+            Tab(text: offers.isEmpty ? 'Offers' : 'Offers · ${offers.length}'),
             Tab(text: 'History'),
           ],
         ),
@@ -86,31 +87,53 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                         decoration: DriverUi.cardDecoration(
                           borderColor: DriverUi.accent.withValues(alpha: 0.25),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: DriverUi.brand.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(Icons.delivery_dining_rounded, color: DriverUi.brand),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(active.orderNumber, style: DriverUi.title(size: 15)),
-                                  Text(
-                                    '${active.status.label} · ${active.restaurantName}',
-                                    style: DriverUi.label(),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: DriverUi.brand.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
-                                ],
-                              ),
+                                  child: const Icon(Icons.delivery_dining_rounded, color: DriverUi.brand),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(active.orderNumber, style: DriverUi.title(size: 15)),
+                                      Text(active.restaurantName, style: DriverUi.label()),
+                                    ],
+                                  ),
+                                ),
+                                DriverUi.softChip(text: active.status.label, color: DriverUi.accent),
+                              ],
                             ),
-                            const Icon(Icons.chevron_right_rounded, color: DriverUi.muted),
+                            const SizedBox(height: 12),
+                            Text(active.pickupAddress, style: DriverUi.body(size: 13)),
+                            Text('to ${active.dropoffArea}', style: DriverUi.label()),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Text('ETB ${active.feeEtb.toStringAsFixed(0)}', style: DriverUi.money(size: 14)),
+                                const Spacer(),
+                                Text(
+                                  active.isCash
+                                      ? 'Collect ETB ${active.cashToCollect.toStringAsFixed(0)}'
+                                      : 'Prepaid',
+                                  style: DriverUi.label(
+                                    color: active.isCash ? DriverUi.accent : AppColors.success,
+                                    size: 12,
+                                  ).copyWith(fontWeight: FontWeight.w800),
+                                ),
+                                const Icon(Icons.chevron_right_rounded, color: DriverUi.muted),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -150,27 +173,79 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                               ),
                               const SizedBox(height: 6),
                               Text(o.restaurantName, style: DriverUi.subtitle(color: DriverUi.ink)),
-                              Text('${o.dropoffArea} · ${o.distanceKm.toStringAsFixed(1)} km', style: DriverUi.label()),
+                              Text(
+                                '${o.dropoffArea} · ${o.distanceKm.toStringAsFixed(1)} km · ~${o.etaMinutes} min',
+                                style: DriverUi.label(),
+                              ),
+                              if (o.items.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  o.items.map((item) => '${item.quantity}× ${item.name}').join(' · '),
+                                  style: DriverUi.body(size: 13),
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              DriverUi.softChip(
+                                text: o.isCash
+                                    ? 'Cash · collect ETB ${o.cashToCollect.toStringAsFixed(0)}'
+                                    : 'Prepaid · no cash to collect',
+                                color: o.isCash ? DriverUi.accent : AppColors.success,
+                              ),
                               const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
-                                height: 46,
-                                child: FilledButton(
-                                  onPressed: () async {
-                                    final err = await driver.claimOffer(o.id);
-                                    if (!context.mounted) return;
-                                    if (err != null) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text(err, style: DriverUi.body(color: Colors.white))),
-                                      );
-                                    }
-                                  },
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: DriverUi.brand,
+                                height: 42,
+                                child: OutlinedButton(
+                                  onPressed: () => context.pushFadeSlide(
+                                    DriverOfferDetailScreen(jobId: o.id),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: DriverUi.ink,
+                                    side: const BorderSide(color: Color(0xFFE8E0D4)),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                   ),
-                                  child: Text('Accept', style: DriverUi.button(size: 14)),
+                                  child: Text(
+                                    'View request details',
+                                    style: DriverUi.button(color: DriverUi.ink, size: 13),
+                                  ),
                                 ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () => driver.declineOffer(o.id),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.error,
+                                        side: BorderSide(color: AppColors.error.withValues(alpha: 0.35)),
+                                        minimumSize: const Size.fromHeight(46),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      ),
+                                      child: Text('Reject', style: DriverUi.button(color: AppColors.error, size: 14)),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: FilledButton(
+                                      onPressed: () async {
+                                        final err = await driver.claimOffer(o.id);
+                                        if (!context.mounted) return;
+                                        if (err != null) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text(err, style: DriverUi.body(color: Colors.white))),
+                                          );
+                                        }
+                                      },
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: DriverUi.brand,
+                                        minimumSize: const Size.fromHeight(46),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      ),
+                                      child: Text('Accept', style: DriverUi.button(size: 14)),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -198,10 +273,20 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: AppColors.success.withValues(alpha: 0.12),
+                              color: (h.status == DeliveryStatus.delivered
+                                      ? AppColors.success
+                                      : AppColors.error)
+                                  .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.check_rounded, color: AppColors.success),
+                            child: Icon(
+                              h.status == DeliveryStatus.delivered
+                                  ? Icons.check_rounded
+                                  : Icons.close_rounded,
+                              color: h.status == DeliveryStatus.delivered
+                                  ? AppColors.success
+                                  : AppColors.error,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -210,13 +295,39 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                               children: [
                                 Text(h.orderNumber, style: DriverUi.title(size: 14)),
                                 Text(
-                                  '${h.restaurantName} · ${h.completedAt != null ? DateFormat('MMM d · HH:mm').format(h.completedAt!) : ''}',
+                                  '${h.restaurantName} · ${h.dropoffArea}',
                                   style: DriverUi.label(),
+                                ),
+                                Text(
+                                  h.completedAt != null
+                                      ? DateFormat('MMM d · HH:mm').format(h.completedAt!)
+                                      : h.status.label,
+                                  style: DriverUi.label(size: 11),
                                 ),
                               ],
                             ),
                           ),
-                          Text('ETB ${h.feeEtb.toStringAsFixed(0)}', style: DriverUi.money(size: 14)),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                h.status == DeliveryStatus.delivered
+                                    ? 'ETB ${h.feeEtb.toStringAsFixed(0)}'
+                                    : h.status.label,
+                                style: h.status == DeliveryStatus.delivered
+                                    ? DriverUi.money(size: 14)
+                                    : DriverUi.label(color: AppColors.error),
+                              ),
+                              if (h.rating != null)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.star_rounded, size: 14, color: AppColors.star),
+                                    Text(h.rating!.toStringAsFixed(1), style: DriverUi.label(size: 11)),
+                                  ],
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                     );

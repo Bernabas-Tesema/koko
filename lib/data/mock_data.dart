@@ -32,6 +32,12 @@ class MockData {
           'https://images.unsplash.com/photo-1559339352-11d035aa65de?w=200&h=200&fit=crop',
     ),
     FoodCategory(
+      id: 'pasta',
+      name: 'Pasta',
+      imageUrl:
+          'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=200&h=200&fit=crop',
+    ),
+    FoodCategory(
       id: 'pizza',
       name: 'Pizza',
       imageUrl:
@@ -230,7 +236,7 @@ class MockData {
       price: 310,
       rating: 4.7,
       deliveryTimeMin: 30,
-      category: 'pizza',
+      category: 'pasta',
       mealType: 'lunch',
       ingredients: ['Fettuccine', 'Cream', 'Garlic', 'Parmesan', 'Herbs'],
       isPopular: true,
@@ -382,6 +388,120 @@ class MockData {
         FoodAddon(id: 'a1', name: 'Extra Cheese', price: 35, icon: 'cheese'),
       ],
     ),
+    FoodItem(
+      id: 'f13',
+      restaurantId: 'r6',
+      name: 'Pepperoni Pizza',
+      description: 'Loaded pepperoni, mozzarella, and tomato sauce on a wood-fired crust.',
+      imageUrl: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=600&h=600&fit=crop',
+      price: 390,
+      rating: 4.7,
+      deliveryTimeMin: 24,
+      category: 'pizza',
+      mealType: 'dinner',
+      ingredients: ['Pepperoni', 'Mozzarella', 'Tomato', 'Dough'],
+      isPopular: true,
+      addons: [
+        FoodAddon(id: 'a12', name: 'Extra Cheese', price: 45, icon: 'cheese'),
+      ],
+    ),
+    FoodItem(
+      id: 'f14',
+      restaurantId: 'r6',
+      name: 'Garden Veggie Pizza',
+      description: 'Peppers, mushrooms, olives, and onion on a crispy base.',
+      imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&h=600&fit=crop',
+      price: 360,
+      rating: 4.5,
+      deliveryTimeMin: 26,
+      category: 'pizza',
+      mealType: 'lunch',
+      ingredients: ['Peppers', 'Mushroom', 'Olives', 'Onion', 'Mozzarella'],
+      isFastest: true,
+    ),
+    FoodItem(
+      id: 'f15',
+      restaurantId: 'r1',
+      name: 'Kitfo',
+      description: 'Minced beef seasoned with mitmita and niter kibbeh, served with injera.',
+      imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600&h=600&fit=crop',
+      price: 420,
+      rating: 4.8,
+      deliveryTimeMin: 30,
+      category: 'ethiopian',
+      mealType: 'dinner',
+      ingredients: ['Beef', 'Mitmita', 'Niter kibbeh', 'Injera'],
+      isPopular: true,
+    ),
+    FoodItem(
+      id: 'f16',
+      restaurantId: 'r1',
+      name: 'Beyaynetu',
+      description: 'A colorful injera platter of lentils, greens, and vegetable wots.',
+      imageUrl: 'https://images.unsplash.com/photo-1567361808960-dec9cb578362?w=600&h=600&fit=crop',
+      price: 240,
+      rating: 4.7,
+      deliveryTimeMin: 28,
+      category: 'ethiopian',
+      mealType: 'lunch',
+      ingredients: ['Injera', 'Lentils', 'Greens', 'Vegetables'],
+      isPopular: true,
+    ),
+    FoodItem(
+      id: 'f17',
+      restaurantId: 'r5',
+      name: 'Fried Lake Fish',
+      description: 'Crispy whole lake fish with lime, onion, and a hot dip.',
+      imageUrl: 'https://images.unsplash.com/photo-1559339352-11d035aa65de?w=600&h=600&fit=crop',
+      price: 390,
+      rating: 4.6,
+      deliveryTimeMin: 27,
+      category: 'seafood',
+      mealType: 'dinner',
+      ingredients: ['Lake fish', 'Lime', 'Onion', 'Chili'],
+    ),
+    FoodItem(
+      id: 'f18',
+      restaurantId: 'r4',
+      name: 'Macchiato',
+      description: 'Strong buna with a thick layer of steamed milk.',
+      imageUrl: 'https://images.unsplash.com/photo-1485808191679-5f86510681a2?w=600&h=600&fit=crop',
+      price: 70,
+      rating: 4.6,
+      deliveryTimeMin: 12,
+      category: 'breakfast',
+      mealType: 'drinks',
+      ingredients: ['Espresso', 'Steamed milk'],
+      isFastest: true,
+    ),
+    FoodItem(
+      id: 'f19',
+      restaurantId: 'r4',
+      name: 'Cinnamon Roll',
+      description: 'Soft baked roll with cinnamon sugar and a light glaze.',
+      imageUrl: 'https://images.unsplash.com/photo-1509365465985-25d11c17e812?w=600&h=600&fit=crop',
+      price: 120,
+      rating: 4.5,
+      deliveryTimeMin: 18,
+      category: 'dessert',
+      mealType: 'breakfast',
+      ingredients: ['Dough', 'Cinnamon', 'Sugar', 'Butter'],
+    ),
+    FoodItem(
+      id: 'f20',
+      restaurantId: 'r2',
+      name: 'Double Cheese Burger',
+      description: 'Two beef patties, double cheddar, pickles, and toasted bun.',
+      imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=600&h=600&fit=crop',
+      price: 320,
+      rating: 4.7,
+      deliveryTimeMin: 16,
+      category: 'burger',
+      mealType: 'popular',
+      ingredients: ['Beef', 'Cheddar', 'Pickles', 'Bun'],
+      isPopular: true,
+      isFastest: true,
+    ),
   ];
 
   static const searchChips = [
@@ -446,15 +566,26 @@ class MockData {
     }
   }
 
+  static List<FoodItem> foodsInCategory(FoodCategory category) {
+    return foods.where((f) => f.category == category.id).toList();
+  }
+
   static List<FoodItem> searchFoods(String query) {
     final q = query.toLowerCase().trim();
     if (q.isEmpty) return foods;
+    final categoryIds = categories
+        .where(
+          (c) => c.name.toLowerCase().contains(q) || c.id.toLowerCase().contains(q),
+        )
+        .map((c) => c.id)
+        .toSet();
     return foods
         .where(
           (f) =>
               f.name.toLowerCase().contains(q) ||
               f.description.toLowerCase().contains(q) ||
-              f.category.toLowerCase().contains(q),
+              f.category.toLowerCase().contains(q) ||
+              categoryIds.contains(f.category),
         )
         .toList();
   }

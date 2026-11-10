@@ -300,10 +300,14 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
             Text('Category *', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _category,
               items: [
                 for (final c in BusinessProvider.menuCategories)
-                  DropdownMenuItem(value: c, child: Text(c)),
+                  DropdownMenuItem(
+                    value: c,
+                    child: Text(c, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (v) => setState(() => _category = v ?? _category),
               decoration: _dec(null),
@@ -427,6 +431,32 @@ class _PreviewImage extends StatelessWidget {
   }
 }
 
+class _MenuIconButton extends StatelessWidget {
+  const _MenuIconButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.icon,
+    required this.color,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      icon: Icon(icon, color: color, size: 20),
+    );
+  }
+}
+
 class _MenuFoodCard extends StatelessWidget {
   const _MenuFoodCard({required this.item});
 
@@ -539,10 +569,14 @@ class _MenuFoodCard extends StatelessWidget {
                   decoration: const InputDecoration(labelText: 'Prep minutes'),
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: category,
                   items: [
                     for (final c in BusinessProvider.menuCategories)
-                      DropdownMenuItem(value: c, child: Text(c)),
+                      DropdownMenuItem(
+                        value: c,
+                        child: Text(c, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
                   ],
                   onChanged: (v) => setLocal(() => category = v ?? category),
                   decoration: const InputDecoration(labelText: 'Category'),
@@ -634,27 +668,35 @@ class _MenuFoodCard extends StatelessWidget {
                     Switch.adaptive(
                       value: item.isAvailable,
                       activeTrackColor: const Color(0xFF22C55E),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: (_) => biz.toggleFoodAvailability(item.id),
                     ),
-                    Text(
-                      item.isAvailable ? 'Available' : 'Hidden',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        item.isAvailable ? 'Available' : 'Hidden',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                    const Spacer(),
-                    IconButton(
+                    _MenuIconButton(
                       tooltip: 'Preview',
                       onPressed: () => _preview(context),
-                      icon: const Icon(Icons.visibility_outlined, color: _orange),
+                      icon: Icons.visibility_rounded,
+                      color: _orange,
                     ),
-                    IconButton(
+                    _MenuIconButton(
                       tooltip: 'Edit',
                       onPressed: () => _edit(context, biz),
-                      icon: const Icon(Icons.edit_outlined, color: _textSecondary),
+                      icon: Icons.edit_rounded,
+                      color: _textSecondary,
                     ),
-                    IconButton(
+                    _MenuIconButton(
                       tooltip: 'Deactivate',
                       onPressed: () => biz.deactivateFood(item.id),
-                      icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)),
+                      icon: Icons.delete_rounded,
+                      color: const Color(0xFFEF4444),
                     ),
                   ],
                 ),

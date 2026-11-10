@@ -2,6 +2,8 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/utils/phone_launch.dart';
+
 class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
@@ -9,9 +11,11 @@ class SupportScreen extends StatelessWidget {
   static const Color _background = Color(0xFFF8F8F8);
 
   Future<void> _launch(Uri uri) async {
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
+    if (uri.scheme == 'tel') {
+      await openPhoneCall(uri.path);
+      return;
     }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   @override

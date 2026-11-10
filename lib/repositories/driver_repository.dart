@@ -122,6 +122,12 @@ class DriverRepository {
       requiresPod: m['requires_delivery_pin'] == true ||
           (m['delivery_pin'] != null && '${m['delivery_pin']}'.isNotEmpty),
       items: items,
+      cashToCollect: (m['cash_to_collect'] as num?)?.toDouble() ??
+          ('${m['payment_method'] ?? ''}'.toLowerCase() == 'cash'
+              ? ((m['total_amount'] as num?)?.toDouble() ??
+                  (m['total'] as num?)?.toDouble() ??
+                  0)
+              : 0),
     );
   }
 }

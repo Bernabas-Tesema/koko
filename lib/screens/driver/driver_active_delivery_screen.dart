@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/navigation/app_transitions.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/phone_launch.dart';
 import '../../providers/driver_provider.dart';
 import '../../widgets/driver_ui.dart';
 import '../../widgets/live_track_map.dart';
-import 'driver_live_track_screen.dart';
 
 class DriverActiveDeliveryScreen extends StatefulWidget {
   const DriverActiveDeliveryScreen({super.key, required this.jobId});
@@ -44,13 +43,21 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
   }
 
   Future<void> _call(String phone) async {
-    if (phone.isEmpty) return;
-    await launchUrl(Uri.parse('tel:$phone'));
+    final opened = await openPhoneCall(phone);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the phone app for this number')),
+      );
+    }
   }
 
   Future<void> _sms(String phone) async {
-    if (phone.isEmpty) return;
-    await launchUrl(Uri.parse('sms:$phone'));
+    final opened = await openPhoneSms(phone);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open messages for this number')),
+      );
+    }
   }
 
   Future<void> _runAction(DriverProvider driver, DeliveryStatus next) async {
@@ -171,67 +178,157 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
         job.status == DeliveryStatus.arrivedRestaurant ||
         job.status == DeliveryStatus.assigned;
 
+    final mapInset = MediaQuery.sizeOf(context).height * 0.22;
+
     return Scaffold(
       backgroundColor: DriverUi.page,
-      appBar: AppBar(
-        backgroundColor: DriverUi.page,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text('Order ${job.orderNumber}', style: DriverUi.title(size: 18)),
-        actions: [
-          IconButton(
-            tooltip: 'Full map',
-            onPressed: () => context.pushFadeSlide(DriverLiveTrackScreen(jobId: job.id)),
-            icon: const Icon(Icons.fullscreen_rounded),
-          ),
-        ],
+      extendBody: true,
+      bottomNavigationBar: _TripActions(
+        next: next,
+        toRestaurant: toRestaurant,
+        cta: _ctaLabel(next),
+        onPrimary: next == null ? null : () => _runAction(driver, next),
+        onNavigate: () => _navigate(job, toRestaurant: toRestaurant),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+      body: Stack(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Stack(
-              children: [
-                LiveTrackMap(
-                  height: 260,
-                  restaurant: job.pickup,
-                  customer: job.dropoff,
-                  driver: driver.currentLocation,
-                  showLegend: true,
-                  interactive: true,
+          Positioned.fill(
+            child: LiveTrackMap(
+              restaurant: job.pickup,
+              customer: job.dropoff,
+              driver: driver.currentLocation,
+              showLegend: false,
+              interactive: true,
+              cameraPadding: EdgeInsets.fromLTRB(40, 108, 40, mapInset),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: Row(
+                  children: [
+                    _MapButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x22000000), blurRadius: 12, offset: Offset(0, 4)),
+                          ],
+                        ),
+                        child: Text(
+                          'Order ${job.orderNumber}',
+                          style: DriverUi.title(size: 15),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Positioned(
-                  right: 10,
-                  bottom: 10,
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => context.pushFadeSlide(DriverLiveTrackScreen(jobId: job.id)),
-                    icon: const Icon(Icons.navigation_rounded, size: 18),
-                    label: const Text('Open tracking'),
+              ),
+            ),
+          ),
+          DraggableScrollableSheet(
+            initialChildSize: 0.18,
+            minChildSize: 0.13,
+            maxChildSize: 0.88,
+            builder: (context, scrollController) {
+              return Container(
+                decoration: const BoxDecoration(
+                  color: DriverUi.page,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                  boxShadow: [
+                    BoxShadow(color: Color(0x24000000), blurRadius: 18, offset: Offset(0, -4)),
+                  ],
+                ),
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE0D6C8),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+          if (job.isCash)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1E4),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: DriverUi.accent.withValues(alpha: 0.25)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.payments_rounded, color: DriverUi.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Collect cash on delivery', style: DriverUi.label(size: 12)),
+                        Text(
+                          'ETB ${job.cashToCollect.toStringAsFixed(0)} from the customer',
+                          style: DriverUi.title(size: 16),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified_rounded, color: AppColors.success, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Prepaid · your fee is ETB ${job.feeEtb.toStringAsFixed(0)}. No cash to collect.',
+                      style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: DriverUi.cardDecoration(radius: 16),
-            child: Row(
-              children: [
-                Text('Status', style: DriverUi.label()),
-                const Spacer(),
-                Text(job.status.label, style: DriverUi.title(color: DriverUi.brand, size: 14)),
-              ],
-            ),
-          ),
+          _WorkflowSteps(current: job.status),
           const SizedBox(height: 16),
           DriverUi.sectionTitle('Order details'),
           const SizedBox(height: 8),
           _card([
             _kv('Order', job.orderNumber),
             _kv('Restaurant', job.restaurantName),
-            _kv('Delivery fee', 'ETB ${job.feeEtb.toStringAsFixed(0)}'),
+            _kv('Your fee', 'ETB ${job.feeEtb.toStringAsFixed(0)}'),
+            _kv(
+              'Payment',
+              job.isCash ? 'Cash · collect ETB ${job.cashToCollect.toStringAsFixed(0)}' : 'Prepaid',
+            ),
             _kv('Distance', '${job.distanceKm.toStringAsFixed(1)} km · ~${job.etaMinutes} min'),
             if (job.items.isNotEmpty) ...[
               const Divider(height: 20),
@@ -287,47 +384,13 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
                 style: DriverUi.label(),
               ),
           ]),
-          const SizedBox(height: 16),
-          DriverUi.sectionTitle('Workflow'),
-          const SizedBox(height: 8),
-          _WorkflowSteps(current: job.status),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: OutlinedButton.icon(
-              onPressed: () => _navigate(job, toRestaurant: toRestaurant),
-              icon: const Icon(Icons.navigation_rounded),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: DriverUi.ink,
-                side: const BorderSide(color: Color(0xFFE8E0D4)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              label: Text(
-                toRestaurant ? 'Navigate to restaurant' : 'Navigate to customer',
-                style: DriverUi.button(color: DriverUi.ink, size: 13),
-              ),
-            ),
-          ),
           if (driver.lastGpsUpdate != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(
               'Live location updating while this delivery is active',
               style: DriverUi.label(size: 11),
             ),
           ],
-          const SizedBox(height: 16),
-          if (next != null)
-            SizedBox(
-              height: 54,
-              child: FilledButton(
-                onPressed: () => _runAction(driver, next),
-                style: FilledButton.styleFrom(
-                  backgroundColor: DriverUi.brand,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: Text(_ctaLabel(next), style: DriverUi.button(size: 16)),
-              ),
-            ),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => _runAction(driver, DeliveryStatus.failed),
@@ -335,6 +398,11 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
               'Report failed / unreachable customer',
               style: DriverUi.button(color: AppColors.error, size: 13),
             ),
+          ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -360,6 +428,102 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
       padding: const EdgeInsets.all(16),
       decoration: DriverUi.cardDecoration(radius: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+    );
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      elevation: 3,
+      shadowColor: const Color(0x33000000),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, size: 18, color: DriverUi.ink),
+        ),
+      ),
+    );
+  }
+}
+
+class _TripActions extends StatelessWidget {
+  const _TripActions({
+    required this.next,
+    required this.toRestaurant,
+    required this.cta,
+    required this.onPrimary,
+    required this.onNavigate,
+  });
+
+  final DeliveryStatus? next;
+  final bool toRestaurant;
+  final String cta;
+  final VoidCallback? onPrimary;
+  final VoidCallback onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, -4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            height: 52,
+            child: OutlinedButton(
+              onPressed: onNavigate,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: DriverUi.ink,
+                side: const BorderSide(color: Color(0xFFE8E0D4)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              child: Icon(
+                Icons.navigation_rounded,
+                color: DriverUi.brand,
+                semanticLabel: toRestaurant ? 'Navigate to restaurant' : 'Navigate to customer',
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: onPrimary,
+                style: FilledButton.styleFrom(
+                  backgroundColor: DriverUi.brand,
+                  disabledBackgroundColor: const Color(0xFFE8E0D4),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(
+                  next == null ? 'Trip finished' : cta,
+                  style: DriverUi.button(size: 14),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -390,37 +554,40 @@ class _WorkflowSteps extends StatelessWidget {
     final idx = _index;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       decoration: DriverUi.cardDecoration(radius: 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < _steps.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    i < idx
-                        ? Icons.check_circle_rounded
-                        : i == idx
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                    size: 18,
-                    color: i <= idx ? DriverUi.brand : AppColors.border,
+          Row(
+            children: [
+              Text('Step ${idx + 1} of ${_steps.length}', style: DriverUi.label(size: 11)),
+              const Spacer(),
+              Text(_steps[idx].label, style: DriverUi.title(color: DriverUi.brand, size: 13)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < _steps.length; i++) ...[
+                Container(
+                  width: i == idx ? 18 : 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: i <= idx ? DriverUi.brand : const Color(0xFFE8E0D4),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    _steps[i].label,
-                    style: i == idx
-                        ? DriverUi.title(size: 13)
-                        : DriverUi.body(
-                            color: i <= idx ? DriverUi.ink : DriverUi.muted,
-                            size: 13,
-                          ),
+                ),
+                if (i != _steps.length - 1)
+                  Expanded(
+                    child: Container(
+                      height: 2,
+                      color: i < idx ? DriverUi.brand : const Color(0xFFE8E0D4),
+                    ),
                   ),
-                ],
-              ),
-            ),
+              ],
+            ],
+          ),
         ],
       ),
     );

@@ -46,7 +46,8 @@ class _CartScreenState extends State<CartScreen> {
           'Shopping Cart',
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
           ),
         ),
         centerTitle: true,

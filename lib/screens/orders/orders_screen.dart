@@ -1,9 +1,12 @@
-﻿import 'dart:async';
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/navigation/app_transitions.dart';
+import '../../providers/app_providers.dart';
+import '../../providers/business_provider.dart';
 import '../../widgets/state_widgets.dart';
+import '../tracking/tracking_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -17,50 +20,14 @@ class _OrdersScreenState extends State<OrdersScreen>
   static const Color _orange = Color(0xFFF59E0B);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFFFFBF5);
 
   late final TabController _tabController;
-  bool _loading = true;
-
-  final Map<String, List<_OrderItem>> _orders = {
-    'Active': const [
-      _OrderItem(
-        restaurant: 'Lake View Kitchen',
-        items: '2 items · Tibs Special, Doro Wat',
-        price: 'ETB 700',
-        status: 'Preparing',
-      ),
-      _OrderItem(
-        restaurant: 'Secha Burger House',
-        items: '1 item · KOKO Special Burger',
-        price: 'ETB 280',
-        status: 'On the Way',
-      ),
-    ],
-    'Completed': const [
-      _OrderItem(
-        restaurant: 'Chamo Fish Grill',
-        items: '1 item · Chamo Grilled Fish',
-        price: 'ETB 450',
-        status: 'Delivered',
-      ),
-      _OrderItem(
-        restaurant: 'Forty Springs Cafe',
-        items: '2 items · Coffee, Lava Cake',
-        price: 'ETB 260',
-        status: 'Delivered',
-      ),
-    ],
-    'Cancelled': const [],
-  };
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    Timer(const Duration(milliseconds: 900), () {
-      if (mounted) setState(() => _loading = false);
-    });
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
     });
@@ -76,7 +43,20 @@ class _OrdersScreenState extends State<OrdersScreen>
   Widget build(BuildContext context) {
     const labels = ['Active', 'Completed', 'Cancelled'];
     final current = labels[_tabController.index];
-    final items = _orders[current] ?? [];
+    final auth = context.watch<AuthProvider>();
+    final business = context.watch<BusinessProvider>();
+    final mine = business.ordersForPhone(auth.phone);
+    final items = [
+      for (final order in mine)
+        if (_bucket(order) == current)
+          _OrderItem(
+            id: order.id,
+            restaurant: order.restaurantLabel,
+            items: '${order.itemCount} items · ${order.itemsSummary}',
+            price: 'ETB ${order.total.toStringAsFixed(0)}',
+            status: _customerStatus(order),
+          ),
+    ];
 
     return Scaffold(
       backgroundColor: _background,
@@ -87,7 +67,8 @@ class _OrdersScreenState extends State<OrdersScreen>
           'Orders',
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
           ),
         ),
         centerTitle: true,
@@ -111,6 +92,10 @@ class _OrdersScreenState extends State<OrdersScreen>
                 unselectedLabelColor: _textSecondary,
                 labelStyle: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
                 tabs: const [
@@ -123,9 +108,7 @@ class _OrdersScreenState extends State<OrdersScreen>
           ),
         ),
       ),
-      body: _loading
-          ? const OrdersSkeleton()
-          : items.isEmpty
+      body: items.isEmpty
               ? AppEmptyState(
                   icon: Icons.receipt_long_outlined,
                   title: 'No Orders',
@@ -133,7 +116,7 @@ class _OrdersScreenState extends State<OrdersScreen>
                       'No tasty orders here yet. Your cancelled orders will appear in this section.',
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
                   itemCount: items.length,
                   itemBuilder: (_, index) => _OrderCard(order: items[index]),
                 ),
@@ -226,43 +209,111 @@ class _OrderCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _orange,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              if (!order.canTrack)
+                ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _orange,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Order Again',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
-                child: Text(
-                  'Order Again',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
             ],
           ),
+          if (order.canTrack) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton.icon(
+                onPressed: () => context.pushFadeSlide(
+                  TrackingScreen(
+                    orderId: order.id,
+                    restaurantName: order.restaurant,
+                    orderSummary: order.items,
+                  ),
+                ),
+                icon: const Icon(Icons.delivery_dining_rounded),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _orange,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                label: Text(
+                  'Track delivery',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
+String _bucket(BusinessOrder order) {
+  switch (order.status) {
+    case BusinessOrderStatus.completed:
+      return 'Completed';
+    case BusinessOrderStatus.cancelled:
+    case BusinessOrderStatus.rejected:
+      return 'Cancelled';
+    case BusinessOrderStatus.neu:
+    case BusinessOrderStatus.accepted:
+    case BusinessOrderStatus.preparing:
+    case BusinessOrderStatus.ready:
+    case BusinessOrderStatus.pickedUp:
+      return 'Active';
+  }
+}
+
+String _customerStatus(BusinessOrder order) {
+  switch (order.status) {
+    case BusinessOrderStatus.neu:
+      return 'Waiting for restaurant';
+    case BusinessOrderStatus.accepted:
+      return 'Accepted';
+    case BusinessOrderStatus.preparing:
+      return 'Preparing';
+    case BusinessOrderStatus.ready:
+      return order.driverName == null ? 'Finding a driver' : 'Driver coming';
+    case BusinessOrderStatus.pickedUp:
+      return order.driverStatus ?? 'On the way';
+    case BusinessOrderStatus.completed:
+      return 'Delivered';
+    case BusinessOrderStatus.cancelled:
+      return 'Cancelled';
+    case BusinessOrderStatus.rejected:
+      return 'Rejected';
+  }
+}
+
 class _OrderItem {
   const _OrderItem({
+    required this.id,
     required this.restaurant,
     required this.items,
     required this.price,
     required this.status,
   });
 
+  final String id;
   final String restaurant;
   final String items;
   final String price;
   final String status;
+
+  bool get canTrack =>
+      status != 'Delivered' && status != 'Cancelled' && status != 'Rejected';
 }

@@ -9,6 +9,8 @@ import '../notifications/notification_screen.dart';
 import '../restaurants/restaurant_listing_screen.dart';
 import '../restaurants/restaurant_profile_screen.dart';
 import '../search/search_page.dart';
+import '../tracking/tracking_screen.dart';
+import 'category_foods_screen.dart';
 import '../../data/mock_data.dart';
 import '../../models/models.dart';
 
@@ -24,20 +26,11 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color _accent = Color(0xFFFF6B00);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFFFFBF5);
 
   final _bannerController = PageController(viewportFraction: 0.92);
   int _bannerIndex = 0;
   Timer? _bannerTimer;
-
-  static const _categories = [
-    _Category(name: 'Pizza', icon: Icons.local_pizza_rounded),
-    _Category(name: 'Burger', icon: Icons.lunch_dining_rounded),
-    _Category(name: 'Traditional', icon: Icons.rice_bowl_rounded),
-    _Category(name: 'Coffee', icon: Icons.coffee_rounded),
-    _Category(name: 'Fast Food', icon: Icons.fastfood_rounded),
-    _Category(name: 'Bakery', icon: Icons.bakery_dining_rounded),
-  ];
 
   static const _banners = [
     _BannerData(
@@ -99,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
             slivers: [
               SliverToBoxAdapter(child: _buildAppBar()),
               SliverToBoxAdapter(child: _buildSearchBar()),
+              SliverToBoxAdapter(child: _buildActiveOrder()),
               SliverToBoxAdapter(child: _buildBannerCarousel()),
               SliverToBoxAdapter(child: _buildSectionTitle('Restaurant Categories')),
               ContainedSliver(child: _buildCategories()),
@@ -112,8 +106,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         'All Restaurants',
                         style: GoogleFonts.plusJakartaSans(
                           color: _textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       GestureDetector(
@@ -122,8 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           'See all',
                           style: GoogleFonts.plusJakartaSans(
                             color: _orange,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -151,14 +145,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     'Popular Food',
                     style: GoogleFonts.plusJakartaSans(
                       color: _textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
               ContainedSliver(child: _buildPopularFood()),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
           ),
         ),
@@ -259,6 +253,94 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildActiveOrder() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => context.pushFadeSlide(
+            const TrackingScreen(
+              restaurantName: 'Lake View Kitchen',
+              orderSummary: '2 items · Tibs Special, Doro Wat',
+              initialStatus: OrderStatus.preparing,
+            ),
+          ),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const [
+                BoxShadow(color: Color(0x335A3410), blurRadius: 16, offset: Offset(0, 8)),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.delivery_dining_rounded, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Order on the way',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Lake View Kitchen · Preparing',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _orange,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Track',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBannerCarousel() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,8 +351,8 @@ class _HomeScreenState extends State<HomeScreen> {
             "Today's Offers",
             style: GoogleFonts.plusJakartaSans(
               color: _textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
@@ -389,44 +471,54 @@ class _HomeScreenState extends State<HomeScreen> {
         title,
         style: GoogleFonts.plusJakartaSans(
           color: _textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
         ),
       ),
     );
   }
 
   Widget _buildCategories() {
+    final categories = MockData.categories;
     return SizedBox(
-      height: 108,
+      height: 132,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
         scrollDirection: Axis.horizontal,
-        itemCount: _categories.length,
+        itemCount: categories.length,
         separatorBuilder: (_, __) => const SizedBox(width: 14),
         itemBuilder: (context, index) {
-          final category = _categories[index];
+          final category = categories[index];
           return GestureDetector(
-            onTap: () => context.pushFadeSlide(SearchPage(initialQuery: category.name)),
+            onTap: () => context.pushFadeSlide(CategoryFoodsScreen(category: category)),
             child: SizedBox(
-              width: 74,
+              width: 92,
               child: Column(
                 children: [
                   Container(
-                    width: 64,
-                    height: 64,
+                    width: 86,
+                    height: 86,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x14000000),
+                          color: Color(0x22000000),
                           blurRadius: 12,
-                          offset: Offset(0, 4),
+                          offset: Offset(0, 6),
                         ),
                       ],
                     ),
-                    child: Icon(category.icon, color: _orange, size: 28),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Image.network(
+                        category.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: const Color(0xFFFFF1E0),
+                          child: const Icon(Icons.restaurant_rounded, color: _orange),
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -436,8 +528,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     textAlign: TextAlign.center,
                     style: GoogleFonts.plusJakartaSans(
                       color: _textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
@@ -508,7 +600,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: GoogleFonts.plusJakartaSans(
                             color: _textPrimary,
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -609,8 +701,8 @@ class _HomeRestaurantCard extends StatelessWidget {
                     restaurant.name,
                     style: GoogleFonts.plusJakartaSans(
                       color: _textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -683,12 +775,6 @@ class _MetaChip extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Category {
-  const _Category({required this.name, required this.icon});
-  final String name;
-  final IconData icon;
 }
 
 class _BannerData {

@@ -134,10 +134,14 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
             Text('Vehicle type', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _vehicleType,
               items: [
                 for (final t in _vehicleTypes)
-                  DropdownMenuItem(value: t, child: Text(t)),
+                  DropdownMenuItem(
+                    value: t,
+                    child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (v) => setState(() => _vehicleType = v ?? _vehicleType),
               decoration: _decoration(null),

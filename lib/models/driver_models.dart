@@ -180,6 +180,7 @@ class DeliveryJob {
     this.rating,
     this.items = const [],
     this.offerExpiresAt,
+    this.cashToCollect = 0,
   });
 
   final String id;
@@ -205,6 +206,11 @@ class DeliveryJob {
   final List<DeliveryLineItem> items;
   /// When set, UI shows Accept countdown for new offers.
   final DateTime? offerExpiresAt;
+  /// Amount the driver must collect in cash. Zero means the order is prepaid.
+  final double cashToCollect;
+
+  bool get isCash => cashToCollect > 0;
+  String get paymentLabel => isCash ? 'Cash' : 'Prepaid';
 
   bool get canShowCustomerPhone => status.revealCustomerContact && customerPhone.isNotEmpty;
 
@@ -229,6 +235,7 @@ class DeliveryJob {
     String? customerName,
     String? customerPhone,
     DateTime? offerExpiresAt,
+    double? cashToCollect,
   }) {
     return DeliveryJob(
       id: id,
@@ -253,6 +260,7 @@ class DeliveryJob {
       rating: rating ?? this.rating,
       items: items,
       offerExpiresAt: offerExpiresAt ?? this.offerExpiresAt,
+      cashToCollect: cashToCollect ?? this.cashToCollect,
     );
   }
 }

@@ -22,7 +22,7 @@ class _FavoritesTabState extends State<FavoritesTab>
   static const Color _orange = Color(0xFFF59E0B);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFFFFBF5);
 
   late final TabController _tabController;
   bool _loading = true;
@@ -64,7 +64,8 @@ class _FavoritesTabState extends State<FavoritesTab>
           'Favorites',
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
           ),
         ),
         centerTitle: true,
@@ -87,7 +88,11 @@ class _FavoritesTabState extends State<FavoritesTab>
                 labelColor: Colors.white,
                 unselectedLabelColor: _textSecondary,
                 labelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
                 tabs: const [Tab(text: 'Restaurants'), Tab(text: 'Foods')],
@@ -113,7 +118,7 @@ class _FavoritesTabState extends State<FavoritesTab>
                           'Save the restaurants you love and find them quickly here.',
                     )
                   : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
@@ -134,7 +139,7 @@ class _FavoritesTabState extends State<FavoritesTab>
                           'Tap the heart on tasty dishes to keep them in your favorites.',
                     )
                   : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,

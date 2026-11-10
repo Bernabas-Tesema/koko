@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/navigation/app_transitions.dart';
 import '../../widgets/state_widgets.dart';
+import '../tracking/tracking_screen.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -198,6 +200,31 @@ class _NotificationCard extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
+                if (message.title == 'Order Updates') ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 36,
+                    child: FilledButton.icon(
+                      onPressed: () => context.pushFadeSlide(
+                        const TrackingScreen(
+                          restaurantName: 'Lake View Kitchen',
+                          orderSummary: '2 items · Tibs Special, Doro Wat',
+                          initialStatus: OrderStatus.preparing,
+                        ),
+                      ),
+                      icon: const Icon(Icons.delivery_dining_rounded, size: 16),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _orange,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      label: Text(
+                        'Track delivery',
+                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   message.time,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +7,7 @@ import '../../core/navigation/role_home.dart';
 import '../../models/user_role.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/auth_page_decor.dart';
+import '../../widgets/social_auth_buttons.dart';
 import 'login_screen.dart';
 import 'otp_verification_screen.dart';
 
@@ -77,14 +77,10 @@ class _SignupScreenState extends State<SignupScreen> {
     final phone = _phoneController.text.trim();
     try {
       final auth = context.read<AuthProvider>();
-      await auth.registerCustomer(
+      final debugCode = await auth.registerCustomer(
             phone: phone,
             password: _passwordController.text,
             name: _nameController.text.trim(),
-          );
-      final debugCode = await auth.sendOtp(
-            phone: phone,
-            purpose: OtpPurpose.register,
           );
       if (!mounted) return;
       await Navigator.of(context).push<void>(
@@ -227,8 +223,8 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                   ),
                   validator: (value) {
-                    if (value == null || value.length < 6) {
-                      return 'Password must be at least 6 characters';
+                    if (value == null || value.length < 8) {
+                      return 'Password must be at least 8 characters';
                     }
                     return null;
                   },
@@ -320,7 +316,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                 ),
                       const SizedBox(height: 32),
-                      const _SocialAuthButtons(),
+                      const SocialAuthButtons(),
                       const SizedBox(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -360,73 +356,6 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SocialAuthButtons extends StatelessWidget {
-  const _SocialAuthButtons();
-
-  static const Color _border = Color(0xFFE8E8E8);
-  static const Color _text = Color(0xFF222222);
-
-  @override
-  Widget build(BuildContext context) {
-    final textStyle = GoogleFonts.plusJakartaSans(
-      color: _text,
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-    );
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            const Expanded(child: Divider(color: _border)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('or continue with', style: textStyle.copyWith(fontSize: 12)),
-            ),
-            const Expanded(child: Divider(color: _border)),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {},
-                icon: const FaIcon(FontAwesomeIcons.google, size: 17),
-                label: Text('Google', style: textStyle),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _text,
-                  minimumSize: const Size(0, 50),
-                  side: const BorderSide(color: _border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {},
-                icon: const FaIcon(FontAwesomeIcons.apple, size: 18),
-                label: Text('Apple', style: textStyle),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _text,
-                  minimumSize: const Size(0, 50),
-                  side: const BorderSide(color: _border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

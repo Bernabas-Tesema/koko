@@ -45,7 +45,10 @@ class DriverEarningsScreen extends StatelessWidget {
                   color: _textPrimary,
                 ),
               ),
-              content: SingleChildScrollView(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -65,6 +68,7 @@ class DriverEarningsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: bank,
                       decoration: InputDecoration(
                         labelText: 'Bank',
@@ -76,7 +80,16 @@ class DriverEarningsScreen extends StatelessWidget {
                         ),
                       ),
                       items: banks
-                          .map((b) => DropdownMenuItem(value: b, child: Text(b)))
+                          .map(
+                            (b) => DropdownMenuItem(
+                              value: b,
+                              child: Text(
+                                b,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setLocal(() => bank = v);
@@ -99,6 +112,7 @@ class DriverEarningsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               ),
               actions: [
                 TextButton(
@@ -277,6 +291,47 @@ class DriverEarningsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          _WeekChart(values: driver.weekDailyTotals),
+          if (driver.pendingEarnings > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1E4),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.hourglass_bottom_rounded, color: _accent, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ETB ${currency.format(driver.pendingEarnings)} settling',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _textPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        Text(
+                          'Moves into your wallet after the trip is confirmed.',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 22),
           Text(
             'Transactions',
@@ -291,6 +346,74 @@ class DriverEarningsScreen extends StatelessWidget {
             (tx) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _TransactionTile(tx: tx),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekChart extends StatelessWidget {
+  const _WeekChart({required this.values});
+
+  final List<double> values;
+
+  String _dayLetter(DateTime day) {
+    final label = DateFormat('E').format(day);
+    return label.isEmpty ? '' : label.substring(0, 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = values.fold<double>(0, (m, v) => v > m ? v : m);
+    final today = DateTime.now();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+      decoration: DriverUi.cardDecoration(radius: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Last 7 days', style: DriverUi.title(size: 15)),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 132,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < values.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            values[i] == 0 ? '' : values[i].toStringAsFixed(0),
+                            style: DriverUi.label(size: 9),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: maxValue == 0 ? 6 : 8 + 72 * (values[i] / maxValue),
+                            decoration: BoxDecoration(
+                              color: i == values.length - 1
+                                  ? DriverUi.brand
+                                  : DriverUi.brand.withValues(alpha: 0.28),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _dayLetter(today.subtract(Duration(days: values.length - 1 - i))),
+                            style: DriverUi.label(size: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -324,13 +447,17 @@ class _StatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFF222222),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: GoogleFonts.plusJakartaSans(
+                color: const Color(0xFF222222),
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -375,6 +502,8 @@ class _TransactionTile extends StatelessWidget {
               children: [
                 Text(
                   tx.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(
                     color: const Color(0xFF222222),
                     fontWeight: FontWeight.w600,

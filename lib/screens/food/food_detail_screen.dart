@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/photo_top_bar.dart';
 
 class FoodDetailScreen extends StatefulWidget {
   const FoodDetailScreen({super.key, required this.foodId});
@@ -50,42 +51,36 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
               physics: const BouncingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(
-                  child: Stack(
+                  child: Column(
                     children: [
-                      Hero(
-                        tag: 'food-image-${food.id}',
-                        child: SizedBox(
-                          height: 320,
-                          width: double.infinity,
-                          child: Image.network(
-                            food.imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(color: _orange),
-                          ),
+                      PhotoTopBar(
+                        title: food.name,
+                        trailing: _CircleBtn(
+                          icon: favorites.isFoodFavorite(food.id)
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          iconColor: favorites.isFoodFavorite(food.id)
+                              ? const Color(0xFFEF4444)
+                              : _textPrimary,
+                          onTap: () => favorites.toggleFood(food.id),
+                          animated: true,
                         ),
                       ),
-                      Positioned(
-                        top: MediaQuery.paddingOf(context).top + 8,
-                        left: 12,
-                        right: 12,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _CircleBtn(
-                              icon: Icons.arrow_back_ios_new_rounded,
-                              onTap: () => Navigator.of(context).pop(),
+                      Hero(
+                        tag: 'food-image-${food.id}',
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(28),
+                          ),
+                          child: SizedBox(
+                            height: 268,
+                            width: double.infinity,
+                            child: Image.network(
+                              food.imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(color: _orange),
                             ),
-                            _CircleBtn(
-                              icon: favorites.isFoodFavorite(food.id)
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              iconColor: favorites.isFoodFavorite(food.id)
-                                  ? const Color(0xFFEF4444)
-                                  : _textPrimary,
-                              onTap: () => favorites.toggleFood(food.id),
-                              animated: true,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ],

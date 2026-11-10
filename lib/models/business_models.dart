@@ -170,6 +170,8 @@ class BusinessOrder {
     this.driverName,
     this.driverStatus,
     this.prepMinutes = 20,
+    this.restaurantLabel = 'Secha Kitchen',
+    this.pickupAddress = 'Secha Main Road, Arba Minch',
     this.restaurantLatLng = const LatLng(6.0267, 37.5565),
     this.customerLatLng = const LatLng(6.0368, 37.5482),
     this.driverLatLng,
@@ -198,6 +200,8 @@ class BusinessOrder {
   String? driverName;
   String? driverStatus;
   final int prepMinutes;
+  final String restaurantLabel;
+  final String pickupAddress;
   final LatLng restaurantLatLng;
   final LatLng customerLatLng;
   LatLng? driverLatLng;

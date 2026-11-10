@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
+import '../core/api/api_client.dart';
+import '../core/auth/social_sign_in.dart';
 import '../models/user_role.dart';
 
 class AuthAccount {
@@ -15,6 +19,7 @@ class AuthAccount {
     this.phoneVerified = false,
     this.needsPasswordSetup = false,
     this.status = 'active',
+    this.externalId,
   });
 
   final String phone;
@@ -26,13 +31,27 @@ class AuthAccount {
   bool phoneVerified;
   bool needsPasswordSetup;
   String status;
+  final String? externalId;
 }
 
 enum OtpPurpose {
   register,
   verifyPhone,
   activateAccount,
-  resetPassword,
+  resetPassword;
+
+  String get apiValue {
+    switch (this) {
+      case OtpPurpose.register:
+        return 'register';
+      case OtpPurpose.verifyPhone:
+        return 'verify_phone';
+      case OtpPurpose.activateAccount:
+        return 'activate_account';
+      case OtpPurpose.resetPassword:
+        return 'reset_password';
+    }
+  }
 }
 
 class OtpSession {
@@ -221,6 +240,25 @@ class AuthProvider extends ChangeNotifier {
     required String code,
     required OtpPurpose purpose,
   }) async {
+    try {
+      await ApiClient().post(
+        '/auth/otp/verify/',
+        body: {
+          'phone': phone.trim(),
+          'code': code.trim(),
+          'purpose': purpose.apiValue,
+        },
+      );
+      final account = _findByPhone(phone);
+      if (account != null) account.phoneVerified = true;
+      notifyListeners();
+      return;
+    } on ApiException catch (error) {
+      throw AuthException(error.message);
+    } catch (error) {
+      if (error is! http.ClientException) rethrow;
+    }
+
     await Future<void>.delayed(const Duration(milliseconds: 500));
     final key = _otpKey(phone, purpose);
     final session = _otpByKey[key];
@@ -250,6 +288,23 @@ class AuthProvider extends ChangeNotifier {
     required String phone,
     required String password,
   }) async {
+    try {
+      final data = await ApiClient().post(
+        '/auth/login/',
+        body: {'phone': phone.trim(), 'password': password},
+      );
+      if (data is Map) {
+        final user = data['user'];
+        if (user is Map) {
+          return _sessionFromApiUser(user);
+        }
+      }
+    } on ApiException catch (error) {
+      throw AuthException(error.message);
+    } catch (error) {
+      if (error is! http.ClientException) rethrow;
+    }
+
     await Future<void>.delayed(const Duration(milliseconds: 600));
     final account = _findByPhone(phone);
     if (account == null) {
@@ -274,37 +329,85 @@ class AuthProvider extends ChangeNotifier {
     return account.role;
   }
 
-  /// Customer self-registration — account inactive until OTP is verified.
-  Future<void> registerCustomer({
+  /// Customer self-registration. Returns the OTP when the server is in debug mode.
+  Future<String?> registerCustomer({
     required String phone,
     required String password,
     required String name,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
     if (password.trim().length < 6) {
       throw AuthException('Password must be at least 6 characters');
     }
+    try {
+      final data = await ApiClient().post(
+        '/auth/register/',
+        body: {
+          'full_name': name.trim(),
+          'phone': phone.trim(),
+          'password': password,
+        },
+      );
+      final normalized = data is Map && data['phone'] != null
+          ? data['phone'].toString()
+          : normalizePhone(phone);
+      _rememberPendingCustomer(
+        phone: normalized,
+        password: password,
+        name: name.trim(),
+      );
+      final debugCode = data is Map ? data['debug_code']?.toString() : null;
+      return debugCode;
+    } on ApiException catch (error) {
+      throw AuthException(error.message);
+    } catch (error) {
+      if (error is! http.ClientException) rethrow;
+    }
+
     final existing = _findByPhone(phone);
     if (existing != null) {
       throw AuthException('An account already exists for this phone');
     }
-
-    _accounts.add(
-      AuthAccount(
-        phone: normalizePhone(phone),
-        password: password,
-        role: UserRole.customer,
-        fullName: name.trim(),
-        phoneVerified: false,
-        status: 'pending',
-      ),
+    _rememberPendingCustomer(
+      phone: normalizePhone(phone),
+      password: password,
+      name: name.trim(),
     );
+    return sendOtp(phone: phone, purpose: OtpPurpose.register);
+  }
+
+  void _rememberPendingCustomer({
+    required String phone,
+    required String password,
+    required String name,
+  }) {
+    final normalized = normalizePhone(phone);
+    final existing = _findByPhone(normalized);
+    if (existing != null) {
+      existing.password = password;
+      existing.fullName = name;
+      existing.phoneVerified = false;
+      existing.status = 'pending';
+    } else {
+      _accounts.add(
+        AuthAccount(
+          phone: normalized,
+          password: password,
+          role: UserRole.customer,
+          fullName: name,
+          phoneVerified: false,
+          status: 'pending',
+        ),
+      );
+    }
     notifyListeners();
   }
 
   /// After customer OTP success — activate and sign in.
   Future<UserRole> activateCustomerAfterOtp(String phone) async {
     final account = _findByPhone(phone);
+    if (account != null && account.password.isNotEmpty) {
+      return login(phone: account.phone, password: account.password);
+    }
     if (account == null || account.role != UserRole.customer) {
       throw AuthException('Customer account not found');
     }
@@ -335,6 +438,32 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  UserRole _sessionFromApiUser(Map user) {
+    final role = _roleFromApi('${user['role'] ?? user['role_code'] ?? ''}');
+    _phone = '${user['phone'] ?? ''}';
+    _fullName = '${user['full_name'] ?? ''}';
+    _role = role;
+    _adminIssued = user['admin_issued'] == true;
+    _isAuthenticated = true;
+    notifyListeners();
+    return role;
+  }
+
+  UserRole _roleFromApi(String code) {
+    switch (code) {
+      case 'admin':
+      case 'super_admin':
+        return UserRole.admin;
+      case 'business_owner':
+        return UserRole.businessOwner;
+      case 'delivery_driver':
+      case 'driver':
+        return UserRole.driver;
+      default:
+        return UserRole.customer;
+    }
+  }
+
   void _sessionFromAccount(AuthAccount account) {
     _phone = account.phone;
     _fullName = account.fullName;
@@ -342,6 +471,49 @@ class AuthProvider extends ChangeNotifier {
     _adminIssued = account.adminIssued;
     _isAuthenticated = true;
     notifyListeners();
+  }
+
+  UserRole continueWithSocial({
+    required String provider,
+    required String subject,
+    required String name,
+    String? email,
+  }) {
+    final key = '$provider:$subject';
+    AuthAccount? account;
+    for (final item in _accounts) {
+      if (item.externalId == key) {
+        account = item;
+        break;
+      }
+    }
+    if (account == null) {
+      final trimmed = name.trim();
+      final display = trimmed.isEmpty || trimmed == 'KOKO Customer'
+          ? _socialDisplayName(email)
+          : trimmed;
+      final contact = (email != null && email.trim().isNotEmpty)
+          ? email.trim()
+          : key;
+      account = AuthAccount(
+        phone: contact,
+        role: UserRole.customer,
+        fullName: display,
+        phoneVerified: true,
+        status: 'active',
+        externalId: key,
+      );
+      _accounts.add(account);
+    }
+    _sessionFromAccount(account);
+    return account.role;
+  }
+
+  String _socialDisplayName(String? email) {
+    final value = email?.trim() ?? '';
+    final at = value.indexOf('@');
+    if (at <= 0) return 'KOKO Customer';
+    return value.substring(0, at);
   }
 
   void updateProfileName(String name) {
@@ -359,6 +531,7 @@ class AuthProvider extends ChangeNotifier {
     _fullName = '';
     _role = UserRole.customer;
     _adminIssued = false;
+    unawaited(SocialSignIn.signOut());
     notifyListeners();
   }
 }

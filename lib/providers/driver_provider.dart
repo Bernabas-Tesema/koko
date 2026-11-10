@@ -22,9 +22,15 @@ class DriverProvider extends ChangeNotifier {
   static const Duration gpsInterval = Duration(seconds: 12);
 
   bool _isOnline = false;
+  DateTime? _onlineSince;
+  int _acceptedCount = 8;
+  int _declinedCount = 1;
   bool loading = false;
   String? errorMessage;
   String? locationMessage;
+
+  /// Fired when a driver accepts or moves a delivery, so the restaurant and customer stay in sync.
+  void Function(DeliveryJob job)? onJobChanged;
   DeliveryJob? _activeDelivery;
   LatLng _currentLocation = arbaMinchCenter;
   DateTime? _lastGpsUpdate;
@@ -67,6 +73,7 @@ class DriverProvider extends ChangeNotifier {
         notes: '',
         status: DeliveryStatus.offered,
         offerExpiresAt: now.add(const Duration(seconds: 45)),
+        cashToCollect: 640,
         items: const [
           DeliveryLineItem(name: 'KOKO Special Burger', quantity: 2),
           DeliveryLineItem(name: 'Crispy Chicken Burger', quantity: 1),
@@ -85,6 +92,8 @@ class DriverProvider extends ChangeNotifier {
         pickup: const LatLng(6.0210, 37.5610),
         dropoff: const LatLng(6.0412, 37.5425),
         restaurantPhone: '0911556677',
+        pickupNotes: 'Ask for the KOKO bag at the grill counter',
+        notes: 'Leave at the gate if no answer',
         status: DeliveryStatus.offered,
         offerExpiresAt: now.add(const Duration(seconds: 60)),
         items: const [DeliveryLineItem(name: 'Grilled fish', quantity: 1)],
@@ -111,12 +120,14 @@ class DriverProvider extends ChangeNotifier {
       notes: 'Call on arrival · gate code 12',
       status: DeliveryStatus.onTheWay,
       requiresPod: true,
+      cashToCollect: 420,
       items: const [
         DeliveryLineItem(name: 'Tibs special', quantity: 1),
         DeliveryLineItem(name: 'Injera set', quantity: 2),
       ],
     );
     _isOnline = true;
+    _onlineSince = now.subtract(const Duration(hours: 2, minutes: 18));
     _deliveryHistory = [
       DeliveryJob(
         id: 'h1',
@@ -248,6 +259,21 @@ class DriverProvider extends ChangeNotifier {
           rating: 4.5 + (i % 2) * 0.5,
         ),
       ..._deliveryHistory,
+      DeliveryJob(
+        id: 'h_cancel',
+        orderNumber: '#KK1014',
+        restaurantName: 'Chamo Fish Grill',
+        pickupAddress: 'Chamo Lakeside',
+        dropoffArea: 'Sikela',
+        dropoffAddress: 'Sikela market',
+        feeEtb: 0,
+        distanceKm: 3.2,
+        etaMinutes: 28,
+        pickup: arbaMinchCenter,
+        dropoff: const LatLng(6.04, 37.54),
+        status: DeliveryStatus.cancelled,
+        completedAt: now.subtract(const Duration(days: 2)),
+      ),
     ];
 
     _notifications = [
@@ -271,7 +297,59 @@ class DriverProvider extends ChangeNotifier {
   }
 
   bool get isOnline => _isOnline;
+  DateTime? get onlineSince => _isOnline ? _onlineSince : null;
   DeliveryJob? get activeDelivery => _activeDelivery;
+
+  static const double dailyGoalEtb = 800;
+  static const int dailyTripGoal = 8;
+
+  /// Share of offers accepted in this shift, including the seeded record.
+  double get acceptanceRate {
+    final total = _acceptedCount + _declinedCount;
+    if (total == 0) return 1;
+    return _acceptedCount / total;
+  }
+
+  double get completionRate {
+    final done = _deliveryHistory.where((j) => j.status == DeliveryStatus.delivered).length;
+    final missed = _deliveryHistory
+        .where((j) => j.status == DeliveryStatus.cancelled || j.status == DeliveryStatus.failed)
+        .length;
+    final total = done + missed;
+    if (total == 0) return 1;
+    return done / total;
+  }
+
+  double get pendingEarnings => _earnings
+      .where((e) => e.isCredit && e.payoutStatus == 'pending')
+      .fold(0.0, (s, e) => s + e.amount);
+
+  /// Earnings for the last 7 calendar days, oldest first.
+  List<double> get weekDailyTotals {
+    final today = DateTime.now();
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    return List.generate(7, (i) {
+      final day = startOfToday.subtract(Duration(days: 6 - i));
+      final next = day.add(const Duration(days: 1));
+      return _earnings
+          .where((e) => e.isCredit && !e.date.isBefore(day) && e.date.isBefore(next))
+          .fold(0.0, (s, e) => s + e.amount);
+    });
+  }
+
+  String get demandHint {
+    final h = DateTime.now().hour;
+    if (h >= 11 && h < 14) {
+      return 'Lunch rush in Secha and Sikela. Stay online for short nearby trips.';
+    }
+    if (h >= 17 && h < 21) {
+      return 'Dinner rush around Kulfo and Chamo. Short trips pay best right now.';
+    }
+    if (h >= 7 && h < 10) {
+      return 'Morning coffee runs near the university gate.';
+    }
+    return 'Demand is steady. Stay near the center of Arba Minch.';
+  }
   LatLng get currentLocation => _currentLocation;
   DateTime? get lastGpsUpdate => _lastGpsUpdate;
   bool get isTrackingLocation => _trackingActive;
@@ -352,6 +430,7 @@ class DriverProvider extends ChangeNotifier {
   @visibleForTesting
   void debugForceOnline(bool value) {
     _isOnline = value;
+    _onlineSince = value ? (_onlineSince ?? DateTime.now()) : null;
     notifyListeners();
   }
 
@@ -369,10 +448,12 @@ class DriverProvider extends ChangeNotifier {
 
     _isOnline = value;
     if (!value) {
+      _onlineSince = null;
       stopLocationTracking();
       locationMessage =
           'You are offline. You will not receive new delivery offers until you go online.';
     } else {
+      _onlineSince ??= DateTime.now();
       locationMessage = null;
       await _refreshLocationOnce();
     }
@@ -504,6 +585,7 @@ class DriverProvider extends ChangeNotifier {
         final job = await _repository.claimOffer(id);
         _availableOffers.removeWhere((j) => j.id == id);
         _activeDelivery = job.copyWith(status: DeliveryStatus.accepted);
+        _acceptedCount += 1;
         startLocationTracking();
         notifyListeners();
         return null;
@@ -528,23 +610,28 @@ class DriverProvider extends ChangeNotifier {
       restaurantName: job.restaurantName,
       pickupAddress: job.pickupAddress,
       dropoffArea: job.dropoffArea,
-      dropoffAddress: job.dropoffArea == 'Secha'
-          ? 'Secha Main Road, House 42'
-          : '${job.dropoffArea} delivery address',
+      dropoffAddress: job.dropoffAddress.trim().isNotEmpty
+          ? job.dropoffAddress
+          : (job.dropoffArea == 'Secha'
+              ? 'Secha Main Road, House 42'
+              : '${job.dropoffArea} delivery address'),
       feeEtb: job.feeEtb,
       distanceKm: job.distanceKm,
       etaMinutes: job.etaMinutes,
       pickup: job.pickup,
       dropoff: job.dropoff,
-      customerName: 'Customer',
-      customerPhone: '',
+      customerName: job.customerName.isEmpty ? 'Customer' : job.customerName,
+      customerPhone: job.customerPhone,
       restaurantPhone: job.restaurantPhone,
       notes: job.notes,
       pickupNotes: job.pickupNotes,
       status: DeliveryStatus.accepted,
       requiresPod: job.id == 'req_1',
       items: job.items,
+      cashToCollect: job.cashToCollect,
     );
+    _acceptedCount += 1;
+    onJobChanged?.call(_activeDelivery!);
     _notifications.insert(
       0,
       DriverNotificationItem(
@@ -570,6 +657,7 @@ class DriverProvider extends ChangeNotifier {
       }
     }
     _availableOffers.removeWhere((j) => j.id == id);
+    _declinedCount += 1;
     notifyListeners();
     return null;
   }
@@ -624,10 +712,71 @@ class DriverProvider extends ChangeNotifier {
       }
     }
     if (to == DeliveryStatus.delivered) {
+      onJobChanged?.call(_activeDelivery!);
       _completeLocal(_activeDelivery!);
+    } else {
+      onJobChanged?.call(_activeDelivery ?? job);
     }
     notifyListeners();
     return null;
+  }
+
+  /// Kitchen marked the order ready. Drivers who are online can accept it.
+  void offerFromRestaurant({
+    required String id,
+    required String orderNumber,
+    required String restaurantName,
+    required String pickupAddress,
+    required String dropoffAddress,
+    required String customerName,
+    required String customerPhone,
+    required String restaurantPhone,
+    required String notes,
+    required double feeEtb,
+    required double cashToCollect,
+    required LatLng pickup,
+    required LatLng dropoff,
+    required List<DeliveryLineItem> items,
+  }) {
+    if (_availableOffers.any((job) => job.id == id)) return;
+    if (_activeDelivery?.id == id) return;
+    _availableOffers.insert(
+      0,
+      DeliveryJob(
+        id: id,
+        orderNumber: orderNumber,
+        restaurantName: restaurantName,
+        pickupAddress: pickupAddress,
+        dropoffArea: dropoffAddress,
+        dropoffAddress: dropoffAddress,
+        feeEtb: feeEtb,
+        distanceKm: 3.2,
+        etaMinutes: 18,
+        pickup: pickup,
+        dropoff: dropoff,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        restaurantPhone: restaurantPhone,
+        notes: notes,
+        pickupNotes: 'Ask the kitchen for order $orderNumber',
+        status: DeliveryStatus.offered,
+        items: items,
+        offerExpiresAt: DateTime.now().add(const Duration(seconds: 90)),
+        cashToCollect: cashToCollect,
+      ),
+    );
+    _notifications.insert(
+      0,
+      DriverNotificationItem(
+        id: 'n_$id',
+        title: 'New delivery $orderNumber',
+        body: '$restaurantName is ready for pickup',
+        type: 'assignment',
+        createdAt: DateTime.now(),
+        orderId: id,
+      ),
+    );
+    notifyListeners();
   }
 
   void _completeLocal(DeliveryJob job) {

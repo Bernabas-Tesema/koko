@@ -5,6 +5,7 @@ import '../../data/mock_data.dart';
 import '../../models/models.dart';
 import '../../widgets/state_widgets.dart';
 import '../food/food_detail_screen.dart';
+import '../home/category_foods_screen.dart';
 import '../restaurants/restaurant_profile_screen.dart';
 
 class SearchPage extends StatefulWidget {
@@ -252,7 +253,13 @@ class _SearchPageState extends State<SearchPage> {
           itemBuilder: (context, index) {
             final category = MockData.categories[index];
             return GestureDetector(
-              onTap: () => _applyQuery(category.name),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CategoryFoodsScreen(category: category),
+                  ),
+                );
+              },
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,

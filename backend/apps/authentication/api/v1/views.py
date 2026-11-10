@@ -53,18 +53,27 @@ class RegisterView(APIView):
             email=data.get("email"),
             referral_code=data.get("referral_code") or None,
         )
-        return success_response(
-            {
-                "id": str(user.id),
-                "full_name": user.full_name,
-                "phone": user.phone,
-                "email": user.email,
-                "role": user.role_code,
-                "status": user.status,
-                "message": "Registration successful. Please verify your phone with the OTP sent.",
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        payload = {
+            "id": str(user.id),
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "email": user.email,
+            "role": user.role_code,
+            "status": user.status,
+            "message": "Registration successful. Please verify your phone with the OTP sent.",
+        }
+        if settings.DEBUG or getattr(settings, "SMS_PROVIDER", "console") == "console":
+            otp = (
+                OTPVerification.objects.filter(
+                    phone=user.phone,
+                    purpose=OTPVerification.Purpose.REGISTER,
+                )
+                .order_by("-created_at")
+                .first()
+            )
+            if otp is not None:
+                payload["debug_code"] = otp.code
+        return success_response(payload, status=status.HTTP_201_CREATED)
 
 
 class LoginView(APIView):

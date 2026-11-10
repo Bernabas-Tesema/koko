@@ -17,6 +17,7 @@ class LiveTrackMap extends StatefulWidget {
     this.showLegend = true,
     this.interactive = true,
     this.pulseDriver = true,
+    this.cameraPadding = const EdgeInsets.all(40),
   });
 
   final LatLng restaurant;
@@ -27,6 +28,8 @@ class LiveTrackMap extends StatefulWidget {
   final bool showLegend;
   final bool interactive;
   final bool pulseDriver;
+  /// Keeps the whole route inside the visible map, clear of overlays.
+  final EdgeInsets cameraPadding;
 
   static const LatLng arbaMinch = LatLng(6.0330, 37.5500);
 
@@ -37,8 +40,13 @@ class LiveTrackMap extends StatefulWidget {
 class _LiveTrackMapState extends State<LiveTrackMap>
     with SingleTickerProviderStateMixin {
   static const Color _orange = Color(0xFFF59E0B);
+  static const String _streetTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const String _satelliteTiles =
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
   late final AnimationController _pulse;
   final _mapController = MapController();
+  bool _satellite = false;
 
   @override
   void initState() {
@@ -47,15 +55,35 @@ class _LiveTrackMapState extends State<LiveTrackMap>
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     )..repeat(reverse: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showFullRoute());
   }
 
   @override
   void didUpdateWidget(covariant LiveTrackMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.driver != null &&
-        oldWidget.driver != null &&
-        widget.driver != oldWidget.driver) {
-      _mapController.move(widget.driver!, _mapController.camera.zoom);
+    if (widget.driver != oldWidget.driver ||
+        widget.restaurant != oldWidget.restaurant ||
+        widget.customer != oldWidget.customer ||
+        widget.cameraPadding != oldWidget.cameraPadding) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showFullRoute());
+    }
+  }
+
+  void _showFullRoute() {
+    if (!mounted) return;
+    final points = _route;
+    if (points.isEmpty) return;
+    try {
+      _mapController.fitCamera(
+        CameraFit.coordinates(
+          coordinates: points,
+          padding: widget.cameraPadding,
+          maxZoom: 16.5,
+          minZoom: 11,
+        ),
+      );
+    } catch (_) {
+      // Map is not laid out yet.
     }
   }
 
@@ -107,7 +135,13 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                   mapController: _mapController,
                   options: MapOptions(
                     initialCenter: _center,
-                    initialZoom: 14.1,
+                    initialZoom: 13,
+                    initialCameraFit: CameraFit.coordinates(
+                      coordinates: _route,
+                      padding: widget.cameraPadding,
+                      maxZoom: 16.5,
+                      minZoom: 11,
+                    ),
                     interactionOptions: InteractionOptions(
                       flags: widget.interactive
                           ? InteractiveFlag.all
@@ -116,12 +150,16 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: _satellite ? _satelliteTiles : _streetTiles,
                       userAgentPackageName: 'com.kokodelivery.koko_delivery',
                     ),
                     RichAttributionWidget(
                       attributions: [
-                        TextSourceAttribution('OpenStreetMap contributors'),
+                        TextSourceAttribution(
+                          _satellite
+                              ? 'Esri, Maxar, Earthstar Geographics'
+                              : 'OpenStreetMap contributors',
+                        ),
                       ],
                     ),
                     PolylineLayer(
@@ -195,6 +233,42 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                       ],
                     ),
                   ],
+                ),
+                Positioned(
+                  top: widget.height == null ? MediaQuery.paddingOf(context).top + 58 : 12,
+                  right: 12,
+                  child: Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    elevation: 2,
+                    shadowColor: const Color(0x33000000),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() => _satellite = !_satellite),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _satellite ? Icons.map_outlined : Icons.satellite_alt_rounded,
+                              size: 16,
+                              color: const Color(0xFF222222),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _satellite ? 'Map' : 'Satellite',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF222222),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 if (widget.showLegend)
                   Positioned(

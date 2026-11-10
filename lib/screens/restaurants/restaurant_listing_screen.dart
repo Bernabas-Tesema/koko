@@ -211,7 +211,7 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
                       style: GoogleFonts.plusJakartaSans(
                         color: selected ? Colors.white : _textSecondary,
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),

@@ -24,9 +24,7 @@ class ProfileTab extends StatefulWidget {
 
 class _ProfileTabState extends State<ProfileTab> {
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _background = Color(0xFFFFFBF5);
 
   bool _loading = true;
 
@@ -58,24 +56,29 @@ class _ProfileTabState extends State<ProfileTab> {
           'Profile',
           style: GoogleFonts.plusJakartaSans(
             color: _textPrimary,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
           ),
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
         children: [
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 16,
-                  offset: Offset(0, 6),
+                  color: const Color(0xFF5A3410).withValues(alpha: 0.22),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
@@ -84,7 +87,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 CircleAvatar(
                   radius: 34,
                   backgroundImage: NetworkImage(user.avatarUrl),
-                  backgroundColor: _orange.withValues(alpha: 0.15),
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -94,25 +97,27 @@ class _ProfileTabState extends State<ProfileTab> {
                       Text(
                         user.name,
                         style: GoogleFonts.plusJakartaSans(
-                          color: _textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         user.phone,
                         style: GoogleFonts.plusJakartaSans(
-                          color: _textSecondary,
+                          color: Colors.white.withValues(alpha: 0.82),
                           fontSize: 13,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         user.email,
                         style: GoogleFonts.plusJakartaSans(
-                          color: _textSecondary,
+                          color: Colors.white.withValues(alpha: 0.72),
                           fontSize: 13,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -125,37 +130,37 @@ class _ProfileTabState extends State<ProfileTab> {
           _MenuSection(
             children: [
               _MenuTile(
-                icon: Icons.receipt_long_outlined,
+                icon: Icons.receipt_long_rounded,
                 title: 'My Orders',
                 onTap: () => _push(context, const OrdersScreen()),
               ),
               _MenuTile(
-                icon: Icons.location_on_outlined,
+                icon: Icons.location_on_rounded,
                 title: 'Addresses',
                 onTap: () => _push(context, const AddressesScreen()),
               ),
               _MenuTile(
-                icon: Icons.payment_outlined,
+                icon: Icons.payments_rounded,
                 title: 'Payment Methods',
                 onTap: () {},
               ),
               _MenuTile(
-                icon: Icons.favorite_border_rounded,
+                icon: Icons.favorite_rounded,
                 title: 'Favorites',
                 onTap: () => _push(context, const FavoritesTab()),
               ),
               _MenuTile(
-                icon: Icons.local_offer_outlined,
+                icon: Icons.local_offer_rounded,
                 title: 'Coupons',
                 onTap: () => _push(context, const CouponsScreen()),
               ),
               _MenuTile(
-                icon: Icons.settings_outlined,
+                icon: Icons.settings_rounded,
                 title: 'Settings',
                 onTap: () => _push(context, const SettingsScreen()),
               ),
               _MenuTile(
-                icon: Icons.support_agent_outlined,
+                icon: Icons.support_agent_rounded,
                 title: 'Support',
                 onTap: () => _push(context, const SupportScreen()),
               ),
@@ -198,12 +203,13 @@ class _MenuSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(children: children),
+    return Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          children[i],
+        ],
+      ],
     );
   }
 }
@@ -221,25 +227,72 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      elevation: 0,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFF3E6D4)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, 4)),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF59E0B), Color(0xFFFF6B00)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33FF6B00),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  icon,
+                  color: Colors.white,
+                  size: 26,
+                  weight: 800,
+                  fill: 1,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: const Color(0xFF1A1A1A),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                weight: 800,
+                color: Color(0xFFF59E0B),
+              ),
+            ],
+          ),
         ),
-        child: Icon(icon, color: const Color(0xFFF59E0B)),
       ),
-      title: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
-          color: const Color(0xFF222222),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded),
     );
   }
 }
