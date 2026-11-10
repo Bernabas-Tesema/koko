@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../widgets/auth_page_decor.dart';
 import 'language_location_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -57,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final isLast = _currentPage == _pages.length - 1;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AuthColors.page,
       body: SafeArea(
         child: Column(
           children: [
@@ -91,6 +92,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -108,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       );
                     }),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
                     height: 56,
@@ -166,32 +168,22 @@ class _OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        children: [
-          const SizedBox(height: 8),
-          Expanded(
-            flex: 6,
-            child: Center(
-              child: Image.asset(
-                data.imageAsset,
-                width: 280,
-                height: 280,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(
-                  data.icon,
-                  size: 80,
-                  color: _orange,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          Expanded(
-            flex: 3,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final imageSize = (constraints.maxHeight * 0.42).clamp(120.0, 240.0);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                AuthHeroImage(
+                  asset: data.imageAsset,
+                  width: imageSize,
+                  height: imageSize,
+                ),
+                const SizedBox(height: 24),
                 Text(
                   data.title,
                   textAlign: TextAlign.center,
@@ -217,8 +209,8 @@ class _OnboardingPage extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

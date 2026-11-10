@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/driver_provider.dart';
+import '../../widgets/driver_ui.dart';
+import '../../widgets/live_track_map.dart';
 import 'driver_active_delivery_screen.dart';
+import 'driver_live_track_screen.dart';
 import 'driver_notifications_screen.dart';
 
 class DriverHomeScreen extends StatefulWidget {
@@ -17,6 +21,26 @@ class DriverHomeScreen extends StatefulWidget {
 }
 
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final d = context.read<DriverProvider>();
+      if (d.activeDelivery != null) d.startLocationTracking();
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
   Future<void> _toggleOnline(DriverProvider driver, bool value) async {
     await driver.setOnline(value);
     if (!mounted) return;
@@ -24,17 +48,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Location needed', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-          content: Text(driver.locationMessage!, style: GoogleFonts.plusJakartaSans()),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Location needed', style: DriverUi.title()),
+          content: Text(driver.locationMessage!, style: DriverUi.body()),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Not now')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Not now', style: DriverUi.body())),
             FilledButton(
               onPressed: () async {
                 Navigator.pop(ctx);
                 await Geolocator.openAppSettings();
               },
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-              child: const Text('Open settings'),
+              style: FilledButton.styleFrom(backgroundColor: DriverUi.brand),
+              child: Text('Open settings', style: DriverUi.button()),
             ),
           ],
         ),
@@ -47,161 +72,93 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     final driver = context.watch<DriverProvider>();
     final offers = driver.availableOffers;
     final active = driver.activeDelivery;
+    final firstName = driver.driverName.split(' ').first;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DriverUi.page,
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: DriverUi.brand,
         onRefresh: driver.refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
           children: [
             SafeArea(
               bottom: false,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                    child: Text(
-                      driver.driverName.isNotEmpty ? driver.driverName[0].toUpperCase() : 'D',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                        fontSize: 20,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          driver.driverName,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                          ),
-                        ),
-                        Text(
-                          driver.isOnline ? 'Online · receiving offers' : 'Offline',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: driver.isOnline ? AppColors.success : AppColors.textSecondary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        Text('Good ${_greeting()},', style: DriverUi.label(size: 13)),
+                        const SizedBox(height: 2),
+                        Text('$firstName 👋', style: DriverUi.display(size: 26)),
+                        const SizedBox(height: 2),
+                        Text('KOKO Delivery Partner', style: DriverUi.subtitle(color: DriverUi.brand, size: 13)),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => context.pushFadeSlide(const DriverNotificationsScreen()),
-                    icon: Badge(
-                      isLabelVisible: driver.unreadNotificationCount > 0,
-                      label: Text('${driver.unreadNotificationCount}'),
-                      child: const Icon(Icons.notifications_none_rounded),
-                    ),
+                  _IconBubble(
+                    icon: Icons.notifications_none_rounded,
+                    badge: driver.unreadNotificationCount,
+                    onTap: () => context.pushFadeSlide(const DriverNotificationsScreen()),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 18),
+            _AvailabilityCard(
+              online: driver.isOnline,
+              locationOk: driver.lastGpsUpdate != null || driver.isOnline,
+              onChanged: (v) => _toggleOnline(driver, v),
             ),
             const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    driver.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-                    color: driver.isOnline ? AppColors.success : AppColors.error,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      driver.isOnline ? 'You are online' : 'Offline — no new delivery offers',
-                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  Switch.adaptive(
-                    value: driver.isOnline,
-                    activeThumbColor: AppColors.primary,
-                    onChanged: (v) => _toggleOnline(driver, v),
-                  ),
-                ],
-              ),
-            ),
-            if (!driver.isOnline) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Go online to receive nearby delivery requests. Location is requested only when you go online or track an active delivery.',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  height: 1.35,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(
-                  child: _Stat(
-                    label: 'Completed today',
-                    value: '${driver.todayCompletedCount}',
-                    icon: Icons.check_circle_outline,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Stat(
-                    label: "Today's earnings",
-                    value: 'ETB ${driver.todayEarnings.toStringAsFixed(0)}',
-                    icon: Icons.payments_outlined,
-                  ),
-                ),
+                Expanded(child: _MetricTile('${driver.activeOrderCount}', 'Active orders', Icons.local_shipping_outlined)),
+                const SizedBox(width: 10),
+                Expanded(child: _MetricTile('${driver.todayEarnings.toStringAsFixed(0)} ETB', "Today's earnings", Icons.payments_outlined)),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               children: [
+                Expanded(child: _MetricTile('${driver.todayCompletedCount}', 'Completed today', Icons.check_circle_outline)),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: _Stat(
-                    label: 'Pending offers',
-                    value: '${offers.length}',
-                    icon: Icons.inbox_outlined,
-                    highlight: offers.isNotEmpty,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Stat(
-                    label: 'This week',
-                    value: 'ETB ${driver.weekEarnings.toStringAsFixed(0)}',
-                    icon: Icons.calendar_view_week_rounded,
+                  child: _MetricTile(
+                    driver.rating.toStringAsFixed(1),
+                    'Driver rating',
+                    Icons.star_rounded,
+                    iconColor: AppColors.star,
                   ),
                 ),
               ],
             ),
             if (active != null) ...[
-              const SizedBox(height: 18),
-              Text('Active delivery', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 17)),
-              const SizedBox(height: 8),
-              _ActiveCard(
+              const SizedBox(height: 22),
+              DriverUi.sectionTitle('Current delivery'),
+              const SizedBox(height: 12),
+              _CurrentDeliveryCard(
                 job: active,
-                onOpen: () => context.pushFadeSlide(DriverActiveDeliveryScreen(jobId: active.id)),
+                driver: driver,
+                onDetails: () => context.pushFadeSlide(DriverActiveDeliveryScreen(jobId: active.id)),
+                onMap: () => context.pushFadeSlide(DriverLiveTrackScreen(jobId: active.id)),
               ),
             ],
-            const SizedBox(height: 18),
-            Text('Available deliveries', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 17)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 22),
+            DriverUi.sectionTitle(
+              'New delivery requests',
+              trailing: offers.isEmpty
+                  ? null
+                  : Text('${offers.length} nearby', style: DriverUi.label(color: DriverUi.accent, size: 12).copyWith(fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 12),
             if (!driver.isOnline)
-              _Empty('Go online to see delivery offers near you.')
+              const _Empty('Go online to receive suitable delivery requests near you.')
             else if (offers.isEmpty)
-              _Empty('No offers right now. Stay near busy areas in Arba Minch.')
+              const _Empty('No offers right now. Stay near busy areas in Arba Minch.')
             else
               ...offers.map(
                 (o) => _OfferCard(
@@ -210,11 +167,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     final err = await driver.claimOffer(o.id);
                     if (!context.mounted) return;
                     if (err != null) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err, style: DriverUi.body(color: Colors.white))));
                     } else if (driver.activeDelivery != null) {
-                      context.pushFadeSlide(
-                        DriverActiveDeliveryScreen(jobId: driver.activeDelivery!.id),
-                      );
+                      context.pushFadeSlide(DriverActiveDeliveryScreen(jobId: driver.activeDelivery!.id));
                     }
                   },
                   onDecline: () => driver.declineOffer(o.id),
@@ -225,80 +180,42 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       ),
     );
   }
-}
 
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.label,
-    required this.value,
-    required this.icon,
-    this.highlight = false,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final bool highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: highlight ? Border.all(color: AppColors.accent, width: 1.4) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: highlight ? AppColors.accent : AppColors.primary),
-          const SizedBox(height: 8),
-          Text(value, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 15)),
-          Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textSecondary)),
-        ],
-      ),
-    );
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'morning';
+    if (h < 17) return 'afternoon';
+    return 'evening';
   }
 }
 
-class _ActiveCard extends StatelessWidget {
-  const _ActiveCard({required this.job, required this.onOpen});
-  final DeliveryJob job;
-  final VoidCallback onOpen;
+class _IconBubble extends StatelessWidget {
+  const _IconBubble({required this.icon, required this.onTap, this.badge = 0});
+  final IconData icon;
+  final VoidCallback onTap;
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      shape: const CircleBorder(),
+      elevation: 0,
       child: InkWell(
-        onTap: onOpen,
-        borderRadius: BorderRadius.circular(16),
+        customBorder: const CircleBorder(),
+        onTap: onTap,
         child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
+          width: 46,
+          height: 46,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFEDE6DA)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(job.orderNumber, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  Text(job.status.label, style: GoogleFonts.plusJakartaSans(color: AppColors.accent, fontWeight: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(job.restaurantName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
-              Text(
-                'Next: continue delivery',
-                style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary, fontSize: 12),
-              ),
-            ],
+          child: Badge(
+            isLabelVisible: badge > 0,
+            label: Text('$badge', style: DriverUi.label(color: Colors.white, size: 10)),
+            child: Icon(icon, color: DriverUi.ink),
           ),
         ),
       ),
@@ -306,12 +223,199 @@ class _ActiveCard extends StatelessWidget {
   }
 }
 
-class _OfferCard extends StatelessWidget {
-  const _OfferCard({
-    required this.job,
-    required this.onAccept,
-    required this.onDecline,
+class _AvailabilityCard extends StatelessWidget {
+  const _AvailabilityCard({
+    required this.online,
+    required this.locationOk,
+    required this.onChanged,
   });
+
+  final bool online;
+  final bool locationOk;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: DriverUi.cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Your availability', style: DriverUi.label()),
+          const SizedBox(height: 4),
+          Text('Receive new delivery requests', style: DriverUi.title(size: 15)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              DriverUi.softChip(
+                text: online ? 'ONLINE' : 'OFFLINE',
+                color: online ? AppColors.success : AppColors.error,
+              ),
+              const Spacer(),
+              Switch.adaptive(
+                value: online,
+                activeThumbColor: DriverUi.brand,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+          Text(
+            online
+                ? (locationOk ? 'Ready for deliveries · location available' : 'Online · waiting for GPS fix')
+                : 'Offline · you will not receive new requests',
+            style: DriverUi.label(size: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile(this.value, this.label, this.icon, {this.iconColor});
+  final String value;
+  final String label;
+  final IconData icon;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: DriverUi.cardDecoration(radius: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: (iconColor ?? DriverUi.brand).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: iconColor ?? DriverUi.brand),
+          ),
+          const SizedBox(height: 12),
+          Text(value, style: DriverUi.title(size: 18)),
+          const SizedBox(height: 2),
+          Text(label, style: DriverUi.label(size: 11)),
+        ],
+      ),
+    );
+  }
+}
+
+class _CurrentDeliveryCard extends StatelessWidget {
+  const _CurrentDeliveryCard({
+    required this.job,
+    required this.driver,
+    required this.onDetails,
+    required this.onMap,
+  });
+
+  final DeliveryJob job;
+  final DriverProvider driver;
+  final VoidCallback onDetails;
+  final VoidCallback onMap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: DriverUi.cardDecoration(borderColor: DriverUi.accent.withValues(alpha: 0.28)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LiveTrackMap(
+            height: 168,
+            restaurant: job.pickup,
+            customer: job.dropoff,
+            driver: driver.currentLocation,
+            showLegend: false,
+            interactive: false,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    DriverUi.softChip(text: 'In progress', color: DriverUi.accent),
+                    const Spacer(),
+                    Text(job.status.label, style: DriverUi.label()),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text('Order ${job.orderNumber}', style: DriverUi.title(size: 18)),
+                Text('Restaurant: ${job.restaurantName}', style: DriverUi.subtitle(size: 13)),
+                const SizedBox(height: 12),
+                _line(Icons.storefront_outlined, 'Pickup location', job.pickupAddress),
+                const SizedBox(height: 8),
+                _line(Icons.location_on_outlined, 'Customer location', job.dropoffAddress),
+                const SizedBox(height: 8),
+                _line(Icons.payments_outlined, 'Delivery fee', '${job.feeEtb.toStringAsFixed(0)} ETB'),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onMap,
+                        icon: const Icon(Icons.map_outlined, size: 18),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: DriverUi.ink,
+                          side: const BorderSide(color: Color(0xFFE8E0D4)),
+                          minimumSize: const Size.fromHeight(48),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        label: Text('Live map', style: DriverUi.button(color: DriverUi.ink, size: 13)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: onDetails,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: DriverUi.brand,
+                          minimumSize: const Size.fromHeight(48),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text('View details', style: DriverUi.button(size: 13)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _line(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: DriverUi.brand),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: DriverUi.label(size: 11)),
+              Text(value, style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({required this.job, required this.onAccept, required this.onDecline});
 
   final DeliveryJob job;
   final VoidCallback onAccept;
@@ -319,46 +423,39 @@ class _OfferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final secs = job.offerSecondsLeft;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: Offset(0, 3))],
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: DriverUi.cardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(job.orderNumber, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+              Text(job.orderNumber, style: DriverUi.title(size: 15)),
               const Spacer(),
-              Text(
-                'ETB ${job.feeEtb.toStringAsFixed(0)}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
+              if (secs != null) ...[
+                DriverUi.softChip(
+                  text: '${secs}s',
+                  color: secs <= 10 ? AppColors.error : DriverUi.brand,
                 ),
-              ),
+                const SizedBox(width: 8),
+              ],
+              Text('ETB ${job.feeEtb.toStringAsFixed(0)}', style: DriverUi.money(size: 16)),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(job.restaurantName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-          Text('Pickup: ${job.pickupAddress}', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary)),
-          Text(
-            'Drop-off area: ${job.dropoffArea}',
-            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
-          ),
+          const SizedBox(height: 8),
+          Text(job.restaurantName, style: DriverUi.subtitle(color: DriverUi.ink, size: 14)),
+          const SizedBox(height: 4),
+          Text('Pickup: ${job.pickupAddress}', style: DriverUi.label()),
+          Text('Drop-off: ${job.dropoffArea} · ${job.dropoffAddress}', style: DriverUi.label()),
           const SizedBox(height: 6),
           Text(
             '${job.distanceKm.toStringAsFixed(1)} km · ~${job.etaMinutes} min',
-            style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600),
+            style: DriverUi.body(size: 12).copyWith(fontWeight: FontWeight.w700),
           ),
-          if (job.pickupNotes.isNotEmpty)
-            Text('Note: ${job.pickupNotes}', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontStyle: FontStyle.italic)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -366,20 +463,23 @@ class _OfferCard extends StatelessWidget {
                   onPressed: onDecline,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.error,
+                    side: BorderSide(color: AppColors.error.withValues(alpha: 0.35)),
                     minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Decline'),
+                  child: Text('Reject', style: DriverUi.button(color: AppColors.error, size: 14)),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
                   onPressed: onAccept,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: DriverUi.brand,
                     minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Accept'),
+                  child: Text('Accept', style: DriverUi.button(size: 14)),
                 ),
               ),
             ],
@@ -398,9 +498,9 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-      child: Text(text, style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary)),
+      padding: const EdgeInsets.all(20),
+      decoration: DriverUi.cardDecoration(radius: 16),
+      child: Text(text, style: DriverUi.body(color: DriverUi.muted)),
     );
   }
 }

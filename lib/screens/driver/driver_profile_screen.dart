@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
 import '../../providers/driver_provider.dart';
+import '../../widgets/driver_ui.dart';
 import '../auth/login_screen.dart';
 import '../profile/support_screen.dart';
 import 'driver_deliveries_screen.dart';
@@ -14,10 +15,10 @@ import 'driver_registration_extra.dart';
 class DriverProfileScreen extends StatelessWidget {
   const DriverProfileScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _orange = DriverUi.brand;
+  static const Color _textPrimary = DriverUi.ink;
+  static const Color _textSecondary = DriverUi.muted;
+  static const Color _background = DriverUi.page;
 
   @override
   Widget build(BuildContext context) {

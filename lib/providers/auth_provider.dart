@@ -81,29 +81,29 @@ class AuthProvider extends ChangeNotifier {
   final Map<String, OtpSession> _otpByKey = {};
 
   final List<AuthAccount> _accounts = [
-    // Admin-created driver — must activate via OTP then set password
+    // Admin-created driver — activate via OTP then set password (demo already activated)
     AuthAccount(
       phone: '0913261014',
-      password: '',
+      password: '12341234',
       carrier: 'Ethio telecom',
       role: UserRole.driver,
       fullName: 'KOKO Driver',
       adminIssued: true,
-      phoneVerified: false,
-      needsPasswordSetup: true,
-      status: 'pending',
+      phoneVerified: true,
+      needsPasswordSetup: false,
+      status: 'active',
     ),
-    // Admin-created restaurant — activate via OTP then set password
+    // Admin-created restaurant — demo already activated
     AuthAccount(
       phone: '0911000000',
-      password: '',
+      password: '12341234',
       carrier: 'Safaricom',
       role: UserRole.businessOwner,
       fullName: 'Secha Kitchen Owner',
       adminIssued: true,
-      phoneVerified: false,
-      needsPasswordSetup: true,
-      status: 'pending',
+      phoneVerified: true,
+      needsPasswordSetup: false,
+      status: 'active',
     ),
     // Demo customer already active
     AuthAccount(

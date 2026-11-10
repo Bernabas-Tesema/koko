@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
-import '../../core/theme/app_colors.dart';
 import '../../providers/driver_provider.dart';
-import '../../widgets/state_widgets.dart';
+import '../../widgets/driver_ui.dart';
 import 'driver_active_delivery_screen.dart';
 
 class DriverNotificationsScreen extends StatelessWidget {
@@ -18,32 +16,46 @@ class DriverNotificationsScreen extends StatelessWidget {
     final items = driver.notifications;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DriverUi.page,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: DriverUi.page,
         elevation: 0,
-        title: Text(
-          'Notifications',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-        ),
+        scrolledUnderElevation: 0,
+        title: Text('Notifications', style: DriverUi.title(size: 20)),
         actions: [
           TextButton(
             onPressed: items.isEmpty ? null : driver.markAllNotificationsRead,
-            child: Text(
-              'Mark all read',
-              style: GoogleFonts.plusJakartaSans(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: Text('Mark all read', style: DriverUi.button(color: DriverUi.brand, size: 13)),
           ),
         ],
       ),
       body: items.isEmpty
-          ? const AppEmptyState(
-              icon: Icons.notifications_none_rounded,
-              title: 'No notifications',
-              message: 'New requests, cancellations and admin updates appear here.',
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: DriverUi.brand.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.notifications_none_rounded, size: 34, color: DriverUi.brand),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('No notifications', style: DriverUi.title(size: 17)),
+                    const SizedBox(height: 6),
+                    Text(
+                      'New requests, cancellations and admin updates appear here.',
+                      style: DriverUi.body(color: DriverUi.muted),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -52,42 +64,33 @@ class DriverNotificationsScreen extends StatelessWidget {
               itemBuilder: (_, i) {
                 final n = items[i];
                 return Material(
-                  color: n.read ? Colors.white : AppColors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14),
+                  color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     onTap: () {
                       driver.markNotificationRead(n.id);
-                      if (n.orderId != null &&
-                          driver.activeDelivery?.id == n.orderId) {
-                        context.pushFadeSlide(
-                          DriverActiveDeliveryScreen(jobId: n.orderId!),
-                        );
+                      if (n.orderId != null && driver.activeDelivery?.id == n.orderId) {
+                        context.pushFadeSlide(DriverActiveDeliveryScreen(jobId: n.orderId!));
                       }
                     },
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: DriverUi.cardDecoration(
+                        radius: 16,
+                        borderColor: n.read ? null : DriverUi.brand.withValues(alpha: 0.2),
+                      ).copyWith(
+                        color: n.read ? Colors.white : DriverUi.brand.withValues(alpha: 0.06),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            n.title,
-                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            n.body,
-                            style: GoogleFonts.plusJakartaSans(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
+                          Text(n.title, style: DriverUi.title(size: 14)),
                           const SizedBox(height: 4),
+                          Text(n.body, style: DriverUi.body(color: DriverUi.muted, size: 13)),
+                          const SizedBox(height: 6),
                           Text(
                             DateFormat('MMM d · HH:mm').format(n.createdAt),
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              color: AppColors.textHint,
-                            ),
+                            style: DriverUi.label(size: 11),
                           ),
                         ],
                       ),

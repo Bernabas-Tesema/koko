@@ -48,14 +48,15 @@ class DriverProvider extends ChangeNotifier {
   late List<DriverNotificationItem> _notifications;
 
   void _seed() {
+    final now = DateTime.now();
     _availableOffers = [
       DeliveryJob(
         id: 'req_1',
-        orderNumber: '#1042',
+        orderNumber: '#KK1042',
         restaurantName: 'Secha Kitchen',
         pickupAddress: 'Secha Main Road, Arba Minch',
         dropoffArea: 'Secha',
-        dropoffAddress: 'Secha · delivery area',
+        dropoffAddress: 'Near Secha market, Arba Minch',
         feeEtb: 85,
         distanceKm: 2.4,
         etaMinutes: 22,
@@ -65,6 +66,7 @@ class DriverProvider extends ChangeNotifier {
         pickupNotes: 'Collect from counter · ask for KOKO',
         notes: '',
         status: DeliveryStatus.offered,
+        offerExpiresAt: now.add(const Duration(seconds: 45)),
         items: const [
           DeliveryLineItem(name: 'KOKO Special Burger', quantity: 2),
           DeliveryLineItem(name: 'Crispy Chicken Burger', quantity: 1),
@@ -72,11 +74,11 @@ class DriverProvider extends ChangeNotifier {
       ),
       DeliveryJob(
         id: 'req_2',
-        orderNumber: '#1040',
+        orderNumber: '#KK1040',
         restaurantName: 'Chamo Fish Grill',
         pickupAddress: 'Chamo Lakeside, Arba Minch',
         dropoffArea: 'Sikela',
-        dropoffAddress: 'Sikela · delivery area',
+        dropoffAddress: 'Sikela · near bus station',
         feeEtb: 110,
         distanceKm: 3.8,
         etaMinutes: 30,
@@ -84,11 +86,37 @@ class DriverProvider extends ChangeNotifier {
         dropoff: const LatLng(6.0412, 37.5425),
         restaurantPhone: '0911556677',
         status: DeliveryStatus.offered,
+        offerExpiresAt: now.add(const Duration(seconds: 60)),
         items: const [DeliveryLineItem(name: 'Grilled fish', quantity: 1)],
       ),
     ];
 
-    final now = DateTime.now();
+    // Demo in-progress job so home shows Current delivery + map details.
+    _activeDelivery = DeliveryJob(
+      id: 'active_demo',
+      orderNumber: '#KK1025',
+      restaurantName: 'Habesha Restaurant',
+      pickupAddress: 'Habesha Restaurant, Arba Minch',
+      dropoffArea: 'Kulfo',
+      dropoffAddress: 'Customer delivery address · Kulfo, Arba Minch',
+      feeEtb: 50,
+      distanceKm: 2.1,
+      etaMinutes: 18,
+      pickup: const LatLng(6.0275, 37.5540),
+      dropoff: const LatLng(6.0380, 37.5450),
+      customerName: 'Meron Assefa',
+      customerPhone: '0911889900',
+      restaurantPhone: '0911221100',
+      pickupNotes: 'Ask for KOKO bag at the counter',
+      notes: 'Call on arrival · gate code 12',
+      status: DeliveryStatus.onTheWay,
+      requiresPod: true,
+      items: const [
+        DeliveryLineItem(name: 'Tibs special', quantity: 1),
+        DeliveryLineItem(name: 'Injera set', quantity: 2),
+      ],
+    );
+    _isOnline = true;
     _deliveryHistory = [
       DeliveryJob(
         id: 'h1',
@@ -130,20 +158,64 @@ class DriverProvider extends ChangeNotifier {
     _earnings = [
       DriverEarningRecord(
         id: 'e1',
-        title: 'Delivery #1035',
+        title: 'Delivery #KK1035',
         amount: 90,
         date: now.subtract(const Duration(hours: 3)),
         isCredit: true,
-        orderRef: '#1035',
+        orderRef: '#KK1035',
+        payoutStatus: 'settled',
+      ),
+      DriverEarningRecord(
+        id: 'e1b',
+        title: 'Delivery #KK1038',
+        amount: 80,
+        date: now.subtract(const Duration(hours: 5)),
+        isCredit: true,
+        orderRef: '#KK1038',
+        payoutStatus: 'settled',
+      ),
+      DriverEarningRecord(
+        id: 'e1c',
+        title: 'Delivery #KK1041',
+        amount: 70,
+        date: now.subtract(const Duration(hours: 1)),
+        isCredit: true,
+        orderRef: '#KK1041',
+        payoutStatus: 'pending',
+      ),
+      DriverEarningRecord(
+        id: 'e1d',
+        title: 'Peak-hour bonus',
+        amount: 50,
+        date: now.subtract(const Duration(hours: 2)),
+        isCredit: true,
+        payoutStatus: 'settled',
+      ),
+      DriverEarningRecord(
+        id: 'e1e',
+        title: 'Delivery #KK1029',
+        amount: 85,
+        date: now.subtract(const Duration(hours: 6)),
+        isCredit: true,
+        orderRef: '#KK1029',
+        payoutStatus: 'settled',
+      ),
+      DriverEarningRecord(
+        id: 'e1f',
+        title: 'Delivery #KK1027',
+        amount: 75,
+        date: now.subtract(const Duration(hours: 7)),
+        isCredit: true,
+        orderRef: '#KK1027',
         payoutStatus: 'settled',
       ),
       DriverEarningRecord(
         id: 'e2',
-        title: 'Delivery #1031',
+        title: 'Delivery #KK1031',
         amount: 75,
         date: now.subtract(const Duration(days: 1)),
         isCredit: true,
-        orderRef: '#1031',
+        orderRef: '#KK1031',
         payoutStatus: 'settled',
       ),
       DriverEarningRecord(
@@ -154,6 +226,28 @@ class DriverProvider extends ChangeNotifier {
         isCredit: true,
         payoutStatus: 'settled',
       ),
+    ];
+
+    // Extra completed jobs today so dashboard "Completed today" looks real.
+    _deliveryHistory = [
+      for (var i = 0; i < 7; i++)
+        DeliveryJob(
+          id: 'h_today_$i',
+          orderNumber: '#KK${1020 + i}',
+          restaurantName: i.isEven ? 'Secha Kitchen' : 'Habesha Restaurant',
+          pickupAddress: 'Arba Minch',
+          dropoffArea: 'Secha',
+          dropoffAddress: 'Arba Minch',
+          feeEtb: 70 + i * 5.0,
+          distanceKm: 2,
+          etaMinutes: 20,
+          pickup: arbaMinchCenter,
+          dropoff: const LatLng(6.036, 37.548),
+          status: DeliveryStatus.delivered,
+          completedAt: now.subtract(Duration(hours: i + 1)),
+          rating: 4.5 + (i % 2) * 0.5,
+        ),
+      ..._deliveryHistory,
     ];
 
     _notifications = [
@@ -197,6 +291,8 @@ class DriverProvider extends ChangeNotifier {
             !j.completedAt!.isBefore(start))
         .length;
   }
+
+  int get activeOrderCount => _activeDelivery != null ? 1 : 0;
 
   double get todayEarnings => _sumEarnings(const Duration(days: 1));
   double get weekEarnings => _sumEarnings(const Duration(days: 7));

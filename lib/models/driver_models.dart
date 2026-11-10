@@ -179,6 +179,7 @@ class DeliveryJob {
     this.completedAt,
     this.rating,
     this.items = const [],
+    this.offerExpiresAt,
   });
 
   final String id;
@@ -202,6 +203,8 @@ class DeliveryJob {
   DateTime? completedAt;
   double? rating;
   final List<DeliveryLineItem> items;
+  /// When set, UI shows Accept countdown for new offers.
+  final DateTime? offerExpiresAt;
 
   bool get canShowCustomerPhone => status.revealCustomerContact && customerPhone.isNotEmpty;
 
@@ -212,12 +215,20 @@ class DeliveryJob {
     return 'Customer';
   }
 
+  int? get offerSecondsLeft {
+    final until = offerExpiresAt;
+    if (until == null) return null;
+    final s = until.difference(DateTime.now()).inSeconds;
+    return s < 0 ? 0 : s;
+  }
+
   DeliveryJob copyWith({
     DeliveryStatus? status,
     DateTime? completedAt,
     double? rating,
     String? customerName,
     String? customerPhone,
+    DateTime? offerExpiresAt,
   }) {
     return DeliveryJob(
       id: id,
@@ -241,6 +252,7 @@ class DeliveryJob {
       completedAt: completedAt ?? this.completedAt,
       rating: rating ?? this.rating,
       items: items,
+      offerExpiresAt: offerExpiresAt ?? this.offerExpiresAt,
     );
   }
 }

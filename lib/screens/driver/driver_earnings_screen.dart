@@ -4,17 +4,18 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/driver_provider.dart';
+import '../../widgets/driver_ui.dart';
 
 class DriverEarningsScreen extends StatelessWidget {
   const DriverEarningsScreen({super.key, this.embedded = false});
 
   final bool embedded;
 
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _accent = Color(0xFFFF6B00);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _orange = DriverUi.brand;
+  static const Color _accent = DriverUi.accent;
+  static const Color _textPrimary = DriverUi.ink;
+  static const Color _textSecondary = DriverUi.muted;
+  static const Color _background = DriverUi.page;
 
   Future<void> _showWithdrawDialog(BuildContext context) async {
     final driver = context.read<DriverProvider>();
@@ -64,7 +65,7 @@ class DriverEarningsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: bank,
+                      initialValue: bank,
                       decoration: InputDecoration(
                         labelText: 'Bank',
                         filled: true,

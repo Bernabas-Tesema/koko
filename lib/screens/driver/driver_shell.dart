@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/driver_provider.dart';
+import '../../widgets/driver_ui.dart';
 import '../../widgets/rudder_bottom_nav.dart';
 import 'driver_deliveries_screen.dart';
 import 'driver_earnings_screen.dart';
@@ -55,6 +56,7 @@ class _DriverShellState extends State<DriverShell> {
     final hasActive = context.watch<DriverProvider>().activeDelivery != null;
 
     return Scaffold(
+      backgroundColor: DriverUi.page,
       extendBody: true,
       body: IndexedStack(
         index: _index,
@@ -65,26 +67,22 @@ class _DriverShellState extends State<DriverShell> {
         children: [
           if (hasActive && _index != 0)
             Material(
-              color: const Color(0xFFFF6B00),
+              color: DriverUi.accent,
               child: InkWell(
                 onTap: () => setState(() => _index = 0),
                 child: SafeArea(
                   top: false,
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     child: Row(
                       children: [
                         const Icon(Icons.delivery_dining_rounded, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Active delivery in progress — tap to return',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
+                            style: DriverUi.button(size: 13),
                           ),
                         ),
                         const Icon(Icons.chevron_right, color: Colors.white),

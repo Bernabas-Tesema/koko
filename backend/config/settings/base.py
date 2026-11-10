@@ -24,6 +24,7 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 INSTALLED_APPS = [
     "daphne",
+    "jazzmin",  # must be before django.contrib.admin
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -251,6 +252,103 @@ OTP_RESEND_COOLDOWN_SECONDS = env.int("OTP_RESEND_COOLDOWN_SECONDS", default=60)
 OTP_MAX_SEND_PER_HOUR = env.int("OTP_MAX_SEND_PER_HOUR", default=5)
 SMS_PROVIDER = env("SMS_PROVIDER", default="console")
 FIREBASE_CREDENTIALS_FILE = env("FIREBASE_CREDENTIALS_FILE", default="")
+
+# ---------------------------------------------------------------------------
+# Django Jazzmin (admin UI)
+# ---------------------------------------------------------------------------
+JAZZMIN_SETTINGS = {
+    "site_title": "KOKO Admin",
+    "site_header": "KOKO Delivery",
+    "site_brand": "KOKO Delivery",
+    "welcome_sign": "Sign in to manage KOKO Delivery",
+    "copyright": "KOKO Delivery · Arba Minch",
+    "search_model": ["users.User", "orders.Order", "restaurants.Restaurant"],
+    "user_avatar": None,
+    "topmenu_links": [
+        {"name": "Dashboard", "url": "admin:index", "permissions": ["users.view_user"]},
+        {"name": "API Docs", "url": "/api/docs/", "new_window": True},
+        {"model": "users.User"},
+        {"model": "orders.Order"},
+    ],
+    "show_sidebar": True,
+    "navigation_expanded": True,
+    "hide_apps": [],
+    "hide_models": [],
+    "order_with_respect_to": [
+        "users",
+        "restaurants",
+        "foods",
+        "orders",
+        "drivers",
+        "payments",
+        "authentication",
+        "notifications",
+        "analytics",
+        "support",
+        "categories",
+        "cart",
+        "core",
+        "common",
+    ],
+    "icons": {
+        "auth": "fas fa-users-cog",
+        "users.User": "fas fa-user",
+        "users.Role": "fas fa-user-tag",
+        "users.BusinessProfile": "fas fa-store",
+        "users.CustomerProfile": "fas fa-user-friends",
+        "restaurants.Restaurant": "fas fa-utensils",
+        "foods.FoodItem": "fas fa-hamburger",
+        "orders.Order": "fas fa-receipt",
+        "drivers.DriverProfile": "fas fa-motorcycle",
+        "payments.Payment": "fas fa-credit-card",
+        "authentication.OTPVerification": "fas fa-sms",
+        "notifications.Notification": "fas fa-bell",
+        "categories.Category": "fas fa-list",
+        "support.SupportTicket": "fas fa-headset",
+        "analytics": "fas fa-chart-line",
+    },
+    "default_icon_parents": "fas fa-chevron-circle-right",
+    "default_icon_children": "fas fa-circle",
+    "related_modal_active": True,
+    "custom_css": None,
+    "custom_js": None,
+    "use_google_fonts_cdn": True,
+    "show_ui_builder": False,
+    "changeform_format": "horizontal_tabs",
+    "language_chooser": False,
+}
+
+JAZZMIN_UI_TWEAKS = {
+    "navbar_small_text": False,
+    "footer_small_text": False,
+    "body_small_text": False,
+    "brand_small_text": False,
+    "brand_colour": "navbar-warning",
+    "accent": "accent-warning",
+    "navbar": "navbar-white navbar-light",
+    "no_navbar_border": False,
+    "navbar_fixed": True,
+    "layout_boxed": False,
+    "footer_fixed": False,
+    "sidebar_fixed": True,
+    "sidebar": "sidebar-dark-warning",
+    "sidebar_nav_small_text": False,
+    "sidebar_disable_expand": False,
+    "sidebar_nav_child_indent": True,
+    "sidebar_nav_compact_style": False,
+    "sidebar_nav_legacy_style": False,
+    "sidebar_nav_flat_style": False,
+    "theme": "default",
+    "dark_mode_theme": None,
+    "button_classes": {
+        "primary": "btn-warning",
+        "secondary": "btn-secondary",
+        "info": "btn-info",
+        "warning": "btn-warning",
+        "danger": "btn-danger",
+        "success": "btn-success",
+    },
+}
 
 LOGGING = {
     "version": 1,
