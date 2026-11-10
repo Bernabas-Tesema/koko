@@ -119,6 +119,11 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.kokodelivery.koko_delivery',
                     ),
+                    RichAttributionWidget(
+                      attributions: [
+                        TextSourceAttribution('OpenStreetMap contributors'),
+                      ],
+                    ),
                     PolylineLayer(
                       polylines: [
                         Polyline(
