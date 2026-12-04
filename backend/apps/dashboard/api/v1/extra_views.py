@@ -278,6 +278,14 @@ class AdminUserActivateView(AdminPermissionMixin, APIView):
         user.status = User.Status.ACTIVE
         user.is_active = True
         user.save(update_fields=["status", "is_active", "updated_at"])
+        driver = getattr(user, "driver_profile", None)
+        if driver and driver.status == DriverProfile.Status.SUSPENDED:
+            driver.status = DriverProfile.Status.OFFLINE
+            driver.save(update_fields=["status", "updated_at"])
+        business = getattr(user, "business_profile", None)
+        if business and business.approval_status == BusinessProfile.ApprovalStatus.SUSPENDED:
+            business.approval_status = BusinessProfile.ApprovalStatus.APPROVED
+            business.save(update_fields=["approval_status", "updated_at"])
         return success_response(AdminUserSerializer(user).data)
 
 

@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body, #root { height: 100%; }
+body { @apply bg-canvas font-sans text-ink antialiased; }
+html[lang="am"] body { line-height: 1.6; }
+::selection { background: #06C16733; }
+.leaflet-container { font-family: inherit; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
