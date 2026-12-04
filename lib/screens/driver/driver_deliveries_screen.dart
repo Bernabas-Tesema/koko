@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -49,7 +50,7 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: !widget.embedded,
-        title: Text('Deliveries', style: DriverUi.title(size: 20)),
+        title: Text(tr('Deliveries'), style: DriverUi.title(size: 20)),
         bottom: TabBar(
           controller: _tabs,
           labelStyle: DriverUi.button(color: DriverUi.brand, size: 13),
@@ -59,9 +60,9 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
           indicatorColor: DriverUi.brand,
           indicatorWeight: 3,
           tabs: [
-            Tab(text: active == null ? 'Active' : 'Active · 1'),
+            Tab(text: active == null ? tr('Active') : tr('Active · 1')),
             Tab(text: offers.isEmpty ? 'Offers' : 'Offers · ${offers.length}'),
-            Tab(text: 'History'),
+            Tab(text: tr('History')),
           ],
         ),
       ),
@@ -71,8 +72,8 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
           active == null
               ? _EmptyPane(
                   icon: Icons.local_shipping_outlined,
-                  title: 'No active delivery',
-                  message: 'Accepted jobs appear here until completed.',
+                  title: tr('No active delivery'),
+                  message: tr('Accepted jobs appear here until completed.'),
                 )
               : ListView(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPad),
@@ -141,16 +142,16 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                   ],
                 ),
           !driver.isOnline
-              ? const _EmptyPane(
+              ? _EmptyPane(
                   icon: Icons.wifi_off_rounded,
-                  title: 'You are offline',
-                  message: 'Go online from Home to receive offers.',
+                  title: tr('You are offline'),
+                  message: tr('Go online from Home to receive offers.'),
                 )
               : offers.isEmpty
-                  ? const _EmptyPane(
+                  ? _EmptyPane(
                       icon: Icons.inbox_outlined,
-                      title: 'No offers',
-                      message: 'New nearby deliveries will show here.',
+                      title: tr('No offers'),
+                      message: tr('New nearby deliveries will show here.'),
                     )
                   : ListView.separated(
                       padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPad),
@@ -201,11 +202,11 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: DriverUi.ink,
-                                    side: const BorderSide(color: Color(0xFFE8E0D4)),
+                                    side: const BorderSide(color: Color(0xFFE8E8E8)),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                   ),
                                   child: Text(
-                                    'View request details',
+                                    tr('View request details'),
                                     style: DriverUi.button(color: DriverUi.ink, size: 13),
                                   ),
                                 ),
@@ -222,7 +223,7 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                                         minimumSize: const Size.fromHeight(46),
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                       ),
-                                      child: Text('Reject', style: DriverUi.button(color: AppColors.error, size: 14)),
+                                      child: Text(tr('Reject'), style: DriverUi.button(color: AppColors.error, size: 14)),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -242,7 +243,7 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                                         minimumSize: const Size.fromHeight(46),
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                       ),
-                                      child: Text('Accept', style: DriverUi.button(size: 14)),
+                                      child: Text(tr('Accept'), style: DriverUi.button(size: 14)),
                                     ),
                                   ),
                                 ],
@@ -253,10 +254,10 @@ class _DriverDeliveriesScreenState extends State<DriverDeliveriesScreen>
                       },
                     ),
           history.isEmpty
-              ? const _EmptyPane(
+              ? _EmptyPane(
                   icon: Icons.history,
-                  title: 'No history yet',
-                  message: 'Completed deliveries appear here.',
+                  title: tr('No history yet'),
+                  message: tr('Completed deliveries appear here.'),
                 )
               : ListView.separated(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPad),
@@ -368,9 +369,9 @@ class _EmptyPane extends StatelessWidget {
               child: Icon(icon, size: 34, color: DriverUi.brand),
             ),
             const SizedBox(height: 16),
-            Text(title, style: DriverUi.title(size: 17), textAlign: TextAlign.center),
+            Text(tr(title), style: DriverUi.title(size: 17), textAlign: TextAlign.center),
             const SizedBox(height: 6),
-            Text(message, style: DriverUi.body(color: DriverUi.muted), textAlign: TextAlign.center),
+            Text(tr(message), style: DriverUi.body(color: DriverUi.muted), textAlign: TextAlign.center),
           ],
         ),
       ),

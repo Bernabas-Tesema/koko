@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
@@ -9,7 +10,7 @@ class AppEmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
-    this.accent = const Color(0xFFF59E0B),
+    this.accent = const Color(0xFF06C167),
   });
 
   final IconData icon;
@@ -60,20 +61,18 @@ class AppEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Text(
-              title,
+            Text(tr(title),
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: const Color(0xFF222222),
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              message,
+            Text(tr(message),
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: const Color(0xFF666666),
                 fontSize: 14,
                 height: 1.5,
@@ -94,7 +93,7 @@ class AppEmptyState extends StatelessWidget {
                 ),
                 child: Text(
                   actionLabel!,
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                  style: AppText.style(fontWeight: FontWeight.w700),
                 ),
               ),
             ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -58,8 +59,8 @@ class BusinessNotificationsScreen extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
-          'Notifications',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Notifications'),
+          style: AppText.style(
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -68,8 +69,8 @@ class BusinessNotificationsScreen extends StatelessWidget {
           TextButton(
             onPressed: items.isEmpty ? null : () => biz.markAllNotificationsRead(),
             child: Text(
-              'Mark all read',
-              style: GoogleFonts.plusJakartaSans(
+              tr('Mark all read'),
+              style: AppText.style(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w700,
               ),
@@ -78,10 +79,10 @@ class BusinessNotificationsScreen extends StatelessWidget {
         ],
       ),
       body: items.isEmpty
-          ? const AppEmptyState(
+          ? AppEmptyState(
               icon: Icons.notifications_none_rounded,
-              title: 'No notifications',
-              message: 'New orders, driver updates and announcements appear here.',
+              title: tr('No notifications'),
+              message: tr('New orders, driver updates and announcements appear here.'),
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -118,7 +119,7 @@ class BusinessNotificationsScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   _labelFor(n.type),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppText.style(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.primary,
@@ -126,11 +127,11 @@ class BusinessNotificationsScreen extends StatelessWidget {
                                 ),
                                 Text(
                                   n.title,
-                                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                                  style: AppText.style(fontWeight: FontWeight.w800),
                                 ),
                                 Text(
                                   n.body,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppText.style(
                                     color: AppColors.textSecondary,
                                     fontSize: 13,
                                   ),
@@ -138,7 +139,7 @@ class BusinessNotificationsScreen extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   DateFormat('MMM d · HH:mm').format(n.createdAt),
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppText.style(
                                     fontSize: 11,
                                     color: AppColors.textHint,
                                   ),

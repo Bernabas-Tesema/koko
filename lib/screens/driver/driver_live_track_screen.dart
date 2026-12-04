@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +13,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
 
   final String? jobId;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -22,8 +23,8 @@ class DriverLiveTrackScreen extends StatelessWidget {
     final job = driver.activeDelivery;
     if (job == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Live track')),
-        body: const Center(child: Text('No active delivery')),
+        appBar: AppBar(title: Text(tr('Live track'))),
+        body: Center(child: Text(tr('No active delivery'))),
       );
     }
 
@@ -31,7 +32,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
     final etaMin = (etaKm * 4).clamp(3, 45).round();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -74,11 +75,11 @@ class DriverLiveTrackScreen extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.timelapse_rounded, size: 18, color: _orange),
+                        const Icon(Icons.timelapse_rounded, size: 18, color: _brand),
                         const SizedBox(width: 6),
                         Text(
                           'ETA $etaMin min',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             fontWeight: FontWeight.w800,
                             color: _textPrimary,
                           ),
@@ -119,7 +120,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE0D6C8),
+                        color: const Color(0xFFE2E2E2),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -129,13 +130,13 @@ class DriverLiveTrackScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: _orange.withValues(alpha: 0.12),
+                          color: _brand.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           job.status.label,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _orange,
+                          style: AppText.style(
+                            color: _brand,
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
                           ),
@@ -144,7 +145,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                       const Spacer(),
                       Text(
                         'ETB ${job.feeEtb.toStringAsFixed(0)}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                           color: _textPrimary,
@@ -155,7 +156,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     job.restaurantName,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       fontWeight: FontWeight.w800,
                       fontSize: 17,
                       color: _textPrimary,
@@ -164,7 +165,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${job.pickupAddress} → ${job.dropoffAddress}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 13,
                       height: 1.35,
@@ -174,7 +175,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                   Text(
                     '${job.customerName} · ${job.distanceKm.toStringAsFixed(1)} km · '
                     'GPS ${driver.lastGpsUpdate == null ? '—' : DateFormat('HH:mm:ss').format(driver.lastGpsUpdate!)}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 12,
                     ),
@@ -191,16 +192,16 @@ class DriverLiveTrackScreen extends StatelessWidget {
                             final opened = await openPhoneCall(phone);
                             if (!opened && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Could not open the phone app for this number'),
+                                SnackBar(
+                                  content: Text(tr('Could not open the phone app for this number')),
                                 ),
                               );
                             }
                           },
                           icon: const Icon(Icons.call_rounded),
                           label: Text(
-                            job.canShowCustomerPhone ? 'Call' : 'Call store',
-                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                            job.canShowCustomerPhone ? tr('Call') : tr('Call store'),
+                            style: AppText.style(fontWeight: FontWeight.w700),
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: _textPrimary,
@@ -217,7 +218,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: () => _advance(context, driver, job),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _orange,
+                            backgroundColor: _brand,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             minimumSize: const Size(0, 48),
@@ -227,7 +228,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
                           ),
                           child: Text(
                             _actionLabel(job.status),
-                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                            style: AppText.style(fontWeight: FontWeight.w800),
                           ),
                         ),
                       ),
@@ -259,7 +260,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
     final err = driver.advanceStatus(next);
     if (err != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err, style: GoogleFonts.plusJakartaSans())),
+        SnackBar(content: Text(err, style: AppText.style())),
       );
       return;
     }
@@ -267,7 +268,7 @@ class DriverLiveTrackScreen extends StatelessWidget {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Delivery completed', style: GoogleFonts.plusJakartaSans()),
+          content: Text(tr('Delivery completed'), style: AppText.style()),
           behavior: SnackBarBehavior.floating,
         ),
       );

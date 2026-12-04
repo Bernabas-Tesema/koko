@@ -1,13 +1,14 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 class CouponsScreen extends StatelessWidget {
   const CouponsScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _accent = Color(0xFFFF6B00);
+  static const Color _brand = Color(0xFF06C167);
+  static const Color _accent = Color(0xFF05944F);
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +29,8 @@ class CouponsScreen extends StatelessWidget {
           color: _textPrimary,
         ),
         title: Text(
-          'Coupons',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Coupons'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -45,14 +46,14 @@ class CouponsScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [_orange, _accent],
+                colors: [_brand, _accent],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x33F59E0B),
+                  color: Color(0x3306C167),
                   blurRadius: 16,
                   offset: Offset(0, 8),
                 ),
@@ -72,7 +73,7 @@ class CouponsScreen extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       item.$1,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -86,7 +87,7 @@ class CouponsScreen extends StatelessWidget {
                       children: [
                         Text(
                           item.$2,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -95,7 +96,7 @@ class CouponsScreen extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           item.$3,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: Colors.white.withValues(alpha: 0.92),
                             fontSize: 12,
                           ),
@@ -115,8 +116,8 @@ class CouponsScreen extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'Apply',
-                              style: GoogleFonts.plusJakartaSans(
+                              tr('Apply'),
+                              style: AppText.style(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),

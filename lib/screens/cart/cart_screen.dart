@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -14,9 +15,9 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
   static const Color _border = Color(0xFFE8E8E8);
 
   final _promoController = TextEditingController();
@@ -43,8 +44,8 @@ class _CartScreenState extends State<CartScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Shopping Cart',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Shopping Cart'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w800,
             fontSize: 20,
@@ -53,11 +54,11 @@ class _CartScreenState extends State<CartScreen> {
         centerTitle: true,
       ),
       body: cart.items.isEmpty
-          ? const AppEmptyState(
+          ? AppEmptyState(
               icon: Icons.shopping_bag_outlined,
-              title: 'No Cart Items',
+              title: tr('No Cart Items'),
               message:
-                  'Your basket is waiting for something delicious from Arba Minch.',
+                  tr('Your basket is waiting for something delicious from Arba Minch.'),
             )
           : Column(
               children: [
@@ -107,8 +108,8 @@ class _CartScreenState extends State<CartScreen> {
                               child: TextField(
                                 controller: _promoController,
                                 decoration: InputDecoration(
-                                  hintText: 'Promo Code',
-                                  hintStyle: GoogleFonts.plusJakartaSans(
+                                  hintText: tr('Promo Code'),
+                                  hintStyle: AppText.style(
                                     color: const Color(0xFF9E9E9E),
                                     fontSize: 14,
                                   ),
@@ -137,9 +138,8 @@ class _CartScreenState extends State<CartScreen> {
                                     SnackBar(
                                       content: Text(
                                         ok
-                                            ? 'Promo applied'
-                                            : 'Invalid promo code',
-                                        style: GoogleFonts.plusJakartaSans(),
+                                            ? tr('Promo applied') : tr('Invalid promo code'),
+                                        style: AppText.style(),
                                       ),
                                       behavior: SnackBarBehavior.floating,
                                       backgroundColor: ok
@@ -149,7 +149,7 @@ class _CartScreenState extends State<CartScreen> {
                                   );
                                 },
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: _orange,
+                                  backgroundColor: _brand,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
@@ -157,8 +157,8 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                 ),
                                 child: Text(
-                                  'Apply',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  tr('Apply'),
+                                  style: AppText.style(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -171,8 +171,8 @@ class _CartScreenState extends State<CartScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'Applied: ${cart.promoCode}',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _orange,
+                          style: AppText.style(
+                            color: _brand,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -195,25 +195,25 @@ class _CartScreenState extends State<CartScreen> {
                         child: Column(
                           children: [
                             _SummaryRow(
-                              label: 'Subtotal',
+                              label: tr('Subtotal'),
                               value: 'ETB ${cart.subtotal.toInt()}',
                             ),
                             const SizedBox(height: 10),
                             _SummaryRow(
-                              label: 'Delivery Fee',
+                              label: tr('Delivery Fee'),
                               value: 'ETB ${cart.deliveryFee.toInt()}',
                             ),
                             const SizedBox(height: 10),
                             _SummaryRow(
-                              label: 'Tax',
+                              label: tr('Tax'),
                               value: 'ETB ${cart.tax.toInt()}',
                             ),
                             if (cart.discount > 0) ...[
                               const SizedBox(height: 10),
                               _SummaryRow(
-                                label: 'Promo Discount',
+                                label: tr('Promo Discount'),
                                 value: '- ETB ${cart.discount.toInt()}',
-                                valueColor: _orange,
+                                valueColor: _brand,
                               ),
                             ],
                             const Padding(
@@ -221,7 +221,7 @@ class _CartScreenState extends State<CartScreen> {
                               child: Divider(color: _border),
                             ),
                             _SummaryRow(
-                              label: 'Total',
+                              label: tr('Total'),
                               value: 'ETB ${cart.total.toInt()}',
                               bold: true,
                             ),
@@ -247,7 +247,7 @@ class _CartScreenState extends State<CartScreen> {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _orange,
+                          backgroundColor: _brand,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -255,8 +255,8 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                         ),
                         child: Text(
-                          'Checkout',
-                          style: GoogleFonts.plusJakartaSans(
+                          tr('Checkout'),
+                          style: AppText.style(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
@@ -290,7 +290,7 @@ class _CartItemCard extends StatelessWidget {
   final VoidCallback onDecrease;
   final VoidCallback onRemove;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -322,7 +322,7 @@ class _CartItemCard extends StatelessWidget {
                 width: 72,
                 height: 72,
                 color: const Color(0xFFF3F3F3),
-                child: const Icon(Icons.fastfood, color: _orange),
+                child: const Icon(Icons.fastfood, color: _brand),
               ),
             ),
           ),
@@ -338,7 +338,7 @@ class _CartItemCard extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -358,8 +358,8 @@ class _CartItemCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'ETB ${price.toInt()}',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _orange,
+                  style: AppText.style(
+                    color: _brand,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -381,7 +381,7 @@ class _CartItemCard extends StatelessWidget {
                       ),
                       Text(
                         '$quantity',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
@@ -390,7 +390,7 @@ class _CartItemCard extends StatelessWidget {
                         onPressed: onIncrease,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        color: _orange,
+                        color: _brand,
                       ),
                     ],
                   ),
@@ -425,9 +425,8 @@ class _SummaryRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
+        Text(tr(label),
+          style: AppText.style(
             color: bold ? _textPrimary : _textSecondary,
             fontSize: bold ? 16 : 14,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
@@ -435,7 +434,7 @@ class _SummaryRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             color: valueColor ?? _textPrimary,
             fontSize: bold ? 16 : 14,
             fontWeight: bold ? FontWeight.w800 : FontWeight.w600,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
@@ -16,10 +17,10 @@ class RestaurantListingScreen extends StatefulWidget {
 }
 
 class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   final _searchController = TextEditingController();
   final Set<String> _activeFilters = {};
@@ -84,8 +85,8 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Restaurants',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Restaurants'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -112,8 +113,8 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
                 controller: _searchController,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Search restaurants...',
-                  hintStyle: GoogleFonts.plusJakartaSans(
+                  hintText: tr('Search restaurants...'),
+                  hintStyle: AppText.style(
                     color: const Color(0xFF9E9E9E),
                     fontSize: 14,
                   ),
@@ -142,9 +143,9 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
               height: 118,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF5E8),
+                color: const Color(0xFFE7F8EF),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFFFE0B2)),
+                border: Border.all(color: const Color(0xFFC6EFD8)),
               ),
               child: Row(
                 children: [
@@ -152,8 +153,8 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(left: 16),
                       child: Text(
-                        'Find your next\nfavourite meal',
-                        style: GoogleFonts.plusJakartaSans(
+                        tr('Find your next\nfavourite meal'),
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -200,15 +201,15 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: selected ? _orange : Colors.white,
+                      color: selected ? _brand : Colors.white,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: selected ? _orange : const Color(0xFFE8E8E8),
+                        color: selected ? _brand : const Color(0xFFE8E8E8),
                       ),
                     ),
                     child: Text(
                       filter,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: selected ? Colors.white : _textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -224,8 +225,8 @@ class _RestaurantListingScreenState extends State<RestaurantListingScreen> {
             child: restaurants.isEmpty
                 ? Center(
                     child: Text(
-                      'No restaurants found',
-                      style: GoogleFonts.plusJakartaSans(
+                      tr('No restaurants found'),
+                      style: AppText.style(
                         color: _textSecondary,
                       ),
                     ),
@@ -281,7 +282,7 @@ class _RestaurantGridCard extends StatelessWidget {
   final VoidCallback onFavorite;
   final VoidCallback onTap;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -319,7 +320,7 @@ class _RestaurantGridCard extends StatelessWidget {
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: const Color(0xFFF3F3F3),
-                        child: const Icon(Icons.storefront, color: _orange),
+                        child: const Icon(Icons.storefront, color: _brand),
                       ),
                     ),
                   ),
@@ -361,8 +362,8 @@ class _RestaurantGridCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'Closed',
-                          style: GoogleFonts.plusJakartaSans(
+                          tr('Closed'),
+                          style: AppText.style(
                             color: Colors.white,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -384,7 +385,7 @@ class _RestaurantGridCard extends StatelessWidget {
                       restaurant.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: _textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -395,7 +396,7 @@ class _RestaurantGridCard extends StatelessWidget {
                       restaurant.cuisine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: _textSecondary,
                         fontSize: 11,
                       ),
@@ -411,7 +412,7 @@ class _RestaurantGridCard extends StatelessWidget {
                         const SizedBox(width: 2),
                         Text(
                           restaurant.rating.toStringAsFixed(1),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: _textPrimary,
@@ -420,7 +421,7 @@ class _RestaurantGridCard extends StatelessWidget {
                         const Spacer(),
                         Text(
                           '${restaurant.deliveryTimeMin} min',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             fontSize: 10,
                             color: _textSecondary,
                           ),
@@ -430,7 +431,7 @@ class _RestaurantGridCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Min ETB ${restaurant.minOrder.toInt()}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         fontSize: 10,
                         color: _textSecondary,
                       ),
@@ -438,9 +439,9 @@ class _RestaurantGridCard extends StatelessWidget {
                     Text(
                       '${restaurant.distanceKm} km'
                       '${restaurant.freeDelivery ? ' · Free delivery' : ''}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         fontSize: 10,
-                        color: restaurant.freeDelivery ? _orange : _textSecondary,
+                        color: restaurant.freeDelivery ? _brand : _textSecondary,
                         fontWeight: restaurant.freeDelivery
                             ? FontWeight.w600
                             : FontWeight.w500,

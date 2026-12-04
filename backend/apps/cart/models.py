@@ -29,8 +29,6 @@ class CartItem(TimeStampedModel):
     customizations = models.JSONField(default=dict, blank=True)
     notes = models.CharField(max_length=255, blank=True)
 
-    class Meta:
-        unique_together = ("cart", "food")
 
     @property
     def line_total(self):

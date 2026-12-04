@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -17,10 +18,10 @@ import 'business_reviews_screen.dart';
 class BusinessProfileScreen extends StatelessWidget {
   const BusinessProfileScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +38,8 @@ class BusinessProfileScreen extends StatelessWidget {
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Profile',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Profile'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -65,11 +66,11 @@ class BusinessProfileScreen extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 34,
-                  backgroundColor: _orange.withValues(alpha: 0.15),
+                  backgroundColor: _brand.withValues(alpha: 0.15),
                   child: Text(
                     ownerName.isNotEmpty ? ownerName[0].toUpperCase() : 'R',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _orange,
+                    style: AppText.style(
+                      color: _brand,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),
@@ -82,7 +83,7 @@ class BusinessProfileScreen extends StatelessWidget {
                     children: [
                       Text(
                         ownerName,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -91,7 +92,7 @@ class BusinessProfileScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         ownerContact,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textSecondary,
                           fontSize: 13,
                         ),
@@ -105,24 +106,24 @@ class BusinessProfileScreen extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: _orange.withValues(alpha: 0.12),
+                              color: _brand.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Restaurant',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _orange,
+                              tr('Restaurant'),
+                              style: AppText.style(
+                                color: _brand,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(Icons.star_rounded, size: 16, color: _orange),
+                          const Icon(Icons.star_rounded, size: 16, color: _brand),
                           const SizedBox(width: 2),
                           Text(
                             biz.averageReviewRating.toStringAsFixed(1),
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
@@ -144,22 +145,22 @@ class BusinessProfileScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.account_balance_wallet_outlined, color: _orange),
+                const Icon(Icons.account_balance_wallet_outlined, color: _brand),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Earnings wallet',
-                        style: GoogleFonts.plusJakartaSans(
+                        tr('Earnings wallet'),
+                        style: AppText.style(
                           color: _textSecondary,
                           fontSize: 12,
                         ),
                       ),
                       Text(
                         'ETB ${biz.walletBalance.toStringAsFixed(0)}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -169,8 +170,8 @@ class BusinessProfileScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Net after commission',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('Net after commission'),
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 11,
                   ),
@@ -188,7 +189,7 @@ class BusinessProfileScreen extends StatelessWidget {
               children: [
                 _MenuTile(
                   icon: Icons.notifications_none_rounded,
-                  title: 'Notifications',
+                  title: tr('Notifications'),
                   subtitle: biz.unreadNotificationCount > 0
                       ? '${biz.unreadNotificationCount} unread'
                       : 'Orders, drivers & announcements',
@@ -208,7 +209,7 @@ class BusinessProfileScreen extends StatelessWidget {
                 ),
                 _MenuTile(
                   icon: Icons.rate_review_outlined,
-                  title: 'Customer reviews',
+                  title: tr('Customer reviews'),
                   subtitle: '${biz.reviews.length} reviews · reply & improve',
                   onTap: () => context.pushFadeSlide(
                     const BusinessReviewsScreen(),
@@ -216,16 +217,16 @@ class BusinessProfileScreen extends StatelessWidget {
                 ),
                 _MenuTile(
                   icon: Icons.local_offer_outlined,
-                  title: 'Promotions',
-                  subtitle: 'Discounts & free delivery offers',
+                  title: tr('Promotions'),
+                  subtitle: tr('Discounts & free delivery offers'),
                   onTap: () => context.pushFadeSlide(
                     const BusinessPromotionsScreen(),
                   ),
                 ),
                 _MenuTile(
                   icon: Icons.insights_outlined,
-                  title: 'Analytics',
-                  subtitle: 'Revenue & performance',
+                  title: tr('Analytics'),
+                  subtitle: tr('Revenue & performance'),
                   onTap: () => context.pushFadeSlide(
                     const BusinessAnalyticsScreen(),
                   ),
@@ -235,27 +236,27 @@ class BusinessProfileScreen extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: _orange.withValues(alpha: 0.12),
+                      color: _brand.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.event_busy_outlined, color: _orange),
+                    child: const Icon(Icons.event_busy_outlined, color: _brand),
                   ),
                   title: Text(
-                    'Temporary closure',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Temporary closure'),
+                    style: AppText.style(
                       color: _textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
-                    'Close the restaurant for a short period',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Close the restaurant for a short period'),
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 12,
                     ),
                   ),
                   value: biz.temporaryClosure,
-                  activeThumbColor: _orange,
+                  activeThumbColor: _brand,
                   onChanged: (v) => biz.setTemporaryClosure(v),
                 ),
                 SwitchListTile.adaptive(
@@ -263,21 +264,21 @@ class BusinessProfileScreen extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: _orange.withValues(alpha: 0.12),
+                      color: _brand.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.pause_circle_outline, color: _orange),
+                    child: const Icon(Icons.pause_circle_outline, color: _brand),
                   ),
                   title: Text(
-                    'Pause new orders',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Pause new orders'),
+                    style: AppText.style(
                       color: _textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(
-                    'Stop accepting new customer orders',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Stop accepting new customer orders'),
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 12,
                     ),
@@ -288,12 +289,12 @@ class BusinessProfileScreen extends StatelessWidget {
                 ),
                 _MenuTile(
                   icon: Icons.settings_outlined,
-                  title: 'Settings',
+                  title: tr('Settings'),
                   onTap: () => context.pushFadeSlide(const SettingsScreen()),
                 ),
                 _MenuTile(
                   icon: Icons.support_agent_outlined,
-                  title: 'Support',
+                  title: tr('Support'),
                   onTap: () => context.pushFadeSlide(const SupportScreen()),
                 ),
               ],
@@ -318,8 +319,8 @@ class BusinessProfileScreen extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Logout',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+              tr('Logout'),
+              style: AppText.style(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -349,14 +350,13 @@ class _MenuTile extends StatelessWidget {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+          color: const Color(0xFF06C167).withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: const Color(0xFFF59E0B)),
+        child: Icon(icon, color: const Color(0xFF06C167)),
       ),
-      title: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
+      title: Text(tr(title),
+        style: AppText.style(
           color: const Color(0xFF222222),
           fontWeight: FontWeight.w600,
         ),
@@ -365,7 +365,7 @@ class _MenuTile extends StatelessWidget {
           ? null
           : Text(
               subtitle!,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: const Color(0xFF666666),
                 fontSize: 12,
               ),

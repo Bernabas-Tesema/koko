@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -22,10 +23,10 @@ class RestaurantProfileScreen extends StatefulWidget {
 
 class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   late final TabController _tabController;
   static const _tabs = ['Popular', 'Breakfast', 'Lunch', 'Dinner', 'Drinks'];
@@ -55,7 +56,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
   Widget build(BuildContext context) {
     final restaurant = MockData.restaurantById(widget.restaurantId);
     if (restaurant == null) {
-      return const Scaffold(body: Center(child: Text('Restaurant not found')));
+      return Scaffold(body: Center(child: Text(tr('Restaurant not found'))));
     }
 
     final cart = context.watch<CartProvider>();
@@ -70,7 +71,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
       body: Stack(
         children: [
           RefreshIndicator(
-            color: _orange,
+            color: _brand,
             onRefresh: _refreshMenu,
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -106,7 +107,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                             child: Image.network(
                               restaurant.imageUrl,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(color: _orange),
+                              errorBuilder: (_, __, ___) => Container(color: _brand),
                             ),
                           ),
                         ),
@@ -136,7 +137,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(
                                   color: Colors.white,
-                                  child: const Icon(Icons.storefront, color: _orange),
+                                  child: const Icon(Icons.storefront, color: _brand),
                                 ),
                               ),
                             ),
@@ -156,7 +157,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                       children: [
                         Text(
                           restaurant.name,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textPrimary,
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
@@ -165,7 +166,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                         const SizedBox(height: 6),
                         Text(
                           restaurant.cuisine,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textSecondary,
                             fontSize: 14,
                           ),
@@ -193,7 +194,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                               iconColor: restaurant.isOpen
                                   ? const Color(0xFF22C55E)
                                   : const Color(0xFFEF4444),
-                              label: restaurant.isOpen ? 'Open' : 'Closed',
+                              label: restaurant.isOpen ? tr('Open') : tr('Closed'),
                               highlight: restaurant.isOpen,
                             ),
                           ],
@@ -207,12 +208,12 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                   delegate: _TabHeaderDelegate(tabController: _tabController, tabs: _tabs),
                 ),
                 if (foods.isEmpty)
-                  const SliverFillRemaining(
+                  SliverFillRemaining(
                     hasScrollBody: false,
                     child: AppEmptyState(
                       icon: Icons.restaurant_menu_rounded,
-                      title: 'No Food Yet',
-                      message: 'This menu section will fill up with something delicious soon.',
+                      title: tr('No Food Yet'),
+                      message: tr('This menu section will fill up with something delicious soon.'),
                     ),
                   )
                 else
@@ -233,7 +234,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                                   SnackBar(
                                     content: Text(
                                       '${food.name} added',
-                                      style: GoogleFonts.plusJakartaSans(),
+                                      style: AppText.style(),
                                     ),
                                     behavior: SnackBarBehavior.floating,
                                     backgroundColor: _textPrimary,
@@ -264,11 +265,11 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                   child: Ink(
                     height: 58,
                     decoration: BoxDecoration(
-                      color: _orange,
+                      color: _brand,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x40F59E0B),
+                          color: Color(0x4006C167),
                           blurRadius: 16,
                           offset: Offset(0, 8),
                         ),
@@ -291,7 +292,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                               ),
                               child: Text(
                                 '${cart.itemCount}',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppText.style(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -300,8 +301,8 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            'View Cart',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('View Cart'),
+                            style: AppText.style(
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -310,7 +311,7 @@ class _RestaurantProfileScreenState extends State<RestaurantProfileScreen>
                           const Spacer(),
                           Text(
                             'ETB ${cart.total.toInt()}',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -386,7 +387,7 @@ class _InfoPill extends StatelessWidget {
   final Color? iconColor;
   final bool highlight;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
 
   @override
@@ -409,10 +410,9 @@ class _InfoPill extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: iconColor ?? _textPrimary),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              color: highlight ? _orange : _textPrimary,
+          Text(tr(label),
+            style: AppText.style(
+              color: highlight ? _brand : _textPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -434,7 +434,7 @@ class _MenuFoodCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onAdd;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -463,7 +463,7 @@ class _MenuFoodCard extends StatelessWidget {
                 children: [
                   Text(
                     food.name,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -474,7 +474,7 @@ class _MenuFoodCard extends StatelessWidget {
                     food.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 12,
                       height: 1.4,
@@ -488,8 +488,8 @@ class _MenuFoodCard extends StatelessWidget {
                           'ETB ${food.price.toInt()}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _orange,
+                          style: AppText.style(
+                            color: _brand,
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
@@ -502,7 +502,7 @@ class _MenuFoodCard extends StatelessWidget {
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: _orange,
+                            color: _brand,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
@@ -527,7 +527,7 @@ class _MenuFoodCard extends StatelessWidget {
                     width: 96,
                     height: 96,
                     color: const Color(0xFFF3F3F3),
-                    child: const Icon(Icons.fastfood, color: _orange),
+                    child: const Icon(Icons.fastfood, color: _brand),
                   ),
                 ),
               ),
@@ -554,18 +554,18 @@ class _TabHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: const Color(0xFFF8F8F8),
+      color: const Color(0xFFF6F6F6),
       padding: const EdgeInsets.only(top: 12),
       child: TabBar(
         controller: tabController,
         isScrollable: true,
         tabAlignment: TabAlignment.start,
-        labelColor: const Color(0xFFF59E0B),
+        labelColor: const Color(0xFF06C167),
         unselectedLabelColor: const Color(0xFF666666),
-        indicatorColor: const Color(0xFFF59E0B),
+        indicatorColor: const Color(0xFF06C167),
         indicatorWeight: 3,
-        labelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 14),
-        unselectedLabelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w500, fontSize: 14),
+        labelStyle: AppText.style(fontWeight: FontWeight.w700, fontSize: 14),
+        unselectedLabelStyle: AppText.style(fontWeight: FontWeight.w500, fontSize: 14),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         tabs: tabs.map((t) => Tab(text: t)).toList(),
       ),

@@ -1,30 +1,47 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koko_delivery/core/api/api_client.dart';
+import 'package:koko_delivery/core/i18n/am.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/models/models.dart';
+import 'package:koko_delivery/providers/app_providers.dart';
 
-import 'package:koko_delivery/main.dart';
+FoodItem _food(String id, String restaurant, double price) => FoodItem(
+      id: id,
+      restaurantId: restaurant,
+      name: 'Food $id',
+      description: '',
+      imageUrl: '',
+      price: price,
+      rating: 4.5,
+      deliveryTimeMin: 20,
+      category: 'c',
+    );
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('tr fills placeholders and falls back to English', () {
+    expect(tr('Hungry, {name}?', {'name': 'Abel'}), 'Hungry, Abel?');
+    expect(tr('Some untranslated text'), 'Some untranslated text');
+    expect(amharic['Checkout'], isNotEmpty);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('money formats thousands', () {
+    expect(money(1250), 'ETB 1,250');
+    expect(money(99.5), 'ETB 99.50');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('DRF decimals parse from strings', () {
+    expect(asDouble('250.00'), 250);
+    expect(asInt('3'), 3);
+    expect(asDouble(null), isNull);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('a basket holds one restaurant at a time', () {
+    final cart = CartProvider();
+    expect(cart.addItem(_food('1', 'r1', 100)), isFalse);
+    expect(cart.addItem(_food('2', 'r1', 50), quantity: 2), isFalse);
+    expect(cart.subtotal, 200);
+    expect(cart.addItem(_food('3', 'r2', 80)), isTrue);
+    expect(cart.items.length, 1);
+    expect(cart.restaurantId, 'r2');
   });
 }

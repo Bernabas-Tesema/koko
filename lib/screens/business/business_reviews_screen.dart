@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -8,7 +9,7 @@ import '../../providers/business_provider.dart';
 class BusinessReviewsScreen extends StatelessWidget {
   const BusinessReviewsScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -18,13 +19,13 @@ class BusinessReviewsScreen extends StatelessWidget {
     final reviews = business.reviews;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F8F8),
+        backgroundColor: const Color(0xFFF6F6F6),
         elevation: 0,
         title: Text(
-          'Customer ratings',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Customer ratings'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -43,7 +44,7 @@ class BusinessReviewsScreen extends StatelessWidget {
               children: [
                 Text(
                   business.averageReviewRating.toStringAsFixed(1),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     fontSize: 40,
                     fontWeight: FontWeight.w800,
                     color: _textPrimary,
@@ -68,7 +69,7 @@ class BusinessReviewsScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       '${reviews.length} reviews · ${business.ratingCount} total',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: _textSecondary,
                         fontSize: 13,
                       ),
@@ -95,7 +96,7 @@ class BusinessReviewsScreen extends StatelessWidget {
                       Expanded(
                         child: Text(
                           r.customerName,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             fontWeight: FontWeight.w700,
                             color: _textPrimary,
                           ),
@@ -103,7 +104,7 @@ class BusinessReviewsScreen extends StatelessWidget {
                       ),
                       Text(
                         DateFormat('MMM d').format(r.createdAt),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textSecondary,
                           fontSize: 12,
                         ),
@@ -125,8 +126,8 @@ class BusinessReviewsScreen extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           r.foodName!,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _orange,
+                          style: AppText.style(
+                            color: _brand,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -137,7 +138,7 @@ class BusinessReviewsScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     r.comment,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textSecondary,
                       height: 1.4,
                     ),
@@ -148,12 +149,12 @@ class BusinessReviewsScreen extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8F8F8),
+                        color: const Color(0xFFF6F6F6),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         'Your reply: ${r.reply}',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 13,
                         ),
@@ -164,9 +165,9 @@ class BusinessReviewsScreen extends StatelessWidget {
                     TextButton(
                       onPressed: () => _reply(context, r.id),
                       child: Text(
-                        'Reply',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _orange,
+                        tr('Reply'),
+                        style: AppText.style(
+                          color: _brand,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -186,15 +187,15 @@ class BusinessReviewsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Reply to review', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        title: Text(tr('Reply to review'), style: AppText.style(fontWeight: FontWeight.w700)),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(hintText: 'Write a polite reply'),
+          decoration: InputDecoration(hintText: tr('Write a polite reply')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Send'))),
         ],
       ),
     );

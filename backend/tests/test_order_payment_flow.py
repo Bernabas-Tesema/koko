@@ -310,3 +310,26 @@ def test_admin_console_endpoints(api_client, world, roles, django_capture_on_com
     assert detail["items"][0]["food_name"] == "Shiro"
     # non-admins are blocked
     assert _client_for(api_client, world["owner"]).get("/api/v1/admin/dashboard/").status_code == 403
+
+
+@pytest.mark.django_db
+def test_cart_prices_extras_server_side(api_client, world):
+    from apps.foods.models import FoodExtra
+
+    food = world["food"]
+    customer_client = _client_for(api_client, world["customer"].user)
+
+    cheese = FoodExtra.objects.create(food=food, name="Cheese", price=30)
+    hidden = FoodExtra.objects.create(food=food, name="Gone", price=99, is_available=False)
+    res = customer_client.post(
+        "/api/v1/cart/items/",
+        {"food_id": str(food.id), "quantity": 2, "customizations": {"extras": [str(cheese.id), str(hidden.id)]}},
+        format="json",
+    )
+    assert res.status_code == 201, res.content
+    line = res.json()["data"]["items"][0]
+    assert line["customizations"]["extras"] == [str(cheese.id)]
+    assert float(line["unit_price"]) == float(food.effective_price) + 30
+    # A plain portion of the same food is a separate line.
+    customer_client.post("/api/v1/cart/items/", {"food_id": str(food.id), "quantity": 1}, format="json")
+    assert len(customer_client.get("/api/v1/cart/").json()["data"]["items"]) == 2

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -15,10 +16,10 @@ class DriverEditProfileScreen extends StatefulWidget {
 }
 
 class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
@@ -64,8 +65,8 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
         backgroundColor: const Color(0xFF22C55E),
         behavior: SnackBarBehavior.floating,
         content: Text(
-          'Profile updated',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          tr('Profile updated'),
+          style: AppText.style(fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -85,8 +86,8 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Edit profile',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Edit profile'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -103,19 +104,19 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: _orange.withValues(alpha: 0.1),
+                  color: _brand.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  'This login was issued by KOKO admin. You can update your name and vehicle details. Phone stays linked to your driver account.',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('This login was issued by KOKO admin. You can update your name and vehicle details. Phone stays linked to your driver account.'),
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 13,
                     height: 1.4,
                   ),
                 ),
               ),
-            Text('Full name', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Full name'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _nameController,
@@ -123,7 +124,7 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
               decoration: _decoration('Your name'),
             ),
             const SizedBox(height: 14),
-            Text('Phone (admin)', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Phone (admin)'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               initialValue: phone,
@@ -131,7 +132,7 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
               decoration: _decoration(phone),
             ),
             const SizedBox(height: 14),
-            Text('Vehicle type', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Vehicle type'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               isExpanded: true,
@@ -147,7 +148,7 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
               decoration: _decoration(null),
             ),
             const SizedBox(height: 14),
-            Text('Plate number', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Plate number'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _plateController,
@@ -158,7 +159,7 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
               decoration: _decoration('AM-3-4521'),
             ),
             const SizedBox(height: 14),
-            Text('License number', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('License number'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _licenseController,
@@ -170,14 +171,14 @@ class _DriverEditProfileScreenState extends State<DriverEditProfileScreen> {
               child: ElevatedButton(
                 onPressed: _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _orange,
+                  backgroundColor: _brand,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: Text(
-                  'Save profile',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 16),
+                  tr('Save profile'),
+                  style: AppText.style(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),
             ),

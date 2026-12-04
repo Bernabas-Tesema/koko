@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../core/auth/social_sign_in.dart';
@@ -46,13 +47,13 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
   void _show(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(tr(message))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = GoogleFonts.plusJakartaSans(
+    final textStyle = AppText.style(
       color: _text,
       fontSize: 14,
       fontWeight: FontWeight.w700,
@@ -72,7 +73,7 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                'or continue with',
+                tr('or continue with'),
                 style: textStyle.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -90,7 +91,7 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : () => _continue(SocialSignIn.google),
                 icon: const FaIcon(FontAwesomeIcons.google, size: 17),
-                label: Text('Google', style: textStyle),
+                label: Text(tr('Google'), style: textStyle),
                 style: style,
               ),
             ),
@@ -99,7 +100,7 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : () => _continue(SocialSignIn.apple),
                 icon: const FaIcon(FontAwesomeIcons.apple, size: 18),
-                label: Text('Apple', style: textStyle),
+                label: Text(tr('Apple'), style: textStyle),
                 style: style,
               ),
             ),

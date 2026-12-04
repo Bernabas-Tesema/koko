@@ -1,7 +1,8 @@
 ﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import '../../core/navigation/app_transitions.dart';
 import '../../widgets/state_widgets.dart';
@@ -17,24 +18,24 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen> {
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   bool _loading = true;
 
-  final List<_MessageGroup> _groups = const [
+  final List<_MessageGroup> _groups = [
     _MessageGroup(
       date: 'Today',
       messages: [
         _MessageItem(
-          title: 'Order Updates',
-          body: 'Your order from Lake View Kitchen is now being prepared.',
+          title: tr('Order Updates'),
+          body: tr('Your order from Lake View Kitchen is now being prepared.'),
           time: '11:42 AM',
           unread: true,
           icon: Icons.delivery_dining_rounded,
         ),
         _MessageItem(
-          title: 'System Message',
-          body: 'KOKO Delivery is now available in more areas around Arba Minch.',
+          title: tr('System Message'),
+          body: tr('KOKO Delivery is now available in more areas around Arba Minch.'),
           time: '10:15 AM',
           unread: false,
           icon: Icons.info_outline_rounded,
@@ -45,15 +46,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
       date: 'Yesterday',
       messages: [
         _MessageItem(
-          title: 'Promotions',
-          body: 'Get 10% off today with coupon code KOKO10.',
+          title: tr('Promotions'),
+          body: tr('Get 10% off today with coupon code KOKO10.'),
           time: '6:20 PM',
           unread: true,
           icon: Icons.local_offer_outlined,
         ),
         _MessageItem(
-          title: 'Order Updates',
-          body: 'Your Secha Burger House order was delivered successfully.',
+          title: tr('Order Updates'),
+          body: tr('Your Secha Burger House order was delivered successfully.'),
           time: '2:08 PM',
           unread: false,
           icon: Icons.check_circle_outline_rounded,
@@ -83,8 +84,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Notifications',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Notifications'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -94,11 +95,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
       body: _loading
           ? const OrdersSkeleton()
           : _groups.isEmpty
-              ? const AppEmptyState(
+              ? AppEmptyState(
                   icon: Icons.notifications_none_rounded,
-                  title: 'No Notifications',
+                  title: tr('No Notifications'),
                   message:
-                      'Order updates, promotions, and system messages will show up here.',
+                      tr('Order updates, promotions, and system messages will show up here.'),
                 )
               : ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -110,7 +111,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           padding: const EdgeInsets.only(bottom: 10, top: 8),
                           child: Text(
                             group.date,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               color: _textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -131,7 +132,7 @@ class _NotificationCard extends StatelessWidget {
 
   final _MessageItem message;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -158,10 +159,10 @@ class _NotificationCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: _orange.withValues(alpha: 0.12),
+              color: _brand.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(message.icon, color: _orange, size: 22),
+            child: Icon(message.icon, color: _brand, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -173,7 +174,7 @@ class _NotificationCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         message.title,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -185,7 +186,7 @@ class _NotificationCard extends StatelessWidget {
                         width: 9,
                         height: 9,
                         decoration: const BoxDecoration(
-                          color: _orange,
+                          color: _brand,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -194,7 +195,7 @@ class _NotificationCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   message.body,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 13,
                     height: 1.45,
@@ -214,13 +215,13 @@ class _NotificationCard extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.delivery_dining_rounded, size: 16),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _orange,
+                        backgroundColor: _brand,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       label: Text(
-                        'Track delivery',
-                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 12),
+                        tr('Track delivery'),
+                        style: AppText.style(fontWeight: FontWeight.w800, fontSize: 12),
                       ),
                     ),
                   ),
@@ -228,7 +229,7 @@ class _NotificationCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   message.time,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

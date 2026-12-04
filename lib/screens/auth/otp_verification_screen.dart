@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -28,7 +29,7 @@ class OtpVerificationScreen extends StatefulWidget {
 }
 
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
   static const Color _inputFill = Color(0xFFF3F3F3);
@@ -110,7 +111,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     if (_code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Enter the 6-digit code', style: GoogleFonts.plusJakartaSans()),
+          content: Text(tr('Enter the 6-digit code'), style: AppText.style()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -135,7 +136,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          content: Text(e.message, style: AppText.style()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -165,7 +166,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             debugCode == null
                 ? 'OTP resent to ${AuthProvider.displayPhone(widget.phone)}'
                 : 'OTP resent (debug: $debugCode)',
-            style: GoogleFonts.plusJakartaSans(),
+            style: AppText.style(),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: _textPrimary,
@@ -175,7 +176,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          content: Text(e.message, style: AppText.style()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -204,8 +205,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Verification',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Verification'),
+                style: AppText.style(
                   color: _textPrimary,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
@@ -214,8 +215,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Enter the 6-digit SMS code. It expires in 5 minutes.',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Enter the 6-digit SMS code. It expires in 5 minutes.'),
+                style: AppText.style(
                   color: _textSecondary,
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
@@ -225,8 +226,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               const SizedBox(height: 6),
               Text(
                 'Sent to ${AuthProvider.displayPhone(widget.phone)}',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _orange,
+                style: AppText.style(
+                  color: _brand,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -235,7 +236,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Debug OTP: $_debugCode',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -256,7 +257,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       textAlign: TextAlign.center,
                       keyboardType: TextInputType.number,
                       maxLength: 1,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: _textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -276,14 +277,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide(
-                            color: filled ? _orange : Colors.transparent,
+                            color: filled ? _brand : Colors.transparent,
                             width: 1.4,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
-                            color: _orange,
+                            color: _brand,
                             width: 1.6,
                           ),
                         ),
@@ -299,7 +300,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   _secondsLeft > 0
                       ? 'Resend code in $_timerLabel'
                       : 'Didn’t get the code?',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -311,12 +312,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 child: TextButton(
                   onPressed: _secondsLeft == 0 ? _resend : null,
                   style: TextButton.styleFrom(
-                    foregroundColor: _orange,
+                    foregroundColor: _brand,
                     disabledForegroundColor: const Color(0xFFBDBDBD),
                   ),
                   child: Text(
-                    'Resend OTP',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Resend OTP'),
+                    style: AppText.style(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -330,9 +331,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 child: ElevatedButton(
                   onPressed: _loading ? null : _verify,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: _orange.withValues(alpha: 0.65),
+                    disabledBackgroundColor: _brand.withValues(alpha: 0.65),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -348,8 +349,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           ),
                         )
                       : Text(
-                          'Verify',
-                          style: GoogleFonts.plusJakartaSans(
+                          tr('Verify'),
+                          style: AppText.style(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),

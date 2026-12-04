@@ -1,7 +1,8 @@
 ﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
@@ -19,10 +20,10 @@ class FavoritesTab extends StatefulWidget {
 
 class _FavoritesTabState extends State<FavoritesTab>
     with SingleTickerProviderStateMixin {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFFFFBF5);
+  static const Color _background = Color(0xFFF6F6F6);
 
   late final TabController _tabController;
   bool _loading = true;
@@ -61,8 +62,8 @@ class _FavoritesTabState extends State<FavoritesTab>
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Favorites',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Favorites'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w800,
             fontSize: 22,
@@ -81,21 +82,21 @@ class _FavoritesTabState extends State<FavoritesTab>
               child: TabBar(
                 controller: _tabController,
                 indicator: BoxDecoration(
-                  color: _orange,
+                  color: _brand,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 dividerColor: Colors.transparent,
                 labelColor: Colors.white,
                 unselectedLabelColor: _textSecondary,
-                labelStyle: GoogleFonts.plusJakartaSans(
+                labelStyle: AppText.style(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
-                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                unselectedLabelStyle: AppText.style(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
-                tabs: const [Tab(text: 'Restaurants'), Tab(text: 'Foods')],
+                tabs: [Tab(text: tr('Restaurants')), Tab(text: tr('Foods'))],
               ),
             ),
           ),
@@ -111,11 +112,11 @@ class _FavoritesTabState extends State<FavoritesTab>
             )
           : _tabController.index == 0
               ? favoriteRestaurants.isEmpty
-                  ? const AppEmptyState(
+                  ? AppEmptyState(
                       icon: Icons.favorite_border_rounded,
-                      title: 'No Favorites',
+                      title: tr('No Favorites'),
                       message:
-                          'Save the restaurants you love and find them quickly here.',
+                          tr('Save the restaurants you love and find them quickly here.'),
                     )
                   : GridView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
@@ -132,11 +133,11 @@ class _FavoritesTabState extends State<FavoritesTab>
                       },
                     )
               : favoriteFoods.isEmpty
-                  ? const AppEmptyState(
+                  ? AppEmptyState(
                       icon: Icons.fastfood_rounded,
-                      title: 'No Favorites',
+                      title: tr('No Favorites'),
                       message:
-                          'Tap the heart on tasty dishes to keep them in your favorites.',
+                          tr('Tap the heart on tasty dishes to keep them in your favorites.'),
                     )
                   : GridView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
@@ -161,7 +162,7 @@ class _FavoriteRestaurantCard extends StatelessWidget {
 
   final dynamic restaurant;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -235,7 +236,7 @@ class _FavoriteRestaurantCard extends StatelessWidget {
                     restaurant.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -246,7 +247,7 @@ class _FavoriteRestaurantCard extends StatelessWidget {
                     restaurant.cuisine,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 11,
                     ),
@@ -254,8 +255,8 @@ class _FavoriteRestaurantCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     restaurant.freeDelivery ? 'Free Delivery' : 'ETB ${restaurant.deliveryFee.toInt()}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _orange,
+                    style: AppText.style(
+                      color: _brand,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -275,7 +276,7 @@ class _FavoriteFoodCard extends StatelessWidget {
 
   final dynamic food;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
 
   @override
@@ -349,7 +350,7 @@ class _FavoriteFoodCard extends StatelessWidget {
                   food.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -360,8 +361,8 @@ class _FavoriteFoodCard extends StatelessWidget {
                   children: [
                     Text(
                       'ETB ${food.price.toInt()}',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: _orange,
+                      style: AppText.style(
+                        color: _brand,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -372,12 +373,12 @@ class _FavoriteFoodCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: _orange,
+                          color: _brand,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          'Quick Add',
-                          style: GoogleFonts.plusJakartaSans(
+                          tr('Quick Add'),
+                          style: AppText.style(
                             color: Colors.white,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,

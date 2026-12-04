@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -24,7 +25,7 @@ class OrderSuccessScreen extends StatefulWidget {
 
 class _OrderSuccessScreenState extends State<OrderSuccessScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -71,9 +72,9 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
               ),
               const SizedBox(height: 24),
               Text(
-                'Order Successfully Placed',
+                tr('Order Successfully Placed'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textPrimary,
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
@@ -84,7 +85,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
               Text(
                 '${widget.restaurantName} has the order. They accept it, cook it, then a driver brings it to you.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textSecondary,
                   fontSize: 14,
                   height: 1.5,
@@ -95,21 +96,21 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF7EB),
+                  color: const Color(0xFFE7F8EF),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _orange.withValues(alpha: 0.25)),
+                  border: Border.all(color: _brand.withValues(alpha: 0.25)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.access_time_rounded, color: _orange),
+                    const Icon(Icons.access_time_rounded, color: _brand),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Estimated delivery',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Estimated delivery'),
+                            style: AppText.style(
                               color: _textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -117,8 +118,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '30 minutes',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('30 minutes'),
+                            style: AppText.style(
                               color: _textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -130,8 +131,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     if (widget.total > 0)
                       Text(
                         'ETB ${widget.total.toInt()}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _orange,
+                        style: AppText.style(
+                          color: _brand,
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
@@ -151,7 +152,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -159,8 +160,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     ),
                   ),
                   child: Text(
-                    'Track delivery',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Track delivery'),
+                    style: AppText.style(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -186,8 +187,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     ),
                   ),
                   child: Text(
-                    'Back Home',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Back Home'),
+                    style: AppText.style(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),

@@ -1,8 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -18,10 +19,10 @@ class BusinessMenuScreen extends StatefulWidget {
 }
 
 class _BusinessMenuScreenState extends State<BusinessMenuScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   final _searchController = TextEditingController();
   String _query = '';
@@ -48,8 +49,8 @@ class _BusinessMenuScreenState extends State<BusinessMenuScreen> {
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Menu',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Menu'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -62,12 +63,12 @@ class _BusinessMenuScreenState extends State<BusinessMenuScreen> {
           onPressed: () async {
             await context.pushFadeSlide(const BusinessAddMenuItemScreen());
           },
-          backgroundColor: _orange,
+          backgroundColor: _brand,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.add_rounded),
           label: Text(
-            'Add menu item',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+            tr('Add menu item'),
+            style: AppText.style(fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -78,10 +79,10 @@ class _BusinessMenuScreenState extends State<BusinessMenuScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (v) => setState(() => _query = v.trim()),
-              style: GoogleFonts.plusJakartaSans(color: _textPrimary),
+              style: AppText.style(color: _textPrimary),
               decoration: InputDecoration(
-                hintText: 'Search menu items…',
-                hintStyle: GoogleFonts.plusJakartaSans(color: _textSecondary),
+                hintText: tr('Search menu items…'),
+                hintStyle: AppText.style(color: _textSecondary),
                 prefixIcon: const Icon(Icons.search_rounded, color: _textSecondary),
                 filled: true,
                 fillColor: Colors.white,
@@ -97,10 +98,9 @@ class _BusinessMenuScreenState extends State<BusinessMenuScreen> {
             child: items.isEmpty
                 ? AppEmptyState(
                     icon: Icons.restaurant_menu_outlined,
-                    title: 'No menu items yet',
+                    title: tr('No menu items yet'),
                     message: _query.isEmpty
-                        ? 'Tap Add menu item to create your first dish.'
-                        : 'Try a different search term.',
+                        ? tr('Tap Add menu item to create your first dish.') : tr('Try a different search term.'),
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
@@ -122,7 +122,7 @@ class BusinessAddMenuItemScreen extends StatefulWidget {
 }
 
 class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -159,7 +159,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not open gallery: $e', style: GoogleFonts.plusJakartaSans()),
+          content: Text('Could not open gallery: $e', style: AppText.style()),
           backgroundColor: const Color(0xFFEF4444),
           behavior: SnackBarBehavior.floating,
         ),
@@ -186,7 +186,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Menu item added', style: GoogleFonts.plusJakartaSans()),
+        content: Text(tr('Menu item added'), style: AppText.style()),
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF22C55E),
       ),
@@ -196,13 +196,13 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F8F8),
+        backgroundColor: const Color(0xFFF6F6F6),
         elevation: 0,
         title: Text(
-          'Add menu item',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, color: _textPrimary),
+          tr('Add menu item'),
+          style: AppText.style(fontWeight: FontWeight.w700, color: _textPrimary),
         ),
       ),
       body: Form(
@@ -224,19 +224,19 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
                     ? Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add_photo_alternate_outlined, size: 40, color: _orange),
+                          Icon(Icons.add_photo_alternate_outlined, size: 40, color: _brand),
                           const SizedBox(height: 8),
                           Text(
-                            _picking ? 'Opening gallery…' : 'Add food photo from gallery',
-                            style: GoogleFonts.plusJakartaSans(
+                            _picking ? tr('Opening gallery…') : tr('Add food photo from gallery'),
+                            style: AppText.style(
                               fontWeight: FontWeight.w700,
                               color: _textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Opens your device file manager / photos',
-                            style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 12),
+                            tr('Opens your device file manager / photos'),
+                            style: AppText.style(color: _textSecondary, fontSize: 12),
                           ),
                         ],
                       )
@@ -267,7 +267,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
                               ),
                               child: Text(
                                 _image!.name,
-                                style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 11),
+                                style: AppText.style(color: Colors.white, fontSize: 11),
                               ),
                             ),
                           ),
@@ -276,7 +276,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Food name *', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Food name *'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _nameCtrl,
@@ -284,7 +284,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               decoration: _dec('KOKO Special Burger'),
             ),
             const SizedBox(height: 14),
-            Text('Price (ETB) *', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Price (ETB) *'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _priceCtrl,
@@ -297,7 +297,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               decoration: _dec('280'),
             ),
             const SizedBox(height: 14),
-            Text('Category *', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Category *'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               isExpanded: true,
@@ -313,7 +313,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               decoration: _dec(null),
             ),
             const SizedBox(height: 14),
-            Text('Description', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Description'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _descCtrl,
@@ -321,7 +321,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               decoration: _dec('Ingredients, taste, portion…'),
             ),
             const SizedBox(height: 14),
-            Text('Prep time (minutes)', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Prep time (minutes)'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: _prepCtrl,
@@ -329,7 +329,7 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               decoration: _dec('15'),
             ),
             const SizedBox(height: 14),
-            Text('Optional extras', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+            Text(tr('Optional extras'), style: AppText.style(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -363,14 +363,14 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
                       _extraPriceCtrl.clear();
                     });
                   },
-                  icon: const Icon(Icons.add_circle, color: Color(0xFFF59E0B)),
+                  icon: const Icon(Icons.add_circle, color: Color(0xFF06C167)),
                 ),
               ],
             ),
             for (final e in _extras)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(e.name, style: GoogleFonts.plusJakartaSans()),
+                title: Text(e.name, style: AppText.style()),
                 trailing: Text('ETB ${e.price.toStringAsFixed(0)}'),
               ),
             const SizedBox(height: 28),            SizedBox(
@@ -378,14 +378,14 @@ class _BusinessAddMenuItemScreenState extends State<BusinessAddMenuItemScreen> {
               child: ElevatedButton(
                 onPressed: _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _orange,
+                  backgroundColor: _brand,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: Text(
-                  'Save to menu',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 16),
+                  tr('Save to menu'),
+                  style: AppText.style(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),
             ),
@@ -462,7 +462,7 @@ class _MenuFoodCard extends StatelessWidget {
 
   final BusinessMenuItem item;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -478,7 +478,7 @@ class _MenuFoodCard extends StatelessWidget {
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => Container(
         color: const Color(0xFFF3F3F3),
-        child: const Icon(Icons.restaurant_rounded, color: _orange),
+        child: const Icon(Icons.restaurant_rounded, color: _brand),
       ),
     );
   }
@@ -499,8 +499,8 @@ class _MenuFoodCard extends StatelessWidget {
           children: [
             Center(
               child: Text(
-                'Customer preview',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+                tr('Customer preview'),
+                style: AppText.style(fontWeight: FontWeight.w800, fontSize: 16),
               ),
             ),
             const SizedBox(height: 12),
@@ -509,16 +509,16 @@ class _MenuFoodCard extends StatelessWidget {
               child: SizedBox(height: 160, width: double.infinity, child: _thumb()),
             ),
             const SizedBox(height: 12),
-            Text(item.name, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 18)),
+            Text(item.name, style: AppText.style(fontWeight: FontWeight.w800, fontSize: 18)),
             Text(
               'ETB ${item.price.toStringAsFixed(0)} · ${item.prepMinutes} min',
-              style: GoogleFonts.plusJakartaSans(color: _orange, fontWeight: FontWeight.w700),
+              style: AppText.style(color: _brand, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            Text(item.description, style: GoogleFonts.plusJakartaSans(color: _textSecondary)),
+            Text(item.description, style: AppText.style(color: _textSecondary)),
             if (item.extras.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text('Extras', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+              Text(tr('Extras'), style: AppText.style(fontWeight: FontWeight.w700)),
               for (final e in item.extras)
                 Text('· ${e.name} (+ETB ${e.price.toStringAsFixed(0)})'),
             ],
@@ -526,8 +526,8 @@ class _MenuFoodCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Temporarily out of stock',
-                  style: GoogleFonts.plusJakartaSans(color: const Color(0xFFEF4444), fontWeight: FontWeight.w700),
+                  tr('Temporarily out of stock'),
+                  style: AppText.style(color: const Color(0xFFEF4444), fontWeight: FontWeight.w700),
                 ),
               ),
           ],
@@ -551,22 +551,22 @@ class _MenuFoodCard extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text('Edit food', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          title: Text(tr('Edit food'), style: AppText.style(fontWeight: FontWeight.w700)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+                TextField(controller: nameCtrl, decoration: InputDecoration(labelText: tr('Name'))),
                 TextField(
                   controller: priceCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Price (ETB)'),
+                  decoration: InputDecoration(labelText: tr('Price (ETB)')),
                 ),
-                TextField(controller: descCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'Description')),
+                TextField(controller: descCtrl, maxLines: 2, decoration: InputDecoration(labelText: tr('Description'))),
                 TextField(
                   controller: prepCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Prep minutes'),
+                  decoration: InputDecoration(labelText: tr('Prep minutes')),
                 ),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
@@ -579,11 +579,11 @@ class _MenuFoodCard extends StatelessWidget {
                       ),
                   ],
                   onChanged: (v) => setLocal(() => category = v ?? category),
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: tr('Category')),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Out of stock'),
+                  title: Text(tr('Out of stock')),
                   value: outOfStock,
                   onChanged: (v) => setLocal(() => outOfStock = v),
                 ),
@@ -591,7 +591,7 @@ class _MenuFoodCard extends StatelessWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
             FilledButton(
               onPressed: () {
                 biz.updateFood(
@@ -606,7 +606,7 @@ class _MenuFoodCard extends StatelessWidget {
                 );
                 Navigator.pop(ctx);
               },
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -642,7 +642,7 @@ class _MenuFoodCard extends StatelessWidget {
               children: [
                 Text(
                   item.name,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textPrimary,
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
@@ -651,12 +651,12 @@ class _MenuFoodCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${item.category} · ETB ${item.price.toStringAsFixed(0)} · ${item.prepMinutes} min',
-                  style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 12),
+                  style: AppText.style(color: _textSecondary, fontSize: 12),
                 ),
                 if (item.isOutOfStock)
                   Text(
-                    'Out of stock',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Out of stock'),
+                    style: AppText.style(
                       color: const Color(0xFFEF4444),
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -674,26 +674,26 @@ class _MenuFoodCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        item.isAvailable ? 'Available' : 'Hidden',
+                        item.isAvailable ? tr('Available') : tr('Hidden'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700),
+                        style: AppText.style(fontSize: 12, fontWeight: FontWeight.w700),
                       ),
                     ),
                     _MenuIconButton(
-                      tooltip: 'Preview',
+                      tooltip: tr('Preview'),
                       onPressed: () => _preview(context),
                       icon: Icons.visibility_rounded,
-                      color: _orange,
+                      color: _brand,
                     ),
                     _MenuIconButton(
-                      tooltip: 'Edit',
+                      tooltip: tr('Edit'),
                       onPressed: () => _edit(context, biz),
                       icon: Icons.edit_rounded,
                       color: _textSecondary,
                     ),
                     _MenuIconButton(
-                      tooltip: 'Deactivate',
+                      tooltip: tr('Deactivate'),
                       onPressed: () => biz.deactivateFood(item.id),
                       icon: Icons.delete_rounded,
                       color: const Color(0xFFEF4444),

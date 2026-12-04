@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:latlong2/latlong.dart';
 
 /// Shared OpenStreetMap live-track view for customer, restaurant, and driver.
@@ -39,7 +40,7 @@ class LiveTrackMap extends StatefulWidget {
 
 class _LiveTrackMapState extends State<LiveTrackMap>
     with SingleTickerProviderStateMixin {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const String _streetTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const String _satelliteTiles =
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
@@ -157,8 +158,7 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                       attributions: [
                         TextSourceAttribution(
                           _satellite
-                              ? 'Esri, Maxar, Earthstar Geographics'
-                              : 'OpenStreetMap contributors',
+                              ? tr('Esri, Maxar, Earthstar Geographics') : tr('OpenStreetMap contributors'),
                         ),
                       ],
                     ),
@@ -166,7 +166,7 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                       polylines: [
                         Polyline(
                           points: _route,
-                          color: _orange.withValues(alpha: 0.85),
+                          color: _brand.withValues(alpha: 0.85),
                           strokeWidth: 4.5,
                         ),
                       ],
@@ -209,7 +209,7 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                                             height: 42 + t * 14,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: _orange.withValues(
+                                              color: _brand.withValues(
                                                 alpha: 0.22 - t * 0.12,
                                               ),
                                             ),
@@ -220,13 +220,13 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                                     },
                                     child: const _Pin(
                                       icon: Icons.delivery_dining_rounded,
-                                      color: _orange,
+                                      color: _brand,
                                       size: 52,
                                     ),
                                   )
                                 : const _Pin(
                                     icon: Icons.delivery_dining_rounded,
-                                    color: _orange,
+                                    color: _brand,
                                     size: 52,
                                   ),
                           ),
@@ -257,8 +257,8 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              _satellite ? 'Map' : 'Satellite',
-                              style: GoogleFonts.plusJakartaSans(
+                              _satellite ? tr('Map') : tr('Satellite'),
+                              style: AppText.style(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFF222222),
@@ -283,11 +283,11 @@ class _LiveTrackMapState extends State<LiveTrackMap>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _LegendDot(color: const Color(0xFF222222), label: 'Store'),
+                          _LegendDot(color: const Color(0xFF222222), label: tr('Store')),
                           const SizedBox(width: 10),
-                          _LegendDot(color: _orange, label: 'Driver'),
+                          _LegendDot(color: _brand, label: tr('Driver')),
                           const SizedBox(width: 10),
-                          _LegendDot(color: const Color(0xFF22C55E), label: 'You'),
+                          _LegendDot(color: const Color(0xFF22C55E), label: tr('You')),
                         ],
                       ),
                     ),
@@ -347,9 +347,8 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
+        Text(tr(label),
+          style: AppText.style(
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: const Color(0xFF222222),

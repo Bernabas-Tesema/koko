@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import 'app_colors.dart';
 
@@ -8,7 +8,7 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData get light {
-    final baseText = GoogleFonts.plusJakartaSansTextTheme();
+    final baseText = AppText.textTheme();
 
     return ThemeData(
       useMaterial3: true,
@@ -16,12 +16,15 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         primary: AppColors.primary,
-        secondary: AppColors.accent,
+        secondary: AppColors.ink,
         surface: AppColors.surface,
         error: AppColors.error,
         brightness: Brightness.light,
       ),
       scaffoldBackgroundColor: AppColors.background,
+      fontFamily: AppText.family,
+      fontFamilyFallback: AppText.fallback,
+      splashFactory: InkSparkle.splashFactory,
       textTheme: baseText.copyWith(
         displayLarge: baseText.displayLarge?.copyWith(
           color: AppColors.textPrimary,
@@ -81,7 +84,7 @@ class AppTheme {
         foregroundColor: AppColors.textPrimary,
         centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
-        titleTextStyle: GoogleFonts.plusJakartaSans(
+        titleTextStyle: AppText.style(
           color: AppColors.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -89,14 +92,14 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size(double.infinity, 56),
+          minimumSize: const Size(double.infinity, 54),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: GoogleFonts.plusJakartaSans(
+          textStyle: AppText.style(
             fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
@@ -105,12 +108,12 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
-          minimumSize: const Size(double.infinity, 56),
+          minimumSize: const Size(double.infinity, 54),
           side: const BorderSide(color: AppColors.border, width: 1.2),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: GoogleFonts.plusJakartaSans(
+          textStyle: AppText.style(
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -130,22 +133,22 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.ink, width: 1.5),
         ),
-        hintStyle: GoogleFonts.plusJakartaSans(
+        hintStyle: AppText.style(
           color: AppColors.textHint,
           fontSize: 14,
         ),
-        labelStyle: GoogleFonts.plusJakartaSans(
+        labelStyle: AppText.style(
           color: AppColors.textSecondary,
           fontSize: 14,
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.primary,
-        selectedColor: AppColors.accent,
-        labelStyle: GoogleFonts.plusJakartaSans(
-          color: Colors.white,
+        backgroundColor: AppColors.inputFill,
+        selectedColor: AppColors.ink,
+        labelStyle: AppText.style(
+          color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
           fontSize: 13,
         ),
@@ -164,7 +167,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
-        selectedItemColor: AppColors.primary,
+        selectedItemColor: AppColors.ink,
         unselectedItemColor: AppColors.textHint,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
@@ -172,6 +175,49 @@ class AppTheme {
         showUnselectedLabels: true,
       ),
       dividerColor: AppColors.border,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.ink,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(64, 50),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: AppText.style(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          textStyle: AppText.style(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.primary : AppColors.border,
+        ),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.ink),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.ink,
+        contentTextStyle: AppText.style(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        showDragHandle: true,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: AppColors.primarySoft,
+        labelTextStyle: WidgetStateProperty.all(AppText.style(fontSize: 12, fontWeight: FontWeight.w600)),
+      ),
     );
   }
 }

@@ -12,7 +12,7 @@ class MockData {
     address: 'Secha, near Arba Minch University',
   );
 
-  static const categories = [
+  static List<FoodCategory> categories = const [
     FoodCategory(
       id: 'ethiopian',
       name: 'Traditional',
@@ -57,7 +57,7 @@ class MockData {
     ),
   ];
 
-  static const restaurants = [
+  static List<Restaurant> restaurants = const [
     Restaurant(
       id: 'r1',
       name: 'Lake View Kitchen',
@@ -162,7 +162,7 @@ class MockData {
     ),
   ];
 
-  static const foods = [
+  static List<FoodItem> foods = const [
     FoodItem(
       id: 'f1',
       restaurantId: 'r2',

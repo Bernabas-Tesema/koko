@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import 'login_screen.dart';
 import 'signup_screen.dart';
@@ -10,7 +11,7 @@ class RoleSelectScreen extends StatelessWidget {
 
   final bool forSignup;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -24,18 +25,18 @@ class RoleSelectScreen extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                'KOKO Delivery',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _orange,
+                tr('KOKO Delivery'),
+                style: AppText.style(
+                  color: _brand,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const Spacer(),
               Text(
-                'Create a Customer Account',
+                tr('Create a Customer Account'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textPrimary,
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
@@ -43,9 +44,9 @@ class RoleSelectScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Customers register here. Restaurant and driver accounts are issued by admin.',
+                tr('Customers register here. Restaurant and driver accounts are issued by admin.'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textSecondary,
                   height: 1.4,
                 ),
@@ -63,7 +64,7 @@ class RoleSelectScreen extends StatelessWidget {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -71,8 +72,8 @@ class RoleSelectScreen extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Continue',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                    tr('Continue'),
+                    style: AppText.style(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -84,9 +85,9 @@ class RoleSelectScreen extends StatelessWidget {
                   );
                 },
                 child: Text(
-                  'Already have an account? Login',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _orange,
+                  tr('Already have an account? Login'),
+                  style: AppText.style(
+                    color: _brand,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

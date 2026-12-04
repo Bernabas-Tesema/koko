@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -46,7 +47,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
     final opened = await openPhoneCall(phone);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the phone app for this number')),
+        SnackBar(content: Text(tr('Could not open the phone app for this number'))),
       );
     }
   }
@@ -55,7 +56,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
     final opened = await openPhoneSms(phone);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open messages for this number')),
+        SnackBar(content: Text(tr('Could not open messages for this number'))),
       );
     }
   }
@@ -67,23 +68,23 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Delivery PIN', style: DriverUi.title()),
+          title: Text(tr('Delivery PIN'), style: DriverUi.title()),
           content: TextField(
             controller: _pinCtrl,
             keyboardType: TextInputType.number,
             style: DriverUi.body(),
             decoration: InputDecoration(
-              hintText: 'Ask customer for PIN',
+              hintText: tr('Ask customer for PIN'),
               hintStyle: DriverUi.label(),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: DriverUi.body())),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'), style: DriverUi.body())),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: DriverUi.brand),
-              child: Text('Confirm', style: DriverUi.button()),
+              child: Text(tr('Confirm'), style: DriverUi.button()),
             ),
           ],
         ),
@@ -99,23 +100,23 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Failed delivery', style: DriverUi.title()),
+          title: Text(tr('Failed delivery'), style: DriverUi.title()),
           content: TextField(
             controller: reasonCtrl,
             maxLines: 3,
             style: DriverUi.body(),
             decoration: InputDecoration(
-              hintText: 'Customer unreachable, cancelled, etc.',
+              hintText: tr('Customer unreachable, cancelled, etc.'),
               hintStyle: DriverUi.label(),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: DriverUi.body())),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'), style: DriverUi.body())),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-              child: Text('Report', style: DriverUi.button()),
+              child: Text(tr('Report'), style: DriverUi.button()),
             ),
           ],
         ),
@@ -139,7 +140,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
     }
     if (driver.activeDelivery == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Delivery completed · earnings updated')),
+        SnackBar(content: Text(tr('Delivery completed · earnings updated'))),
       );
       Navigator.of(context).pop();
     }
@@ -168,8 +169,8 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
     final job = driver.activeDelivery;
     if (job == null || job.id != widget.jobId) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Delivery')),
-        body: const Center(child: Text('No active delivery')),
+        appBar: AppBar(title: Text(tr('Delivery'))),
+        body: Center(child: Text(tr('No active delivery'))),
       );
     }
 
@@ -261,7 +262,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
                         height: 4,
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE0D6C8),
+                          color: const Color(0xFFE2E2E2),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -272,7 +273,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1E4),
+                color: const Color(0xFFE7F8EF),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: DriverUi.accent.withValues(alpha: 0.25)),
               ),
@@ -284,7 +285,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Collect cash on delivery', style: DriverUi.label(size: 12)),
+                        Text(tr('Collect cash on delivery'), style: DriverUi.label(size: 12)),
                         Text(
                           'ETB ${job.cashToCollect.toStringAsFixed(0)} from the customer',
                           style: DriverUi.title(size: 16),
@@ -332,7 +333,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
             _kv('Distance', '${job.distanceKm.toStringAsFixed(1)} km · ~${job.etaMinutes} min'),
             if (job.items.isNotEmpty) ...[
               const Divider(height: 20),
-              Text('Items', style: DriverUi.title(size: 14)),
+              Text(tr('Items'), style: DriverUi.title(size: 14)),
               for (final i in job.items)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -352,7 +353,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
               TextButton.icon(
                 onPressed: () => _call(job.restaurantPhone),
                 icon: const Icon(Icons.call),
-                label: Text('Call restaurant', style: DriverUi.button(color: DriverUi.brand, size: 13)),
+                label: Text(tr('Call restaurant'), style: DriverUi.button(color: DriverUi.brand, size: 13)),
               ),
           ]),
           const SizedBox(height: 16),
@@ -369,25 +370,25 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
                   TextButton.icon(
                     onPressed: () => _call(job.customerPhone),
                     icon: const Icon(Icons.call),
-                    label: Text('Call', style: DriverUi.button(color: DriverUi.brand, size: 13)),
+                    label: Text(tr('Call'), style: DriverUi.button(color: DriverUi.brand, size: 13)),
                   ),
                   TextButton.icon(
                     onPressed: () => _sms(job.customerPhone),
                     icon: const Icon(Icons.sms_outlined),
-                    label: Text('Message', style: DriverUi.button(color: DriverUi.brand, size: 13)),
+                    label: Text(tr('Message'), style: DriverUi.button(color: DriverUi.brand, size: 13)),
                   ),
                 ],
               ),
             ] else
               Text(
-                'Customer contact unlocks after pickup (privacy).',
+                tr('Customer contact unlocks after pickup (privacy).'),
                 style: DriverUi.label(),
               ),
           ]),
           if (driver.lastGpsUpdate != null) ...[
             const SizedBox(height: 12),
             Text(
-              'Live location updating while this delivery is active',
+              tr('Live location updating while this delivery is active'),
               style: DriverUi.label(size: 11),
             ),
           ],
@@ -395,7 +396,7 @@ class _DriverActiveDeliveryScreenState extends State<DriverActiveDeliveryScreen>
           TextButton(
             onPressed: () => _runAction(driver, DeliveryStatus.failed),
             child: Text(
-              'Report failed / unreachable customer',
+              tr('Report failed / unreachable customer'),
               style: DriverUi.button(color: AppColors.error, size: 13),
             ),
           ),
@@ -492,14 +493,14 @@ class _TripActions extends StatelessWidget {
               onPressed: onNavigate,
               style: OutlinedButton.styleFrom(
                 foregroundColor: DriverUi.ink,
-                side: const BorderSide(color: Color(0xFFE8E0D4)),
+                side: const BorderSide(color: Color(0xFFE8E8E8)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
               ),
               child: Icon(
                 Icons.navigation_rounded,
                 color: DriverUi.brand,
-                semanticLabel: toRestaurant ? 'Navigate to restaurant' : 'Navigate to customer',
+                semanticLabel: toRestaurant ? tr('Navigate to restaurant') : tr('Navigate to customer'),
               ),
             ),
           ),
@@ -511,7 +512,7 @@ class _TripActions extends StatelessWidget {
                 onPressed: onPrimary,
                 style: FilledButton.styleFrom(
                   backgroundColor: DriverUi.brand,
-                  disabledBackgroundColor: const Color(0xFFE8E0D4),
+                  disabledBackgroundColor: const Color(0xFFE8E8E8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: Text(
@@ -574,7 +575,7 @@ class _WorkflowSteps extends StatelessWidget {
                   width: i == idx ? 18 : 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: i <= idx ? DriverUi.brand : const Color(0xFFE8E0D4),
+                    color: i <= idx ? DriverUi.brand : const Color(0xFFE8E8E8),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -582,7 +583,7 @@ class _WorkflowSteps extends StatelessWidget {
                   Expanded(
                     child: Container(
                       height: 2,
-                      color: i < idx ? DriverUi.brand : const Color(0xFFE8E0D4),
+                      color: i < idx ? DriverUi.brand : const Color(0xFFE8E8E8),
                     ),
                   ),
               ],

@@ -88,7 +88,8 @@ class OrderViewSet(SuccessResponseMixin, viewsets.ReadOnlyModelViewSet):
         return qs.none()
 
     def get_serializer_class(self):
-        if self.action == "list":
+        # Restaurants need line items and customer details on their order board.
+        if self.action == "list" and getattr(self.request.user, "role_code", None) != "business_owner":
             return OrderListSerializer
         return OrderSerializer
 

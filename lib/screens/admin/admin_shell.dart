@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -9,7 +9,7 @@ import '../auth/login_screen.dart';
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -18,13 +18,13 @@ class AdminShell extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F8F8),
+        backgroundColor: const Color(0xFFF6F6F6),
         elevation: 0,
         title: Text(
           'Admin Dashboard',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w800,
           ),
@@ -40,8 +40,8 @@ class AdminShell extends StatelessWidget {
             },
             child: Text(
               'Logout',
-              style: GoogleFonts.plusJakartaSans(
-                color: _orange,
+              style: AppText.style(
+                color: _brand,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -53,7 +53,7 @@ class AdminShell extends StatelessWidget {
         children: [
           Text(
             'Welcome, ${auth.fullName}',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               fontSize: 22,
               fontWeight: FontWeight.w800,
               color: _textPrimary,
@@ -62,7 +62,7 @@ class AdminShell extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Create restaurant and delivery accounts from Django admin. Users verify OTP on the phone you register, then set a password and use the shared login.',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               color: _textSecondary,
               height: 1.45,
             ),
@@ -91,10 +91,10 @@ class AdminShell extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: _orange.withValues(alpha: 0.12),
+              color: _brand.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: _orange),
+            child: Icon(icon, color: _brand),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -103,14 +103,14 @@ class AdminShell extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     fontWeight: FontWeight.w800,
                     color: _textPrimary,
                   ),
                 ),
                 Text(
                   subtitle,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 12,
                   ),

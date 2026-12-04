@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -15,7 +16,7 @@ class SetPasswordScreen extends StatefulWidget {
 }
 
 class _SetPasswordScreenState extends State<SetPasswordScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -44,8 +45,8 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Password set. You can log in now.',
-            style: GoogleFonts.plusJakartaSans(),
+            tr('Password set. You can log in now.'),
+            style: AppText.style(),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF22C55E),
@@ -59,7 +60,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          content: Text(e.message, style: AppText.style()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -77,8 +78,8 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text(
-          'Set password',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Set password'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -92,13 +93,13 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
             children: [
               Text(
                 'Create a password for ${AuthProvider.displayPhone(widget.phone)}. Then use the shared KOKO login.',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textSecondary,
                   height: 1.45,
                 ),
               ),
               const SizedBox(height: 24),
-              Text('Password', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              Text(tr('Password'), style: AppText.style(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _passwordController,
@@ -124,7 +125,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Confirm password', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              Text(tr('Confirm password'), style: AppText.style(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _confirmController,
@@ -149,7 +150,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                 child: ElevatedButton(
                   onPressed: _loading ? null : _save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -161,8 +162,8 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
                         )
                       : Text(
-                          'Save & continue to login',
-                          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                          tr('Save & continue to login'),
+                          style: AppText.style(fontWeight: FontWeight.w700),
                         ),
                 ),
               ),

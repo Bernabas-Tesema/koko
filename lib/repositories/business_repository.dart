@@ -12,7 +12,7 @@ class BusinessRepository {
     if (!ApiConfig.useRemoteApi) {
       throw UnsupportedError('Remote API disabled');
     }
-    final query = <String, String>{};
+    final query = <String, String>{'page_size': '50'};
     if (status != null) query['status'] = status;
     final data = await _client.get('/orders/', query: query);
     final list = data is Map && data['results'] is List
@@ -79,6 +79,14 @@ class BusinessRepository {
     }).toList();
   }
 
+  /// The owner's restaurant (first one), or null when none exists yet.
+  Future<Map<String, dynamic>?> fetchMyRestaurant() async {
+    if (!ApiConfig.useRemoteApi) return null;
+    final data = await _client.get('/restaurants/mine/');
+    final list = data is Map && data['results'] is List ? data['results'] as List : (data is List ? data : const []);
+    return list.isEmpty ? null : Map<String, dynamic>.from(list.first as Map);
+  }
+
   Future<void> setRestaurantOpen(String restaurantId, bool open) async {
     if (!ApiConfig.useRemoteApi) return;
     await _client.post(
@@ -93,8 +101,8 @@ class BusinessRepository {
       final customs = i['customizations'];
       return BusinessOrderLineItem(
         name: '${i['food_name'] ?? i['name'] ?? 'Item'}',
-        quantity: (i['quantity'] as num?)?.toInt() ?? 1,
-        unitPrice: (i['unit_price'] as num?)?.toDouble() ?? 0,
+        quantity: asInt(i['quantity']) ?? 1,
+        unitPrice: asDouble(i['unit_price']) ?? 0,
         customizations: customs is Map
             ? customs.entries.map((e) => '${e.key}: ${e.value}').join(', ')
             : '$customs',
@@ -120,19 +128,19 @@ class BusinessRepository {
           ? [
               BusinessOrderLineItem(
                 name: 'Order items',
-                quantity: (m['item_count'] as num?)?.toInt() ?? 1,
-                unitPrice: (m['subtotal'] as num?)?.toDouble() ??
-                    (m['total_amount'] as num?)?.toDouble() ??
+                quantity: asInt(m['item_count']) ?? 1,
+                unitPrice: asDouble(m['subtotal']) ??
+                    asDouble(m['total_amount']) ??
                     0,
               ),
             ]
           : items,
-      subtotal: (m['subtotal'] as num?)?.toDouble() ?? 0,
-      deliveryFee: (m['delivery_fee'] as num?)?.toDouble() ?? 0,
-      discount: (m['discount_amount'] as num?)?.toDouble() ?? 0,
-      tax: (m['tax_amount'] as num?)?.toDouble() ?? 0,
-      serviceFee: (m['service_fee'] as num?)?.toDouble() ?? 0,
-      total: (m['total_amount'] as num?)?.toDouble() ?? (m['total'] as num?)?.toDouble() ?? 0,
+      subtotal: asDouble(m['subtotal']) ?? 0,
+      deliveryFee: asDouble(m['delivery_fee']) ?? 0,
+      discount: asDouble(m['discount_amount']) ?? 0,
+      tax: asDouble(m['tax_amount']) ?? 0,
+      serviceFee: asDouble(m['service_fee']) ?? 0,
+      total: asDouble(m['total_amount']) ?? asDouble(m['total']) ?? 0,
       placedAt: DateTime.tryParse('${m['created_at']}') ?? DateTime.now(),
       status: BusinessOrderStatus.fromApi('${m['status']}'),
       notes: '${m['notes'] ?? ''}',

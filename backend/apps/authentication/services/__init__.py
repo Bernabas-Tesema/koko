@@ -43,6 +43,7 @@ def _user_payload(user: User) -> dict:
         "phone_verified": user.phone_verified,
         "admin_issued": user.admin_issued,
         "needs_password_setup": user.needs_password_setup,
+        "language": getattr(user, "language", "en") or "en",
     }
 
 

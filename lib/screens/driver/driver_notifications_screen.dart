@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -21,11 +22,11 @@ class DriverNotificationsScreen extends StatelessWidget {
         backgroundColor: DriverUi.page,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: Text('Notifications', style: DriverUi.title(size: 20)),
+        title: Text(tr('Notifications'), style: DriverUi.title(size: 20)),
         actions: [
           TextButton(
             onPressed: items.isEmpty ? null : driver.markAllNotificationsRead,
-            child: Text('Mark all read', style: DriverUi.button(color: DriverUi.brand, size: 13)),
+            child: Text(tr('Mark all read'), style: DriverUi.button(color: DriverUi.brand, size: 13)),
           ),
         ],
       ),
@@ -46,10 +47,10 @@ class DriverNotificationsScreen extends StatelessWidget {
                       child: const Icon(Icons.notifications_none_rounded, size: 34, color: DriverUi.brand),
                     ),
                     const SizedBox(height: 16),
-                    Text('No notifications', style: DriverUi.title(size: 17)),
+                    Text(tr('No notifications'), style: DriverUi.title(size: 17)),
                     const SizedBox(height: 6),
                     Text(
-                      'New requests, cancellations and admin updates appear here.',
+                      tr('New requests, cancellations and admin updates appear here.'),
                       style: DriverUi.body(color: DriverUi.muted),
                       textAlign: TextAlign.center,
                     ),

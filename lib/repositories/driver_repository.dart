@@ -83,12 +83,12 @@ class DriverRepository {
           final i = Map<String, dynamic>.from(e as Map);
           return DeliveryLineItem(
             name: '${i['food_name'] ?? i['name'] ?? 'Item'}',
-            quantity: (i['quantity'] as num?)?.toInt() ?? 1,
+            quantity: asInt(i['quantity']) ?? 1,
           );
         })
         .toList();
 
-    double lat(dynamic v, double fallback) => (v as num?)?.toDouble() ?? fallback;
+    double lat(dynamic v, double fallback) => asDouble(v) ?? fallback;
     final pickupLat = lat(restaurant?['latitude'] ?? m['restaurant_latitude'], 6.0267);
     final pickupLng = lat(restaurant?['longitude'] ?? m['restaurant_longitude'], 37.5565);
     final dropLat = lat(m['delivery_latitude'], 6.0368);
@@ -106,11 +106,11 @@ class DriverRepository {
       dropoffAddress: offer
           ? '${m['delivery_area'] ?? 'Delivery area'}'
           : '${m['delivery_address'] ?? ''}',
-      feeEtb: (m['driver_compensation'] as num?)?.toDouble() ??
-          (m['delivery_fee'] as num?)?.toDouble() ??
+      feeEtb: asDouble(m['driver_compensation']) ??
+          asDouble(m['delivery_fee']) ??
           25,
-      distanceKm: (m['estimated_distance_km'] as num?)?.toDouble() ?? 2.5,
-      etaMinutes: (m['estimated_minutes'] as num?)?.toInt() ?? 25,
+      distanceKm: asDouble(m['estimated_distance_km']) ?? 2.5,
+      etaMinutes: asInt(m['estimated_minutes']) ?? 25,
       pickup: LatLng(pickupLat, pickupLng),
       dropoff: LatLng(dropLat, dropLng),
       customerName: offer ? '' : '${m['customer_name'] ?? ''}',
@@ -122,10 +122,10 @@ class DriverRepository {
       requiresPod: m['requires_delivery_pin'] == true ||
           (m['delivery_pin'] != null && '${m['delivery_pin']}'.isNotEmpty),
       items: items,
-      cashToCollect: (m['cash_to_collect'] as num?)?.toDouble() ??
-          ('${m['payment_method'] ?? ''}'.toLowerCase() == 'cash'
-              ? ((m['total_amount'] as num?)?.toDouble() ??
-                  (m['total'] as num?)?.toDouble() ??
+      cashToCollect: asDouble(m['cash_to_collect']) ??
+          (const {'cash', 'cod'}.contains('${m['payment_method'] ?? ''}'.toLowerCase())
+              ? (asDouble(m['total_amount']) ??
+                  asDouble(m['total']) ??
                   0)
               : 0),
     );

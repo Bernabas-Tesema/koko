@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 class RudderNavItem {
   const RudderNavItem({
@@ -34,7 +34,7 @@ class RudderBottomNav extends StatelessWidget {
   /// Larger, bolder labels for the customer menu.
   final bool prominent;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _hint = Color(0xFF9E9E9E);
 
   @override
@@ -51,7 +51,7 @@ class RudderBottomNav extends StatelessWidget {
           borderRadius: BorderRadius.circular(prominent ? 28 : 34),
           boxShadow: [
             BoxShadow(
-              color: prominent ? const Color(0x33F59E0B) : const Color(0x1A000000),
+              color: prominent ? const Color(0x3306C167) : const Color(0x1A000000),
               blurRadius: 22,
               offset: const Offset(0, 8),
             ),
@@ -91,7 +91,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (prominent) return _prominent(context);
-    final color = selected ? RudderBottomNav._orange : RudderBottomNav._hint;
+    final color = selected ? RudderBottomNav._brand : RudderBottomNav._hint;
 
     return Material(
       color: Colors.transparent,
@@ -112,7 +112,7 @@ class _NavItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected
-                      ? RudderBottomNav._orange.withValues(alpha: 0.14)
+                      ? RudderBottomNav._brand.withValues(alpha: 0.14)
                       : Colors.transparent,
                 ),
                 child: Icon(
@@ -124,7 +124,7 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 1),
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 220),
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   fontSize: 9.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
@@ -159,7 +159,7 @@ class _NavItem extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               gradient: selected
                   ? const LinearGradient(
-                      colors: [Color(0xFFF59E0B), Color(0xFFFF6B00)],
+                      colors: [Color(0xFF06C167), Color(0xFF05944F)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
@@ -178,7 +178,7 @@ class _NavItem extends StatelessWidget {
                   item.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: color,

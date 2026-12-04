@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -28,26 +29,26 @@ class _MainNavShellState extends State<MainNavShell> {
     ProfileTab(),
   ];
 
-  static const _navItems = [
+  static List<RudderNavItem> get _navItems => [
     RudderNavItem(
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
-      label: 'Home',
+      label: tr('Home'),
     ),
     RudderNavItem(
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long_rounded,
-      label: 'Orders',
+      label: tr('Orders'),
     ),
     RudderNavItem(
       icon: Icons.favorite_border_rounded,
       activeIcon: Icons.favorite_rounded,
-      label: 'Favorites',
+      label: tr('Favorites'),
     ),
     RudderNavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      label: 'Profile',
+      label: tr('Profile'),
     ),
   ];
 
@@ -78,7 +79,7 @@ class _MainNavShellState extends State<MainNavShell> {
         },
         child: RefreshIndicator(
           key: ValueKey(_index),
-          color: const Color(0xFFF59E0B),
+          color: const Color(0xFF06C167),
           onRefresh: _refreshCurrentTab,
           child: IndexedStack(
             index: _index,
@@ -95,7 +96,7 @@ class _MainNavShellState extends State<MainNavShell> {
           curve: Curves.easeOutBack,
           child: cartCount > 0
               ? FloatingActionButton.extended(
-                  backgroundColor: const Color(0xFF2A2118),
+                  backgroundColor: const Color(0xFF000000),
                   foregroundColor: Colors.white,
                   elevation: 6,
                   onPressed: () => context.pushFadeSlide(const CartScreen()),
@@ -105,8 +106,8 @@ class _MainNavShellState extends State<MainNavShell> {
                     child: const Icon(Icons.shopping_bag_rounded),
                   ),
                   label: Text(
-                    'Cart',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 15),
+                    tr('Cart'),
+                    style: AppText.style(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                 )
               : const SizedBox.shrink(),

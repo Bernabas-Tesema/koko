@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -58,10 +59,10 @@ class WelcomeScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                               height: 1.2,
                             ),
-                        children: const [
-                          TextSpan(text: 'Welcome to\n'),
+                        children: [
+                          TextSpan(text: tr('Welcome to\n')),
                           TextSpan(
-                            text: 'KOKO Delivery',
+                            text: tr('KOKO Delivery'),
                             style: TextStyle(color: AppColors.primary),
                           ),
                         ],
@@ -76,7 +77,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const Spacer(),
                     PrimaryButton(
-                      label: 'Start with email',
+                      label: tr('Start with email'),
                       backgroundColor: AppColors.textPrimary,
                       onPressed: () => context.push('/login'),
                     ),
@@ -84,13 +85,13 @@ class WelcomeScreen extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: () => context.go('/home'),
                       icon: const Icon(Icons.facebook, color: Color(0xFF1877F2)),
-                      label: const Text('Continue with Facebook'),
+                      label: Text(tr('Continue with Facebook')),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/home'),
                       icon: const Icon(Icons.g_mobiledata, size: 28, color: AppColors.textPrimary),
-                      label: const Text('Continue with Google'),
+                      label: Text(tr('Continue with Google')),
                     ),
                   ],
                 ),

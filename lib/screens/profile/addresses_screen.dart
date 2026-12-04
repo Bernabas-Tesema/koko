@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 class AddressesScreen extends StatefulWidget {
   const AddressesScreen({super.key});
@@ -9,10 +10,10 @@ class AddressesScreen extends StatefulWidget {
 }
 
 class _AddressesScreenState extends State<AddressesScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   int _defaultIndex = 0;
 
@@ -35,8 +36,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Saved Addresses',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Saved Addresses'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -69,10 +70,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                      color: _orange.withValues(alpha: 0.12),
+                      color: _brand.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.location_on_outlined, color: _orange),
+                    child: const Icon(Icons.location_on_outlined, color: _brand),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -83,7 +84,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           children: [
                             Text(
                               item.$1,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppText.style(
                                 color: _textPrimary,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -94,13 +95,13 @@ class _AddressesScreenState extends State<AddressesScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: _orange.withValues(alpha: 0.12),
+                                  color: _brand.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  'Default',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: _orange,
+                                  tr('Default'),
+                                  style: AppText.style(
+                                    color: _brand,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -112,7 +113,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                         const SizedBox(height: 4),
                         Text(
                           item.$2,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textSecondary,
                             fontSize: 13,
                           ),
@@ -126,7 +127,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       selected
                           ? Icons.radio_button_checked
                           : Icons.radio_button_off,
-                      color: selected ? _orange : const Color(0xFFBDBDBD),
+                      color: selected ? _brand : const Color(0xFFBDBDBD),
                     ),
                   ),
                 ],
@@ -134,10 +135,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
             );
           }),
           const SizedBox(height: 6),
-          _ActionTile(icon: Icons.map_outlined, title: 'Map picker'),
+          _ActionTile(icon: Icons.map_outlined, title: tr('Map picker')),
           _ActionTile(icon: Icons.gps_fixed_rounded, title: 'GPS'),
-          _ActionTile(icon: Icons.add_location_alt_outlined, title: 'Add New Address'),
-          _ActionTile(icon: Icons.check_circle_outline_rounded, title: 'Set Default'),
+          _ActionTile(icon: Icons.add_location_alt_outlined, title: tr('Add New Address')),
+          _ActionTile(icon: Icons.check_circle_outline_rounded, title: tr('Set Default')),
         ],
       ),
     );
@@ -150,7 +151,7 @@ class _ActionTile extends StatelessWidget {
   final IconData icon;
   final String title;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
 
   @override
@@ -162,10 +163,9 @@ class _ActionTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: ListTile(
-        leading: Icon(icon, color: _orange),
-        title: Text(
-          title,
-          style: GoogleFonts.plusJakartaSans(
+        leading: Icon(icon, color: _brand),
+        title: Text(tr(title),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w600,
           ),

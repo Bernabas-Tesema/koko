@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -10,9 +11,9 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
-  String _language = 'English';
+  String get _language => L10n.instance.isAmharic ? tr('Amharic') : tr('English');
   bool _notifications = true;
   bool _darkMode = false;
 
@@ -29,8 +30,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Settings',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Settings'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -43,25 +44,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _Section(
             children: [
               _OptionTile(
-                title: 'Language',
-                subtitle: _language,
+                title: tr('Language'),
+                subtitle: _language == 'Amharic' ? 'አማርኛ' : 'English',
                 trailing: DropdownButton<String>(
                   value: _language,
                   underline: const SizedBox.shrink(),
-                  items: const [
+                  items: [
                     DropdownMenuItem(value: 'English', child: Text('English')),
-                    DropdownMenuItem(value: 'Amharic', child: Text('Amharic')),
+                    DropdownMenuItem(value: 'Amharic', child: Text('አማርኛ')),
                   ],
-                  onChanged: (value) => setState(() => _language = value ?? 'English'),
+                  onChanged: (value) => L10n.instance.setLanguage(value == 'Amharic' ? 'am' : 'en', context: context),
                 ),
               ),
               _SwitchTile(
-                title: 'Notifications',
+                title: tr('Notifications'),
                 value: _notifications,
                 onChanged: (v) => setState(() => _notifications = v),
               ),
               _SwitchTile(
-                title: 'Dark Mode',
+                title: tr('Dark Mode'),
                 value: _darkMode,
                 onChanged: (v) => setState(() => _darkMode = v),
               ),
@@ -69,11 +70,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 14),
           _Section(
-            children: const [
-              _OptionTile(title: 'Privacy'),
-              _OptionTile(title: 'Terms'),
-              _OptionTile(title: 'About'),
-              _OptionTile(title: 'App Version', subtitle: '1.0.0'),
+            children: [
+              _OptionTile(title: tr('Privacy')),
+              _OptionTile(title: tr('Terms')),
+              _OptionTile(title: tr('About')),
+              _OptionTile(title: tr('App Version'), subtitle: '1.0.0'),
             ],
           ),
         ],
@@ -108,9 +109,8 @@ class _OptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
+      title: Text(tr(title),
+        style: AppText.style(
           color: const Color(0xFF222222),
           fontWeight: FontWeight.w600,
         ),
@@ -119,7 +119,7 @@ class _OptionTile extends StatelessWidget {
           ? null
           : Text(
               subtitle!,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: const Color(0xFF666666),
                 fontSize: 12,
               ),
@@ -143,15 +143,14 @@ class _SwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SwitchListTile(
-      title: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
+      title: Text(tr(title),
+        style: AppText.style(
           color: const Color(0xFF222222),
           fontWeight: FontWeight.w600,
         ),
       ),
       value: value,
-      activeThumbColor: const Color(0xFFF59E0B),
+      activeThumbColor: const Color(0xFF06C167),
       onChanged: onChanged,
     );
   }

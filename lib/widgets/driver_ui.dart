@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import '../core/theme/app_colors.dart';
 
@@ -7,7 +8,7 @@ import '../core/theme/app_colors.dart';
 class DriverUi {
   DriverUi._();
 
-  static const Color page = Color(0xFFFFFBF5);
+  static const Color page = Color(0xFFF6F6F6);
   static const Color card = Colors.white;
   static const Color ink = AppColors.textPrimary;
   static const Color muted = AppColors.textSecondary;
@@ -15,7 +16,7 @@ class DriverUi {
   static const Color accent = AppColors.accent;
 
   static TextStyle display({Color? color, double size = 24}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? ink,
         fontSize: size,
         fontWeight: FontWeight.w800,
@@ -24,7 +25,7 @@ class DriverUi {
       );
 
   static TextStyle title({Color? color, double size = 17}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? ink,
         fontSize: size,
         fontWeight: FontWeight.w800,
@@ -32,7 +33,7 @@ class DriverUi {
       );
 
   static TextStyle subtitle({Color? color, double size = 14}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? muted,
         fontSize: size,
         fontWeight: FontWeight.w600,
@@ -40,7 +41,7 @@ class DriverUi {
       );
 
   static TextStyle body({Color? color, double size = 14}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? ink,
         fontSize: size,
         fontWeight: FontWeight.w500,
@@ -48,21 +49,21 @@ class DriverUi {
       );
 
   static TextStyle label({Color? color, double size = 12}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? muted,
         fontSize: size,
         fontWeight: FontWeight.w600,
       );
 
   static TextStyle button({Color? color, double size = 15}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? Colors.white,
         fontSize: size,
         fontWeight: FontWeight.w800,
       );
 
   static TextStyle money({Color? color, double size = 18}) =>
-      GoogleFonts.plusJakartaSans(
+      AppText.style(
         color: color ?? brand,
         fontSize: size,
         fontWeight: FontWeight.w800,
@@ -90,7 +91,7 @@ class DriverUi {
   static Widget sectionTitle(String text, {Widget? trailing}) {
     return Row(
       children: [
-        Expanded(child: Text(text, style: title(size: 18))),
+        Expanded(child: Text(tr(text), style: title(size: 18))),
         if (trailing != null) trailing,
       ],
     );
@@ -106,7 +107,7 @@ class DriverUi {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(text, style: label(color: color, size: 11).copyWith(fontWeight: FontWeight.w800)),
+      child: Text(tr(text), style: label(color: color, size: 11).copyWith(fontWeight: FontWeight.w800)),
     );
   }
 }

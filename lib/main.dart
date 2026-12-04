@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'core/i18n/l10n.dart';
 import 'core/orders/order_bridge.dart';
+import 'core/theme/app_theme.dart';
 import 'providers/app_providers.dart';
 import 'providers/business_provider.dart';
+import 'providers/catalog_provider.dart';
 import 'providers/driver_provider.dart';
 import 'screens/splash/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Phone may be offline — use bundled fonts instead of fonts.gstatic.com
-  GoogleFonts.config.allowRuntimeFetching = false;
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: Brightness.dark,
     ),
   );
+  await L10n.instance.load();
   runApp(const KokoDeliveryApp());
 }
 
@@ -55,21 +56,18 @@ class _KokoDeliveryAppState extends State<KokoDeliveryApp> {
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => FavoritesProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => CatalogProvider()),
+        ChangeNotifierProvider.value(value: L10n.instance),
         ChangeNotifierProvider.value(value: _business),
         ChangeNotifierProvider.value(value: _driver),
       ],
-      child: MaterialApp(
-        title: 'KOKO Delivery',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFF59E0B),
-            primary: const Color(0xFFF59E0B),
-          ),
-          textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+      child: Consumer<L10n>(
+        builder: (context, l10n, _) => MaterialApp(
+          title: 'KOKO Delivery',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          home: const SplashScreen(),
         ),
-        home: const SplashScreen(),
       ),
     );
   }

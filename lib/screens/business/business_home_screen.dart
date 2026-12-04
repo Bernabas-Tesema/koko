@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -28,21 +29,21 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Reject order?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        title: Text(tr('Reject order?'), style: AppText.style(fontWeight: FontWeight.w700)),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Reason required (e.g. out of ingredients)',
+          decoration: InputDecoration(
+            hintText: tr('Reason required (e.g. out of ingredients)'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Reject'),
+            child: Text(tr('Reject')),
           ),
         ],
       ),
@@ -89,8 +90,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                       const _FlowStrip(),
                       const SizedBox(height: 16),
                       Text(
-                        "Today's overview",
-                        style: GoogleFonts.plusJakartaSans(
+                        tr("Today's overview"),
+                        style: AppText.style(
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
                           color: AppColors.textPrimary,
@@ -101,7 +102,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                         children: [
                           Expanded(
                             child: _Stat(
-                              label: "Today's sales",
+                              label: tr("Today's sales"),
                               value: 'ETB ${biz.todaySalesEtb.toStringAsFixed(0)}',
                               icon: Icons.payments_outlined,
                             ),
@@ -109,7 +110,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _Stat(
-                              label: 'Orders',
+                              label: tr('Orders'),
                               value: '${biz.todayOrdersCount}',
                               icon: Icons.receipt_long_rounded,
                             ),
@@ -121,7 +122,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                         children: [
                           Expanded(
                             child: _Stat(
-                              label: 'Pending',
+                              label: tr('Pending'),
                               value: '${biz.todayPendingCount}',
                               icon: Icons.hourglass_top_rounded,
                               highlight: biz.todayPendingCount > 0,
@@ -130,7 +131,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _Stat(
-                              label: 'Completed',
+                              label: tr('Completed'),
                               value: '${biz.todayCompletedCount}',
                               icon: Icons.check_circle_outline,
                             ),
@@ -138,7 +139,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _Stat(
-                              label: 'Avg order',
+                              label: tr('Avg order'),
                               value: 'ETB ${biz.todayAvgOrderValue.toStringAsFixed(0)}',
                               icon: Icons.trending_up_rounded,
                             ),
@@ -149,8 +150,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                       Row(
                         children: [
                           Text(
-                            'New Orders',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('New Orders'),
+                            style: AppText.style(
                               fontWeight: FontWeight.w800,
                               fontSize: 17,
                               color: AppColors.textPrimary,
@@ -166,7 +167,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                               ),
                               child: Text(
                                 '${pending.length}',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppText.style(
                                   color: AppColors.accent,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -190,8 +191,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                         ),
                       const SizedBox(height: 18),
                       Text(
-                        'In the kitchen',
-                        style: GoogleFonts.plusJakartaSans(
+                        tr('In the kitchen'),
+                        style: AppText.style(
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
                           color: AppColors.textPrimary,
@@ -223,8 +224,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                         ),
                       const SizedBox(height: 18),
                       Text(
-                        'Quick actions',
-                        style: GoogleFonts.plusJakartaSans(
+                        tr('Quick actions'),
+                        style: AppText.style(
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
                           color: AppColors.textPrimary,
@@ -236,9 +237,9 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                           Expanded(
                             child: _QuickAction(
                               icon: Icons.restaurant_menu_rounded,
-                              label: 'Manage Menu',
+                              label: tr('Manage Menu'),
                               onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Use the Menu tab below')),
+                                SnackBar(content: Text(tr('Use the Menu tab below'))),
                               ),
                             ),
                           ),
@@ -246,9 +247,9 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                           Expanded(
                             child: _QuickAction(
                               icon: Icons.receipt_long_rounded,
-                              label: 'View Orders',
+                              label: tr('View Orders'),
                               onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Use the Orders tab below')),
+                                SnackBar(content: Text(tr('Use the Orders tab below'))),
                               ),
                             ),
                           ),
@@ -256,7 +257,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                           Expanded(
                             child: _QuickAction(
                               icon: Icons.insights_rounded,
-                              label: 'Sales Report',
+                              label: tr('Sales Report'),
                               onTap: () => context.pushFadeSlide(
                                 const BusinessAnalyticsScreen(),
                               ),
@@ -268,8 +269,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                       Row(
                         children: [
                           Text(
-                            'Recent history',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Recent history'),
+                            style: AppText.style(
                               fontWeight: FontWeight.w800,
                               fontSize: 17,
                               color: AppColors.textPrimary,
@@ -281,8 +282,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                               const BusinessRestaurantScreen(),
                             ),
                             child: Text(
-                              'Restaurant',
-                              style: GoogleFonts.plusJakartaSans(
+                              tr('Restaurant'),
+                              style: AppText.style(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -301,18 +302,18 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                             ),
                             title: Text(
                               '${o.orderNumber} · ${o.customerName}',
-                              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                              style: AppText.style(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(
                               '${o.statusLabel} · ETB ${o.restaurantRevenue.toStringAsFixed(0)}',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppText.style(
                                 color: AppColors.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
                             trailing: Text(
                               DateFormat('HH:mm').format(o.placedAt),
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppText.style(
                                 color: AppColors.textSecondary,
                                 fontSize: 12,
                               ),
@@ -337,20 +338,20 @@ class _FlowStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const steps = ['Customer', 'Kitchen', 'Driver', 'Door'];
+    final steps = [tr('Customer'), tr('Kitchen'), tr('Driver'), tr('Door')];
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2118),
+        color: const Color(0xFF000000),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'How an order moves',
-            style: GoogleFonts.plusJakartaSans(
+            tr('How an order moves'),
+            style: AppText.style(
               color: Colors.white,
               fontWeight: FontWeight.w800,
               fontSize: 14,
@@ -364,7 +365,7 @@ class _FlowStrip extends StatelessWidget {
                   const Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(bottom: 14),
-                      child: Divider(color: Color(0xFFF59E0B), thickness: 2),
+                      child: Divider(color: Color(0xFF06C167), thickness: 2),
                     ),
                   ),
                 Column(
@@ -374,13 +375,13 @@ class _FlowStrip extends StatelessWidget {
                       height: 26,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFF59E0B),
+                        color: Color(0xFF06C167),
                         shape: BoxShape.circle,
                       ),
                       child: Text(
                         '${i + 1}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF2A2118),
+                        style: AppText.style(
+                          color: const Color(0xFF000000),
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                         ),
@@ -389,7 +390,7 @@ class _FlowStrip extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       steps[i],
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -431,7 +432,7 @@ class _KitchenCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF3E6D0)),
+        border: Border.all(color: const Color(0xFFEEEEEE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,12 +442,12 @@ class _KitchenCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${order.orderNumber} · ${order.customerName}',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                  style: AppText.style(fontWeight: FontWeight.w800),
                 ),
               ),
               Text(
                 order.status.label,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
@@ -457,7 +458,7 @@ class _KitchenCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             order.itemsSummary,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               color: AppColors.textSecondary,
               fontSize: 13,
             ),
@@ -466,7 +467,7 @@ class _KitchenCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'Driver · ${order.driverStatus}',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: AppColors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -476,7 +477,7 @@ class _KitchenCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              TextButton(onPressed: onOpen, child: const Text('Details')),
+              TextButton(onPressed: onOpen, child: Text(tr('Details'))),
               const Spacer(),
               FilledButton(
                 onPressed: ready ? null : onNext,
@@ -521,7 +522,7 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 biz.restaurantName,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
                   color: AppColors.textPrimary,
@@ -531,7 +532,7 @@ class _Header extends StatelessWidget {
                 biz.address,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: AppColors.textSecondary,
                   fontSize: 12,
                 ),
@@ -552,7 +553,7 @@ class _Header extends StatelessWidget {
           backgroundColor: AppColors.primary.withValues(alpha: 0.15),
           child: Text(
             biz.ownerName.isNotEmpty ? biz.ownerName[0].toUpperCase() : 'R',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               fontWeight: FontWeight.w800,
               color: AppColors.primary,
             ),
@@ -585,8 +586,8 @@ class _OpenToggle extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              biz.storeOpen ? 'Open for orders' : 'Closed',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+              biz.storeOpen ? tr('Open for orders') : tr('Closed'),
+              style: AppText.style(fontWeight: FontWeight.w700),
             ),
           ),
           Switch.adaptive(
@@ -632,15 +633,14 @@ class _Stat extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               fontWeight: FontWeight.w800,
               fontSize: 15,
               color: AppColors.textPrimary,
             ),
           ),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
+          Text(tr(label),
+            style: AppText.style(
               fontSize: 11,
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w600,
@@ -688,28 +688,28 @@ class _PendingCard extends StatelessWidget {
                   children: [
                     Text(
                       order.orderNumber,
-                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                      style: AppText.style(fontWeight: FontWeight.w800),
                     ),
                     const Spacer(),
                     Text(
                       DateFormat('HH:mm').format(order.placedAt),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),
                   ],
                 ),
-                Text(order.customerName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                Text(order.customerName, style: AppText.style(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 Text(
                   order.itemsSummary,
-                  style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary, fontSize: 13),
+                  style: AppText.style(color: AppColors.textSecondary, fontSize: 13),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Items ETB ${order.subtotal.toStringAsFixed(0)} · Delivery ETB ${order.deliveryFee.toStringAsFixed(0)}',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600),
+                  style: AppText.style(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -721,7 +721,7 @@ class _PendingCard extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onReject,
                   style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                  child: const Text('Reject'),
+                  child: Text(tr('Reject')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -729,7 +729,7 @@ class _PendingCard extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onAccept,
                   style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                  child: const Text('Accept'),
+                  child: Text(tr('Accept')),
                 ),
               ),
             ],
@@ -761,10 +761,9 @@ class _QuickAction extends StatelessWidget {
           children: [
             Icon(icon, color: AppColors.primary),
             const SizedBox(height: 6),
-            Text(
-              label,
+            Text(tr(label),
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w700),
+              style: AppText.style(fontSize: 11, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -786,9 +785,8 @@ class _EmptyCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Text(
-        text,
-        style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+      child: Text(tr(text),
+        style: AppText.style(color: AppColors.textSecondary),
       ),
     );
   }

@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
@@ -24,7 +25,7 @@ class ProfileTab extends StatefulWidget {
 
 class _ProfileTabState extends State<ProfileTab> {
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _background = Color(0xFFFFFBF5);
+  static const Color _background = Color(0xFFF6F6F6);
 
   bool _loading = true;
 
@@ -53,8 +54,8 @@ class _ProfileTabState extends State<ProfileTab> {
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Profile',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Profile'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w800,
             fontSize: 22,
@@ -69,14 +70,14 @@ class _ProfileTabState extends State<ProfileTab> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                colors: [Color(0xFF000000), Color(0xFF262626)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF5A3410).withValues(alpha: 0.22),
+                  color: const Color(0xFF262626).withValues(alpha: 0.22),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -96,7 +97,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     children: [
                       Text(
                         user.name,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -105,7 +106,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       const SizedBox(height: 4),
                       Text(
                         user.phone,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: Colors.white.withValues(alpha: 0.82),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -114,7 +115,7 @@ class _ProfileTabState extends State<ProfileTab> {
                       const SizedBox(height: 2),
                       Text(
                         user.email,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: Colors.white.withValues(alpha: 0.72),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -131,37 +132,62 @@ class _ProfileTabState extends State<ProfileTab> {
             children: [
               _MenuTile(
                 icon: Icons.receipt_long_rounded,
-                title: 'My Orders',
+                title: tr('My Orders'),
                 onTap: () => _push(context, const OrdersScreen()),
               ),
               _MenuTile(
                 icon: Icons.location_on_rounded,
-                title: 'Addresses',
+                title: tr('Addresses'),
                 onTap: () => _push(context, const AddressesScreen()),
               ),
               _MenuTile(
                 icon: Icons.payments_rounded,
-                title: 'Payment Methods',
-                onTap: () {},
+                title: tr('Payment Methods'),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (ctx) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.account_balance_wallet_rounded),
+                          title: Text(tr('Pay online with Chapa')),
+                          subtitle: Text(tr('telebirr · CBE Birr · M-Pesa · Amole · Card')),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.payments_outlined),
+                          title: Text(tr('Cash on delivery')),
+                          subtitle: Text(tr('Pay the courier when your food arrives')),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               _MenuTile(
                 icon: Icons.favorite_rounded,
-                title: 'Favorites',
+                title: tr('Favorites'),
                 onTap: () => _push(context, const FavoritesTab()),
               ),
               _MenuTile(
                 icon: Icons.local_offer_rounded,
-                title: 'Coupons',
+                title: tr('Coupons'),
                 onTap: () => _push(context, const CouponsScreen()),
               ),
               _MenuTile(
+                icon: Icons.translate_rounded,
+                title: L10n.instance.isAmharic ? 'ቋንቋ · አማርኛ' : 'Language · English',
+                onTap: () => L10n.instance.toggle(context),
+              ),
+              _MenuTile(
                 icon: Icons.settings_rounded,
-                title: 'Settings',
+                title: tr('Settings'),
                 onTap: () => _push(context, const SettingsScreen()),
               ),
               _MenuTile(
                 icon: Icons.support_agent_rounded,
-                title: 'Support',
+                title: tr('Support'),
                 onTap: () => _push(context, const SupportScreen()),
               ),
             ],
@@ -183,8 +209,8 @@ class _ProfileTabState extends State<ProfileTab> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             child: Text(
-              'Logout',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+              tr('Logout'),
+              style: AppText.style(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -238,7 +264,7 @@ class _MenuTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFF3E6D4)),
+            border: Border.all(color: const Color(0xFFEEEEEE)),
             boxShadow: const [
               BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, 4)),
             ],
@@ -250,14 +276,14 @@ class _MenuTile extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFF59E0B), Color(0xFFFF6B00)],
+                    colors: [Color(0xFF06C167), Color(0xFF05944F)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x33FF6B00),
+                      color: Color(0x3305944F),
                       blurRadius: 10,
                       offset: Offset(0, 4),
                     ),
@@ -273,9 +299,8 @@ class _MenuTile extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.plusJakartaSans(
+                child: Text(tr(title),
+                  style: AppText.style(
                     color: const Color(0xFF1A1A1A),
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
@@ -287,7 +312,7 @@ class _MenuTile extends StatelessWidget {
                 Icons.arrow_forward_ios_rounded,
                 size: 16,
                 weight: 800,
-                color: Color(0xFFF59E0B),
+                color: Color(0xFF06C167),
               ),
             ],
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -48,8 +49,8 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
                 color: AppColors.textPrimary,
               ),
         title: Text(
-          'Sales & Reports',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Sales & Reports'),
+          style: AppText.style(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -94,14 +95,14 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
           _stat('Avg order value', 'ETB ${s.avgOrderValue.toStringAsFixed(0)}'),
           const SizedBox(height: 18),
           Text(
-            'Best-selling foods',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+            tr('Best-selling foods'),
+            style: AppText.style(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 8),
           if (s.topFoods.isEmpty)
             Text(
-              'No completed sales in this period.',
-              style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+              tr('No completed sales in this period.'),
+              style: AppText.style(color: AppColors.textSecondary),
             )
           else
             ...s.topFoods.map((e) {
@@ -116,12 +117,12 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
                         Expanded(
                           child: Text(
                             e.key,
-                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                            style: AppText.style(fontWeight: FontWeight.w600),
                           ),
                         ),
                         Text(
                           '${e.value} sold',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: AppColors.textSecondary,
                             fontSize: 12,
                           ),
@@ -144,31 +145,30 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
             }),
           const SizedBox(height: 16),
           Text(
-            'By payment method',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+            tr('By payment method'),
+            style: AppText.style(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 8),
           if (s.byPaymentMethod.isEmpty)
             Text(
-              'No payment data yet.',
-              style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+              tr('No payment data yet.'),
+              style: AppText.style(color: AppColors.textSecondary),
             )
           else
             ...s.byPaymentMethod.entries.map(
               (e) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(e.key, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                title: Text(e.key, style: AppText.style(fontWeight: FontWeight.w600)),
                 trailing: Text(
                   'ETB ${e.value.toStringAsFixed(0)}',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                  style: AppText.style(fontWeight: FontWeight.w800),
                 ),
               ),
             ),
           const SizedBox(height: 8),
           Text(
-            'Figures are calculated from order records (subtotal − discounts − commission). '
-            'Delivery fees are excluded from restaurant earnings.',
-            style: GoogleFonts.plusJakartaSans(
+            tr('Figures are calculated from order records (subtotal − discounts − commission). Delivery fees are excluded from restaurant earnings.'),
+            style: AppText.style(
               fontSize: 11,
               color: AppColors.textSecondary,
               height: 1.4,
@@ -192,9 +192,8 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
+          child: Text(tr(label),
+            style: AppText.style(
               fontWeight: FontWeight.w700,
               fontSize: 13,
               color: selected ? Colors.white : AppColors.textSecondary,
@@ -218,9 +217,8 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
+            child: Text(tr(label),
+              style: AppText.style(
                 fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
                 color: muted ? AppColors.textSecondary : AppColors.textPrimary,
                 fontSize: 13,
@@ -229,7 +227,7 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
           ),
           Text(
             '${negative ? '− ' : ''}ETB ${display.toStringAsFixed(0)}',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               fontWeight: FontWeight.w800,
               color: emphasize
                   ? AppColors.primary
@@ -254,11 +252,10 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
         children: [
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16),
+            style: AppText.style(fontWeight: FontWeight.w800, fontSize: 16),
           ),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textSecondary),
+          Text(tr(label),
+            style: AppText.style(fontSize: 11, color: AppColors.textSecondary),
           ),
         ],
       ),

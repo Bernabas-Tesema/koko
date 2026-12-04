@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/api/api_client.dart';
+import '../core/api/api_session.dart';
 import '../core/auth/social_sign_in.dart';
 import '../models/user_role.dart';
 
@@ -296,6 +297,7 @@ class AuthProvider extends ChangeNotifier {
       if (data is Map) {
         final user = data['user'];
         if (user is Map) {
+          await ApiSession.saveFromPayload(data);
           return _sessionFromApiUser(user);
         }
       }
@@ -525,7 +527,36 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Restores a persisted API session (called once at startup).
+  Future<bool> restoreSession() async {
+    await ApiSession.load();
+    final user = ApiSession.user;
+    if (!ApiSession.isSignedIn || user == null) return false;
+    _sessionFromApiUser(user);
+    // Refresh the profile in the background; drops the session if revoked.
+    unawaited(() async {
+      try {
+        final me = await ApiClient().get('/auth/me/');
+        if (me is Map) {
+          await ApiSession.save(user: me);
+          _sessionFromApiUser(me);
+        }
+      } on ApiException catch (e) {
+        if (e.statusCode == 401) logout();
+      } catch (_) {}
+    }());
+    return true;
+  }
+
+  /// True when the session is backed by the Django API (not demo data).
+  bool get isRemote => ApiSession.isSignedIn;
+
   void logout() {
+    final refresh = ApiSession.refresh;
+    if (refresh != null) {
+      unawaited(ApiClient().post('/auth/logout/', body: {'refresh': refresh}).then((_) {}, onError: (_) {}));
+    }
+    unawaited(ApiSession.clear());
     _isAuthenticated = false;
     _phone = '';
     _fullName = '';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/utils/file_pick_helper.dart';
@@ -16,14 +17,14 @@ class BusinessRegistrationExtra extends StatefulWidget {
 }
 
 class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   final _formKey = GlobalKey<FormState>();
   final _restaurantController = TextEditingController();
-  final _addressController = TextEditingController(text: 'Arba Minch');
+  final _addressController = TextEditingController(text: tr('Arba Minch'));
   final _tinController = TextEditingController();
   String _type = 'Restaurant';
 
@@ -67,7 +68,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                 children: [
                   Text(
                     'Upload $kind',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       fontWeight: FontWeight.w800,
                       fontSize: 17,
                       color: _textPrimary,
@@ -75,15 +76,15 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Opens your device file manager or gallery.',
-                    style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13),
+                    tr('Opens your device file manager or gallery.'),
+                    style: AppText.style(color: _textSecondary, fontSize: 13),
                   ),
                   const SizedBox(height: 16),
                   ListTile(
-                    leading: const Icon(Icons.photo_library_outlined, color: _orange),
+                    leading: const Icon(Icons.photo_library_outlined, color: _brand),
                     title: Text(
-                      'Gallery / photos',
-                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                      tr('Gallery / photos'),
+                      style: AppText.style(fontWeight: FontWeight.w600),
                     ),
                     onTap: () async {
                       final pickedFile = await FilePickHelper.pickImage();
@@ -92,10 +93,10 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                   ),
                   if (!imagesOnly)
                     ListTile(
-                      leading: const Icon(Icons.folder_open_rounded, color: _orange),
+                      leading: const Icon(Icons.folder_open_rounded, color: _brand),
                       title: Text(
-                        'Files (PDF / image)',
-                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+                        tr('Files (PDF / image)'),
+                        style: AppText.style(fontWeight: FontWeight.w600),
                       ),
                       onTap: () async {
                         final pickedFile = await FilePickHelper.pickDocument();
@@ -128,7 +129,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
         SnackBar(
           content: Text(
             'Could not open file manager: $e',
-            style: GoogleFonts.plusJakartaSans(),
+            style: AppText.style(),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
@@ -182,8 +183,8 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Restaurant registration',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Restaurant registration'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -204,9 +205,9 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 16),
                         child: Text(
-                          'Build your restaurant\nwith KOKO',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _orange,
+                          tr('Build your restaurant\nwith KOKO'),
+                          style: AppText.style(
+                            color: _brand,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             height: 1.15,
@@ -225,22 +226,22 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Upload real license files from your device. Admin reviews them before approval.',
-                style: GoogleFonts.plusJakartaSans(color: _textSecondary, height: 1.4),
+                tr('Upload real license files from your device. Admin reviews them before approval.'),
+                style: AppText.style(color: _textSecondary, height: 1.4),
               ),
               const SizedBox(height: 20),
               _field('Restaurant name', _restaurantController, 'Secha Kitchen'),
               const SizedBox(height: 14),
-              Text('Business type', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              Text(tr('Business type'), style: AppText.style(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: _type,
-                items: const [
-                  DropdownMenuItem(value: 'Restaurant', child: Text('Restaurant')),
-                  DropdownMenuItem(value: 'Cafe', child: Text('Cafe')),
-                  DropdownMenuItem(value: 'Bakery', child: Text('Bakery')),
-                  DropdownMenuItem(value: 'Fast Food', child: Text('Fast Food')),
+                items: [
+                  DropdownMenuItem(value: 'Restaurant', child: Text(tr('Restaurant'))),
+                  DropdownMenuItem(value: 'Cafe', child: Text(tr('Cafe'))),
+                  DropdownMenuItem(value: 'Bakery', child: Text(tr('Bakery'))),
+                  DropdownMenuItem(value: 'Fast Food', child: Text(tr('Fast Food'))),
                 ],
                 onChanged: (v) => setState(() => _type = v ?? 'Restaurant'),
                 decoration: _decoration(),
@@ -248,7 +249,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               const SizedBox(height: 14),
               _field('Address', _addressController, 'Secha, Arba Minch'),
               const SizedBox(height: 14),
-              Text('TIN number *', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+              Text(tr('TIN number *'), style: AppText.style(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _tinController,
@@ -267,8 +268,8 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 22),
               Text(
-                'Required documents *',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Required documents *'),
+                style: AppText.style(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                   color: _textPrimary,
@@ -276,13 +277,13 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Tap each item to open your phone file manager or gallery.',
-                style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13),
+                tr('Tap each item to open your phone file manager or gallery.'),
+                style: AppText.style(color: _textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               _DocUploadTile(
-                title: 'Business license',
-                subtitle: 'PDF or photo from files',
+                title: tr('Business license'),
+                subtitle: tr('PDF or photo from files'),
                 fileName: _businessLicense?.name,
                 requiredDoc: true,
                 onTap: _picking ? null : () => _attachDoc('Business license'),
@@ -290,8 +291,8 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 10),
               _DocUploadTile(
-                title: 'Trade license',
-                subtitle: 'PDF or photo from files',
+                title: tr('Trade license'),
+                subtitle: tr('PDF or photo from files'),
                 fileName: _tradeLicense?.name,
                 requiredDoc: true,
                 onTap: _picking ? null : () => _attachDoc('Trade license'),
@@ -299,8 +300,8 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 10),
               _DocUploadTile(
-                title: 'Owner ID',
-                subtitle: 'Photo from gallery / files',
+                title: tr('Owner ID'),
+                subtitle: tr('Photo from gallery / files'),
                 fileName: _ownerId?.name,
                 requiredDoc: true,
                 onTap: _picking ? null : () => _attachDoc('Owner ID'),
@@ -308,8 +309,8 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
               ),
               const SizedBox(height: 10),
               _DocUploadTile(
-                title: 'Health certificate',
-                subtitle: 'Optional',
+                title: tr('Health certificate'),
+                subtitle: tr('Optional'),
                 fileName: _healthCert?.name,
                 requiredDoc: false,
                 onTap: _picking ? null : () => _attachDoc('Health certificate'),
@@ -319,7 +320,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                 const SizedBox(height: 10),
                 Text(
                   _docsError!,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: const Color(0xFFEF4444),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -332,14 +333,14 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
                 child: ElevatedButton(
                   onPressed: _picking ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text(
-                    _picking ? 'Opening files…' : 'Submit for approval',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 16),
+                    _picking ? tr('Opening files…') : tr('Submit for approval'),
+                    style: AppText.style(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
               ),
@@ -363,7 +364,7 @@ class _BusinessRegistrationExtraState extends State<BusinessRegistrationExtra> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+        Text(tr(label), style: AppText.style(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -392,7 +393,7 @@ class _DocUploadTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback onClear;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
 
   @override
   Widget build(BuildContext context) {
@@ -420,12 +421,12 @@ class _DocUploadTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: uploaded
                       ? const Color(0xFF22C55E).withValues(alpha: 0.12)
-                      : _orange.withValues(alpha: 0.12),
+                      : _brand.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   uploaded ? Icons.check_circle_rounded : Icons.folder_open_rounded,
-                  color: uploaded ? const Color(0xFF16A34A) : _orange,
+                  color: uploaded ? const Color(0xFF16A34A) : _brand,
                 ),
               ),
               const SizedBox(width: 12),
@@ -436,9 +437,8 @@ class _DocUploadTile extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
-                            title,
-                            style: GoogleFonts.plusJakartaSans(
+                          child: Text(tr(title),
+                            style: AppText.style(
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFF222222),
                             ),
@@ -447,8 +447,8 @@ class _DocUploadTile extends StatelessWidget {
                         if (requiredDoc) ...[
                           const SizedBox(width: 6),
                           Text(
-                            'Required',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Required'),
+                            style: AppText.style(
                               color: const Color(0xFFEF4444),
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -462,7 +462,7 @@ class _DocUploadTile extends StatelessWidget {
                       uploaded ? fileName! : subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: const Color(0xFF666666),
                         fontSize: 12,
                       ),

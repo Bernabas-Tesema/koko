@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -40,7 +41,7 @@ class _CategoryFoodsScreenState extends State<CategoryFoodsScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF5),
+      backgroundColor: const Color(0xFFF6F6F6),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -59,14 +60,14 @@ class _CategoryFoodsScreenState extends State<CategoryFoodsScreen> {
                         Image.network(
                           widget.category.imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF5A3410)),
+                          errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF262626)),
                         ),
                         const DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Color(0x00000000), Color(0x662A2118)],
+                              colors: [Color(0x00000000), Color(0x66000000)],
                             ),
                           ),
                         ),
@@ -85,7 +86,7 @@ class _CategoryFoodsScreenState extends State<CategoryFoodsScreen> {
                 children: [
                   Text(
                     '${items.length} dishes in Arba Minch',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
                       color: const Color(0xFF222222),
@@ -94,7 +95,7 @@ class _CategoryFoodsScreenState extends State<CategoryFoodsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Photos, prices, and delivery time for every ${widget.category.name.toLowerCase()} plate.',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: const Color(0xFF666666),
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -109,15 +110,15 @@ class _CategoryFoodsScreenState extends State<CategoryFoodsScreen> {
                           child: ChoiceChip(
                             label: Text(
                               sort,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppText.style(
                                 fontWeight: FontWeight.w800,
                                 color: _sort == sort ? Colors.white : const Color(0xFF222222),
                               ),
                             ),
                             selected: _sort == sort,
-                            selectedColor: const Color(0xFFF59E0B),
+                            selectedColor: const Color(0xFF06C167),
                             backgroundColor: Colors.white,
-                            side: const BorderSide(color: Color(0xFFE8E0D4)),
+                            side: const BorderSide(color: Color(0xFFE8E8E8)),
                             onSelected: (_) => setState(() => _sort = sort),
                           ),
                         ),
@@ -134,7 +135,7 @@ class _CategoryFoodsScreenState extends State<CategoryFoodsScreen> {
               child: Center(
                 child: Text(
                   'No ${widget.category.name.toLowerCase()} dishes yet.',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                  style: AppText.style(fontWeight: FontWeight.w700),
                 ),
               ),
             )
@@ -186,8 +187,8 @@ class _DishCard extends StatelessWidget {
                   errorBuilder: (_, __, ___) => Container(
                     width: 112,
                     height: 112,
-                    color: const Color(0xFFFFF1E0),
-                    child: const Icon(Icons.restaurant_rounded, color: Color(0xFFF59E0B)),
+                    color: const Color(0xFFE7F8EF),
+                    child: const Icon(Icons.restaurant_rounded, color: Color(0xFF06C167)),
                   ),
                 ),
               ),
@@ -201,7 +202,7 @@ class _DishCard extends StatelessWidget {
                         food.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
                           color: const Color(0xFF222222),
@@ -212,7 +213,7 @@ class _DishCard extends StatelessWidget {
                         restaurant?.name ?? 'KOKO kitchen',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: const Color(0xFF666666),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -224,11 +225,11 @@ class _DishCard extends StatelessWidget {
                           const Icon(Icons.star_rounded, size: 14, color: Color(0xFFFBBF24)),
                           Text(
                             ' ${food.rating.toStringAsFixed(1)}',
-                            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 12),
+                            style: AppText.style(fontWeight: FontWeight.w800, fontSize: 12),
                           ),
                           Text(
                             '  ·  ${food.deliveryTimeMin} min',
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               color: const Color(0xFF666666),
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
@@ -241,8 +242,8 @@ class _DishCard extends StatelessWidget {
                         children: [
                           Text(
                             'ETB ${food.price.toStringAsFixed(0)}',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: const Color(0xFFF59E0B),
+                            style: AppText.style(
+                              color: const Color(0xFF06C167),
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
                             ),
@@ -255,21 +256,21 @@ class _DishCard extends StatelessWidget {
                                 SnackBar(
                                   content: Text(
                                     '${food.name} added to cart',
-                                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                                    style: AppText.style(fontWeight: FontWeight.w700),
                                   ),
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
                             },
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFF59E0B),
+                              backgroundColor: const Color(0xFF06C167),
                               minimumSize: const Size(64, 34),
                               padding: const EdgeInsets.symmetric(horizontal: 12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             child: Text(
-                              'Add',
-                              style: GoogleFonts.plusJakartaSans(
+                              tr('Add'),
+                              style: AppText.style(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13,
                               ),

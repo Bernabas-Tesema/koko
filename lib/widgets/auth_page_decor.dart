@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 /// Shared warm page tone for auth / onboarding (not flat white).
 class AuthColors {
   AuthColors._();
 
-  static const Color page = Color(0xFFFFFBF5);
-  static const Color orange = Color(0xFFF59E0B);
-  static const Color accent = Color(0xFFFF6B00);
+  static const Color page = Color(0xFFF6F6F6);
+  static const Color brand = Color(0xFF06C167);
+  static const Color accent = Color(0xFF05944F);
 }
 
 /// Soft orange corner accents for auth / onboarding screens.
@@ -16,7 +17,7 @@ class AuthPageDecor extends StatelessWidget {
 
   final Widget child;
 
-  static const Color _orange = AuthColors.orange;
+  static const Color _brand = AuthColors.brand;
   static const Color _accent = AuthColors.accent;
 
   @override
@@ -26,7 +27,7 @@ class AuthPageDecor extends StatelessWidget {
         Positioned(
           top: -70,
           right: -50,
-          child: _blob(160, _orange.withValues(alpha: 0.14)),
+          child: _blob(160, _brand.withValues(alpha: 0.14)),
         ),
         Positioned(
           top: 120,
@@ -36,7 +37,7 @@ class AuthPageDecor extends StatelessWidget {
         Positioned(
           bottom: -40,
           right: -30,
-          child: _blob(140, _orange.withValues(alpha: 0.10)),
+          child: _blob(140, _brand.withValues(alpha: 0.10)),
         ),
         Positioned(
           bottom: 80,
@@ -87,7 +88,7 @@ class AuthHeroImage extends StatelessWidget {
       color: AuthColors.page,
       colorBlendMode: BlendMode.multiply,
       errorBuilder: (_, __, ___) => ColoredBox(
-        color: AuthColors.orange.withValues(alpha: 0.2),
+        color: AuthColors.brand.withValues(alpha: 0.2),
         child: SizedBox(width: width, height: height),
       ),
     );
@@ -104,14 +105,14 @@ class KokoBrandTitle extends StatelessWidget {
   final double fontSize;
   final bool centered;
 
-  static const Color _orange = AuthColors.orange;
+  static const Color _brand = AuthColors.brand;
 
   @override
   Widget build(BuildContext context) {
     final text = Text(
-      'KOKO Delivery',
-      style: GoogleFonts.plusJakartaSans(
-        color: _orange,
+      tr('KOKO Delivery'),
+      style: AppText.style(
+        color: _brand,
         fontSize: fontSize,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.3,
@@ -134,7 +135,7 @@ class EthiopiaPhonePrefix extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '+251',
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             color: const Color(0xFF222222),
             fontWeight: FontWeight.w700,
             fontSize: 14,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 
 import '../core/theme/app_colors.dart';
 
@@ -100,11 +101,11 @@ class PrimaryButton extends StatelessWidget {
                 ),
               )
             : trailing == null
-                ? Text(label)
+                ? Text(tr(label))
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(label),
+                      Text(tr(label)),
                       trailing!,
                     ],
                   ),
@@ -140,8 +141,7 @@ class AppTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
+        Text(tr(label),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -182,8 +182,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
+          Text(tr(title),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           if (onAction != null)
@@ -195,8 +194,7 @@ class SectionHeader extends StatelessWidget {
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: Text(
-                actionLabel,
+              child: Text(tr(actionLabel),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -306,15 +304,14 @@ class CategoryChip extends StatelessWidget {
           boxShadow: selected
               ? const [
                   BoxShadow(
-                    color: Color(0x33F59E0B),
+                    color: Color(0x3306C167),
                     blurRadius: 10,
                     offset: Offset(0, 4),
                   ),
                 ]
               : null,
         ),
-        child: Text(
-          label,
+        child: Text(tr(label),
           style: TextStyle(
             color: selected ? Colors.white : AppColors.textSecondary,
             fontWeight: FontWeight.w600,

@@ -64,6 +64,28 @@ class CartDetailView(APIView):
         return success_response(_serialize_cart(cart, request, lat, lng))
 
 
+def _price_with_extras(food, customizations):
+    """Server-side pricing for add-ons: `customizations.extras` is a list of FoodExtra ids.
+
+    Unknown or unavailable extras are dropped, and their names and prices come from
+    the database, never from the client.
+    """
+    from decimal import Decimal
+
+    customizations = dict(customizations or {})
+    ids = [str(x) for x in (customizations.get("extras") or []) if x]
+    price = food.effective_price
+    if ids:
+        extras = list(food.extras.filter(id__in=ids, is_available=True).order_by("sort_order", "name"))
+        customizations["extras"] = [str(e.id) for e in extras]
+        customizations["extra_names"] = [e.name for e in extras]
+        price = price + sum((e.price for e in extras), Decimal("0"))
+    else:
+        customizations.pop("extras", None)
+        customizations.pop("extra_names", None)
+    return customizations, price
+
+
 class CartAddItemView(APIView):
     permission_classes = [IsAuthenticatedAndActive, IsCustomer]
 
@@ -88,14 +110,16 @@ class CartAddItemView(APIView):
         if food.stock is not None and quantity > food.stock:
             raise ValidationError({"quantity": "Requested quantity exceeds available stock."})
 
-        item = cart.items.filter(food=food).first()
+        customizations = serializer.validated_data.get("customizations") or {}
+        customizations, unit_price = _price_with_extras(food, customizations)
+        # Same food with the same add-ons stacks; a different combination is its own line.
+        item = next((i for i in cart.items.filter(food=food) if (i.customizations or {}) == customizations), None)
         if item:
             new_qty = item.quantity + quantity
             if food.stock is not None and new_qty > food.stock:
                 raise ValidationError({"quantity": "Requested quantity exceeds available stock."})
             item.quantity = new_qty
-            item.unit_price = food.effective_price
-            item.customizations = serializer.validated_data.get("customizations") or item.customizations
+            item.unit_price = unit_price
             if serializer.validated_data.get("notes"):
                 item.notes = serializer.validated_data["notes"]
             item.save()
@@ -104,8 +128,8 @@ class CartAddItemView(APIView):
                 cart=cart,
                 food=food,
                 quantity=quantity,
-                unit_price=food.effective_price,
-                customizations=serializer.validated_data.get("customizations") or {},
+                unit_price=unit_price,
+                customizations=customizations,
                 notes=serializer.validated_data.get("notes") or "",
             )
 

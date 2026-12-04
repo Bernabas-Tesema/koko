@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
@@ -50,17 +51,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Location needed', style: DriverUi.title()),
+          title: Text(tr('Location needed'), style: DriverUi.title()),
           content: Text(driver.locationMessage!, style: DriverUi.body()),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Not now', style: DriverUi.body())),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Not now'), style: DriverUi.body())),
             FilledButton(
               onPressed: () async {
                 Navigator.pop(ctx);
                 await Geolocator.openAppSettings();
               },
               style: FilledButton.styleFrom(backgroundColor: DriverUi.brand),
-              child: Text('Open settings', style: DriverUi.button()),
+              child: Text(tr('Open settings'), style: DriverUi.button()),
             ),
           ],
         ),
@@ -92,11 +93,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Good ${_greeting()},', style: DriverUi.label(size: 13)),
+                        Text(tr('Good ${_greeting()},'), style: DriverUi.label(size: 13)),
                         const SizedBox(height: 2),
                         Text('$firstName 👋', style: DriverUi.display(size: 26)),
                         const SizedBox(height: 2),
-                        Text('KOKO Delivery Partner', style: DriverUi.subtitle(color: DriverUi.brand, size: 13)),
+                        Text(tr('KOKO Delivery Partner'), style: DriverUi.subtitle(color: DriverUi.brand, size: 13)),
                       ],
                     ),
                   ),
@@ -216,7 +217,7 @@ class _IconBubble extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFEDE6DA)),
+            border: Border.all(color: const Color(0xFFEEEEEE)),
           ),
           child: Badge(
             isLabelVisible: badge > 0,
@@ -251,7 +252,7 @@ class _AvailabilityCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: online
             ? const LinearGradient(
-                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                colors: [Color(0xFF000000), Color(0xFF262626)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               )
@@ -260,7 +261,7 @@ class _AvailabilityCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: (online ? const Color(0xFF5A3410) : Colors.black).withValues(alpha: 0.12),
+            color: (online ? const Color(0xFF262626) : Colors.black).withValues(alpha: 0.12),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -289,7 +290,7 @@ class _AvailabilityCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                online ? 'ONLINE' : 'OFFLINE',
+                online ? tr('ONLINE') : tr('OFFLINE'),
                 style: DriverUi.label(color: fg, size: 12).copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.6),
               ),
               const Spacer(),
@@ -302,7 +303,7 @@ class _AvailabilityCard extends StatelessWidget {
             ],
           ),
           Text(
-            online ? 'Receiving nearby requests' : 'Go online to receive requests',
+            online ? tr('Receiving nearby requests') : tr('Go online to receive requests'),
             style: DriverUi.title(color: fg, size: 18),
           ),
           const SizedBox(height: 4),
@@ -344,7 +345,7 @@ class _GoalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text("Today's goal", style: DriverUi.title(size: 15)),
+              Text(tr("Today's goal"), style: DriverUi.title(size: 15)),
               const Spacer(),
               Text(
                 'ETB ${earned.toStringAsFixed(0)} / ${goal.toStringAsFixed(0)}',
@@ -358,7 +359,7 @@ class _GoalCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: moneyProgress,
               minHeight: 8,
-              backgroundColor: const Color(0xFFF3E6D4),
+              backgroundColor: const Color(0xFFEEEEEE),
               color: DriverUi.brand,
             ),
           ),
@@ -375,7 +376,7 @@ class _GoalCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: tripProgress,
               minHeight: 4,
-              backgroundColor: const Color(0xFFF3E6D4),
+              backgroundColor: const Color(0xFFEEEEEE),
               color: DriverUi.accent,
             ),
           ),
@@ -394,7 +395,7 @@ class _DemandBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1E4),
+        color: const Color(0xFFE7F8EF),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: DriverUi.accent.withValues(alpha: 0.2)),
       ),
@@ -402,7 +403,7 @@ class _DemandBanner extends StatelessWidget {
         children: [
           const Icon(Icons.local_fire_department_rounded, color: DriverUi.accent, size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w600))),
+          Expanded(child: Text(tr(text), style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w600))),
         ],
       ),
     );
@@ -445,7 +446,7 @@ class _StatsStrip extends StatelessWidget {
     );
   }
 
-  Widget _div() => Container(width: 1, height: 28, color: const Color(0xFFEDE6DA));
+  Widget _div() => Container(width: 1, height: 28, color: const Color(0xFFEEEEEE));
 
   Widget _cell(String value, String label) {
     return Expanded(
@@ -453,7 +454,7 @@ class _StatsStrip extends StatelessWidget {
         children: [
           Text(value, style: DriverUi.title(size: 15)),
           const SizedBox(height: 2),
-          Text(label, style: DriverUi.label(size: 10), textAlign: TextAlign.center),
+          Text(tr(label), style: DriverUi.label(size: 10), textAlign: TextAlign.center),
         ],
       ),
     );
@@ -529,11 +530,11 @@ class _CurrentDeliveryCard extends StatelessWidget {
                         icon: const Icon(Icons.map_outlined, size: 18),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: DriverUi.ink,
-                          side: const BorderSide(color: Color(0xFFE8E0D4)),
+                          side: const BorderSide(color: Color(0xFFE8E8E8)),
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        label: Text('Live map', style: DriverUi.button(color: DriverUi.ink, size: 13)),
+                        label: Text(tr('Live map'), style: DriverUi.button(color: DriverUi.ink, size: 13)),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -545,7 +546,7 @@ class _CurrentDeliveryCard extends StatelessWidget {
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        child: Text('View details', style: DriverUi.button(size: 13)),
+                        child: Text(tr('View details'), style: DriverUi.button(size: 13)),
                       ),
                     ),
                   ],
@@ -568,7 +569,7 @@ class _CurrentDeliveryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: DriverUi.label(size: 11)),
+              Text(tr(label), style: DriverUi.label(size: 11)),
               Text(value, style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w600)),
             ],
           ),
@@ -608,7 +609,7 @@ class _OfferCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text('Your delivery fee', style: DriverUi.label(size: 11)),
+          Text(tr('Your delivery fee'), style: DriverUi.label(size: 11)),
           const SizedBox(height: 12),
           _RouteLine(
             icon: Icons.storefront_outlined,
@@ -659,7 +660,7 @@ class _OfferCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: (secs / 60).clamp(0.0, 1.0),
                 minHeight: 4,
-                backgroundColor: const Color(0xFFF3E6D4),
+                backgroundColor: const Color(0xFFEEEEEE),
                 color: secs <= 10 ? AppColors.error : DriverUi.brand,
               ),
             ),
@@ -672,10 +673,10 @@ class _OfferCard extends StatelessWidget {
               onPressed: onDetails,
               style: OutlinedButton.styleFrom(
                 foregroundColor: DriverUi.ink,
-                side: const BorderSide(color: Color(0xFFE8E0D4)),
+                side: const BorderSide(color: Color(0xFFE8E8E8)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              child: Text('View request details', style: DriverUi.button(color: DriverUi.ink, size: 13)),
+              child: Text(tr('View request details'), style: DriverUi.button(color: DriverUi.ink, size: 13)),
             ),
           ),
           const SizedBox(height: 8),
@@ -690,7 +691,7 @@ class _OfferCard extends StatelessWidget {
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Reject', style: DriverUi.button(color: AppColors.error, size: 14)),
+                  child: Text(tr('Reject'), style: DriverUi.button(color: AppColors.error, size: 14)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -702,7 +703,7 @@ class _OfferCard extends StatelessWidget {
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Accept', style: DriverUi.button(size: 14)),
+                  child: Text(tr('Accept'), style: DriverUi.button(size: 14)),
                 ),
               ),
             ],
@@ -741,7 +742,7 @@ class _RouteLine extends StatelessWidget {
                   width: 2,
                   height: 28,
                   margin: const EdgeInsets.only(top: 2),
-                  color: const Color(0xFFE8E0D4),
+                  color: const Color(0xFFE8E8E8),
                 ),
             ],
           ),
@@ -753,8 +754,8 @@ class _RouteLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w700)),
-                Text(subtitle, style: DriverUi.label(size: 12)),
+                Text(tr(title), style: DriverUi.body(size: 13).copyWith(fontWeight: FontWeight.w700)),
+                Text(tr(subtitle), style: DriverUi.label(size: 12)),
               ],
             ),
           ),
@@ -774,7 +775,7 @@ class _Empty extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: DriverUi.cardDecoration(radius: 16),
-      child: Text(text, style: DriverUi.body(color: DriverUi.muted)),
+      child: Text(tr(text), style: DriverUi.body(color: DriverUi.muted)),
     );
   }
 }

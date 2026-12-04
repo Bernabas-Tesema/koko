@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -24,7 +25,7 @@ class FavoritesScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Favorites'),
+        title: Text(tr('Favorites')),
         backgroundColor: AppColors.background,
       ),
       body: foods.isEmpty && restaurants.isEmpty
@@ -39,19 +40,19 @@ class FavoritesScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'No favorites yet',
+                    tr('No favorites yet'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Tap the heart on dishes you love',
+                    tr('Tap the heart on dishes you love'),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
                     width: 180,
                     child: PrimaryButton(
-                      label: 'Explore',
+                      label: tr('Explore'),
                       height: 48,
                       onPressed: () => context.go('/home'),
                     ),
@@ -64,7 +65,7 @@ class FavoritesScreen extends StatelessWidget {
               children: [
                 if (foods.isNotEmpty) ...[
                   Text(
-                    'Favorite dishes',
+                    tr('Favorite dishes'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 12),
@@ -73,7 +74,7 @@ class FavoritesScreen extends StatelessWidget {
                 if (restaurants.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Favorite restaurants',
+                    tr('Favorite restaurants'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 12),

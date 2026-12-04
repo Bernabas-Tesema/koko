@@ -25,6 +25,7 @@ class CartProvider extends ChangeNotifier {
   double get discount {
     if (_items.isEmpty || _promoCode == null) return 0;
     if (_promoCode == 'KOKO10') return subtotal * 0.10;
+    if (_promoCode == 'KOKO20') return subtotal * 0.20 > 150 ? 150 : subtotal * 0.20;
     if (_promoCode == 'ARBA20') return 20;
     return 0;
   }
@@ -36,7 +37,7 @@ class CartProvider extends ChangeNotifier {
 
   bool applyPromoCode(String code) {
     final normalized = code.trim().toUpperCase();
-    if (normalized == 'KOKO10' || normalized == 'ARBA20') {
+    if (normalized == 'KOKO10' || normalized == 'KOKO20' || normalized == 'ARBA20') {
       _promoCode = normalized;
       notifyListeners();
       return true;
@@ -49,12 +50,25 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addItem(
+  /// Restaurant the basket belongs to (one restaurant per order).
+  String? get restaurantId => _items.isEmpty ? null : _items.first.food.restaurantId;
+
+  /// True when adding [food] would start a new basket from another restaurant.
+  bool wouldReplace(FoodItem food) => restaurantId != null && restaurantId != food.restaurantId;
+
+  /// Adds [food]. A dish from another restaurant starts a new basket; returns
+  /// true when that happened so the UI can tell the customer.
+  bool addItem(
     FoodItem food, {
     int quantity = 1,
     List<String> addonIds = const [],
     int spicyLevel = 1,
   }) {
+    final replaced = wouldReplace(food);
+    if (replaced) {
+      _items.clear();
+      _promoCode = null;
+    }
     final existingIndex = _items.indexWhere(
       (i) =>
           i.food.id == food.id &&
@@ -75,6 +89,7 @@ class CartProvider extends ChangeNotifier {
       );
     }
     notifyListeners();
+    return replaced;
   }
 
   void updateQuantity(int index, int quantity) {

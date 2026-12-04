@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/mock_data.dart';
@@ -12,7 +13,7 @@ class RestaurantsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Restaurants'),
+        title: Text(tr('Restaurants')),
         backgroundColor: AppColors.background,
       ),
       body: ListView.builder(

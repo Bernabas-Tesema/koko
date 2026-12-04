@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -23,7 +24,7 @@ class DriverMapScreen extends StatelessWidget {
     final customer = active?.dropoff ?? const LatLng(6.0368, 37.5482);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -63,17 +64,16 @@ class DriverMapScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Live map · Arba Minch',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Live map · Arba Minch'),
+                            style: AppText.style(
                               fontWeight: FontWeight.w800,
                               color: _textPrimary,
                             ),
                           ),
                           Text(
                             driver.isOnline
-                                ? 'Sharing live GPS with customers & restaurants'
-                                : 'Go online from Home to share GPS',
-                            style: GoogleFonts.plusJakartaSans(
+                                ? tr('Sharing live GPS with customers & restaurants') : tr('Go online from Home to share GPS'),
+                            style: AppText.style(
                               fontSize: 11,
                               color: _textSecondary,
                             ),
@@ -120,7 +120,7 @@ class _ActiveCard extends StatelessWidget {
   final DeliveryJob job;
   final VoidCallback onOpenTrack;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -140,8 +140,8 @@ class _ActiveCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Active delivery',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('Active delivery'),
+                  style: AppText.style(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                     color: _textPrimary,
@@ -151,13 +151,13 @@ class _ActiveCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _orange.withValues(alpha: 0.12),
+                    color: _brand.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     job.status.label,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _orange,
+                    style: AppText.style(
+                      color: _brand,
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
                     ),
@@ -168,7 +168,7 @@ class _ActiveCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '${job.restaurantName} → ${job.dropoffArea}',
-              style: GoogleFonts.plusJakartaSans(color: _textSecondary, fontSize: 13),
+              style: AppText.style(color: _textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -178,11 +178,11 @@ class _ActiveCard extends StatelessWidget {
                 onPressed: onOpenTrack,
                 icon: const Icon(Icons.navigation_rounded),
                 label: Text(
-                  'Open live track',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                  tr('Open live track'),
+                  style: AppText.style(fontWeight: FontWeight.w800),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _orange,
+                  backgroundColor: _brand,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -213,7 +213,7 @@ class _IdleCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.local_shipping_outlined, color: Color(0xFFF59E0B)),
+            const Icon(Icons.local_shipping_outlined, color: Color(0xFF06C167)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -222,7 +222,7 @@ class _IdleCard extends StatelessWidget {
                         ? '$requestCount nearby request${requestCount == 1 ? '' : 's'} on Home'
                         : 'No active job — waiting for requests')
                     : 'Go online to see live route on the map',
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF222222),
                   fontSize: 13,

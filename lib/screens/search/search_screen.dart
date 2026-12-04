@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -104,7 +105,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: _results.isEmpty
                   ? Center(
                       child: Text(
-                        'No dishes found',
+                        tr('No dishes found'),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     )

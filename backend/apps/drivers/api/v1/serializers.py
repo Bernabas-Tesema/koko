@@ -118,6 +118,10 @@ class DriverOrderSerializer(serializers.ModelSerializer):
     )
     requires_delivery_pin = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
+    payment_method = serializers.SerializerMethodField()
+    cash_to_collect = serializers.SerializerMethodField()
+    estimated_distance_km = serializers.SerializerMethodField()
+    estimated_minutes = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -140,11 +144,44 @@ class DriverOrderSerializer(serializers.ModelSerializer):
             "driver_compensation",
             "notes",
             "requires_delivery_pin",
+            "payment_method",
+            "cash_to_collect",
+            "estimated_distance_km",
+            "estimated_minutes",
             "items",
             "picked_up_at",
             "delivered_at",
             "created_at",
         )
+
+    def get_payment_method(self, obj):
+        payment = getattr(obj, "payment", None)
+        return payment.method if payment else "cod"
+
+    def get_cash_to_collect(self, obj):
+        """Cash orders: the courier collects the full total at the door."""
+        return str(obj.total_amount) if self.get_payment_method(obj) == "cod" else "0"
+
+    def get_estimated_distance_km(self, obj):
+        from apps.cart.services import haversine_km
+
+        try:
+            return round(
+                haversine_km(
+                    float(obj.restaurant.latitude),
+                    float(obj.restaurant.longitude),
+                    float(obj.delivery_latitude),
+                    float(obj.delivery_longitude),
+                ),
+                1,
+            )
+        except (TypeError, ValueError):
+            return None
+
+    def get_estimated_minutes(self, obj):
+        km = self.get_estimated_distance_km(obj)
+        # ~20 km/h city riding + 5 min hand-off.
+        return int(km * 3 + 5) if km is not None else None
 
     def _reveal_customer(self, obj: Order) -> bool:
         return obj.status in {

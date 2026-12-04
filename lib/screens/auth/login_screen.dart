@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/role_home.dart';
@@ -19,7 +20,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
   static const Color _border = Color(0xFFE8E8E8);
@@ -53,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          content: Text(e.message, style: AppText.style()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -108,9 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 10),
                         Center(
                           child: Text(
-                            'Login',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: _orange,
+                            tr('Login'),
+                            style: AppText.style(
+                              color: _brand,
                               fontSize: 28,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.4,
@@ -119,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 24),
                         _AuthField(
-                          label: 'Phone Number',
+                          label: tr('Phone Number'),
                           hint: '9__ ___ ____',
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
@@ -139,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       const SizedBox(height: 18),
                       _AuthField(
-                        label: 'Password',
+                        label: tr('Password'),
                         hint: '••••••••',
                         controller: _passwordController,
                         obscureText: _obscure,
@@ -173,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: 24,
                             child: Checkbox(
                               value: _rememberMe,
-                              activeColor: _orange,
+                              activeColor: _brand,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(6),
                               ),
@@ -188,8 +189,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Remember Me',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Remember Me'),
+                            style: AppText.style(
                               color: _textSecondary,
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -205,14 +206,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               );
                             },
                             style: TextButton.styleFrom(
-                              foregroundColor: _orange,
+                              foregroundColor: _brand,
                               padding: EdgeInsets.zero,
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: Text(
-                              'Forgot Password',
-                              style: GoogleFonts.plusJakartaSans(
+                              tr('Forgot Password'),
+                              style: AppText.style(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -227,9 +228,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: ElevatedButton(
                           onPressed: _loading ? null : _login,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _orange,
+                            backgroundColor: _brand,
                             foregroundColor: Colors.white,
-                            disabledBackgroundColor: _orange.withValues(
+                            disabledBackgroundColor: _brand.withValues(
                               alpha: 0.65,
                             ),
                             elevation: 0,
@@ -247,8 +248,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 )
                               : Text(
-                                  'Login',
-                                  style: GoogleFonts.plusJakartaSans(
+                                  tr('Login'),
+                                  style: AppText.style(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -262,8 +263,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            "Don't have an account? ",
-                            style: GoogleFonts.plusJakartaSans(
+                            tr("Don't have an account? "),
+                            style: AppText.style(
                               color: _textSecondary,
                               fontSize: 14,
                             ),
@@ -277,9 +278,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               );
                             },
                             child: Text(
-                              'Signup',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _orange,
+                              tr('Signup'),
+                              style: AppText.style(
+                                color: _brand,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -324,16 +325,15 @@ class _AuthField extends StatelessWidget {
 
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _border = Color(0xFFE8E8E8);
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
+        Text(tr(label),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -346,20 +346,20 @@ class _AuthField extends StatelessWidget {
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           validator: validator,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.plusJakartaSans(
+            hintStyle: AppText.style(
               color: const Color(0xFF9E9E9E),
             ),
             prefixIcon: prefix,
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             suffixIcon: suffix,
             filled: true,
-            fillColor: const Color(0xFFFFF6E8),
+            fillColor: const Color(0xFFE7F8EF),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
@@ -374,7 +374,7 @@ class _AuthField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: _orange, width: 1.4),
+              borderSide: const BorderSide(color: _brand, width: 1.4),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),

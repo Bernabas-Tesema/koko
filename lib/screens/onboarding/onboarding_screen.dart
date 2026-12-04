@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import '../../widgets/auth_page_decor.dart';
 import 'language_location_screen.dart';
@@ -12,17 +13,17 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textSecondary = Color(0xFF666666);
 
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  static const _pages = [
+  static List<_OnboardingPageData> get _pages => [
     _OnboardingPageData(
-      title: 'Food from Arba Minch, delivered.',
+      title: tr('Food from Arba Minch, delivered.'),
       subtitle:
-          'Discover local restaurants, track your order, and enjoy fast delivery to your doorstep.',
+          tr('Discover local restaurants, track your order, and enjoy fast delivery to your doorstep.'),
       imageAsset: 'assets/images/del_icon.jpg',
       icon: Icons.restaurant_menu_rounded,
     ),
@@ -71,8 +72,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),
                 child: Text(
-                  'Skip',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('Skip'),
+                  style: AppText.style(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -104,7 +105,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: active ? 22 : 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: active ? _orange : const Color(0xFFE5E5E5),
+                          color: active ? _brand : const Color(0xFFE5E5E5),
                           borderRadius: BorderRadius.circular(8),
                         ),
                       );
@@ -117,7 +118,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: ElevatedButton(
                       onPressed: _goToNext,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _orange,
+                        backgroundColor: _brand,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -125,8 +126,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                       child: Text(
-                        isLast ? 'Get Started' : 'Next',
-                        style: GoogleFonts.plusJakartaSans(
+                        isLast ? tr('Get Started') : tr('Next'),
+                        style: AppText.style(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
@@ -162,7 +163,6 @@ class _OnboardingPage extends StatelessWidget {
 
   final _OnboardingPageData data;
 
-  static const Color _orange = Color(0xFFF59E0B);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -187,7 +187,7 @@ class _OnboardingPage extends StatelessWidget {
                 Text(
                   data.title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textPrimary,
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
@@ -199,7 +199,7 @@ class _OnboardingPage extends StatelessWidget {
                 Text(
                   data.subtitle,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: _textSecondary,
                     fontSize: 15,
                     fontWeight: FontWeight.w500,

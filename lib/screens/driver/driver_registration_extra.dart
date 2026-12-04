@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/driver_provider.dart';
@@ -14,10 +15,10 @@ class DriverRegistrationExtra extends StatefulWidget {
 }
 
 class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   final _formKey = GlobalKey<FormState>();
   final _plateController = TextEditingController();
@@ -59,8 +60,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: Text(
-          'Vehicle details saved',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          tr('Vehicle details saved'),
+          style: AppText.style(fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -80,8 +81,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
           color: _textPrimary,
         ),
         title: Text(
-          'Driver details',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Driver details'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -94,8 +95,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             Text(
-              'Tell us about your vehicle so we can match you with deliveries.',
-              style: GoogleFonts.plusJakartaSans(
+              tr('Tell us about your vehicle so we can match you with deliveries.'),
+              style: AppText.style(
                 color: _textSecondary,
                 fontSize: 14,
               ),
@@ -113,7 +114,7 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
                     isExpanded: true,
                     initialValue: _vehicleType,
                     decoration: InputDecoration(
-                      labelText: 'Vehicle type',
+                      labelText: tr('Vehicle type'),
                       filled: true,
                       fillColor: const Color(0xFFF3F3F3),
                       border: OutlineInputBorder(
@@ -138,8 +139,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
                     controller: _plateController,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
-                      labelText: 'Plate number',
-                      hintText: 'AM-3-4521',
+                      labelText: tr('Plate number'),
+                      hintText: tr('AM-3-4521'),
                       filled: true,
                       fillColor: const Color(0xFFF3F3F3),
                       border: OutlineInputBorder(
@@ -158,8 +159,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
                   TextFormField(
                     controller: _licenseController,
                     decoration: InputDecoration(
-                      labelText: 'License number',
-                      hintText: 'DL-XXXXXX',
+                      labelText: tr('License number'),
+                      hintText: tr('DL-XXXXXX'),
                       filled: true,
                       fillColor: const Color(0xFFF3F3F3),
                       border: OutlineInputBorder(
@@ -181,7 +182,7 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
             ElevatedButton(
               onPressed: _save,
               style: ElevatedButton.styleFrom(
-                backgroundColor: _orange,
+                backgroundColor: _brand,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 minimumSize: const Size(double.infinity, 56),
@@ -190,8 +191,8 @@ class _DriverRegistrationExtraState extends State<DriverRegistrationExtra> {
                 ),
               ),
               child: Text(
-                'Save details',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Save details'),
+                style: AppText.style(
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),

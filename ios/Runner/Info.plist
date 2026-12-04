@@ -57,6 +57,16 @@
 				<string>com.googleusercontent.apps.173826852889-5vu87d4jo3tvbh07tvuos0ld11uom8sb</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>koko.payment</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>koko</string>
+			</array>
+		</dict>
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

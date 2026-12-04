@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/app_transitions.dart';
@@ -42,7 +43,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
     final opened = await openPhoneCall(phone);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the phone app for this number')),
+        SnackBar(content: Text(tr('Could not open the phone app for this number'))),
       );
     }
   }
@@ -57,10 +58,10 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
         appBar: AppBar(
           backgroundColor: DriverUi.page,
           elevation: 0,
-          title: Text('Request', style: DriverUi.title(size: 18)),
+          title: Text(tr('Request'), style: DriverUi.title(size: 18)),
         ),
         body: Center(
-          child: Text('This request is no longer available.', style: DriverUi.body(color: DriverUi.muted)),
+          child: Text(tr('This request is no longer available.'), style: DriverUi.body(color: DriverUi.muted)),
         ),
       );
     }
@@ -105,7 +106,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Reject', style: DriverUi.button(color: AppColors.error, size: 15)),
+                  child: Text(tr('Reject'), style: DriverUi.button(color: AppColors.error, size: 15)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -129,7 +130,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Accept', style: DriverUi.button(size: 15)),
+                  child: Text(tr('Accept'), style: DriverUi.button(size: 15)),
                 ),
               ),
             ],
@@ -159,7 +160,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your fee', style: DriverUi.label()),
+                Text(tr('Your fee'), style: DriverUi.label()),
                 Text('ETB ${job.feeEtb.toStringAsFixed(0)}', style: DriverUi.money(size: 28)),
                 const SizedBox(height: 8),
                 Text(
@@ -183,7 +184,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
             Text(job.restaurantName, style: DriverUi.title(size: 16)),
             const SizedBox(height: 8),
             if (job.items.isEmpty)
-              Text('Items will show when the restaurant confirms.', style: DriverUi.body(color: DriverUi.muted))
+              Text(tr('Items will show when the restaurant confirms.'), style: DriverUi.body(color: DriverUi.muted))
             else
               for (final item in job.items)
                 Padding(
@@ -215,7 +216,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
                 child: TextButton.icon(
                   onPressed: () => _callRestaurant(job.restaurantPhone),
                   icon: const Icon(Icons.call_rounded),
-                  label: Text('Call restaurant', style: DriverUi.button(color: DriverUi.brand, size: 13)),
+                  label: Text(tr('Call restaurant'), style: DriverUi.button(color: DriverUi.brand, size: 13)),
                 ),
               ),
           ]),
@@ -232,7 +233,7 @@ class _DriverOfferDetailScreenState extends State<DriverOfferDetailScreen> {
             ],
             const SizedBox(height: 8),
             Text(
-              'Customer phone unlocks after you pick up the order.',
+              tr('Customer phone unlocks after you pick up the order.'),
               style: DriverUi.label(size: 12),
             ),
           ]),

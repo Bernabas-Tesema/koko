@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/mock_data.dart';
@@ -16,10 +17,10 @@ class FoodDetailScreen extends StatefulWidget {
 }
 
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
   static const Color _inputFill = Color(0xFFF3F3F3);
 
   final Set<String> _selectedAddons = {};
@@ -30,7 +31,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   Widget build(BuildContext context) {
     final food = MockData.foodById(widget.foodId);
     if (food == null) {
-      return const Scaffold(body: Center(child: Text('Food not found')));
+      return Scaffold(body: Center(child: Text(tr('Food not found'))));
     }
 
     final favorites = context.watch<FavoritesProvider>();
@@ -78,7 +79,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             child: Image.network(
                               food.imageUrl,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(color: _orange),
+                              errorBuilder: (_, __, ___) => Container(color: _brand),
                             ),
                           ),
                         ),
@@ -105,7 +106,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                               Expanded(
                                 child: Text(
                                   food.name,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppText.style(
                                     color: _textPrimary,
                                     fontSize: 24,
                                     fontWeight: FontWeight.w800,
@@ -114,8 +115,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                               ),
                               Text(
                                 'ETB ${food.price.toInt()}',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _orange,
+                                style: AppText.style(
+                                  color: _brand,
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -125,7 +126,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           const SizedBox(height: 12),
                           Text(
                             food.description,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               color: _textSecondary,
                               fontSize: 14,
                               height: 1.55,
@@ -134,8 +135,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           if (food.ingredients.isNotEmpty) ...[
                             const SizedBox(height: 22),
                             Text(
-                              'Ingredients',
-                              style: GoogleFonts.plusJakartaSans(
+                              tr('Ingredients'),
+                              style: AppText.style(
                                 color: _textPrimary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -156,7 +157,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                   ),
                                   child: Text(
                                     item,
-                                    style: GoogleFonts.plusJakartaSans(
+                                    style: AppText.style(
                                       color: _textSecondary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
@@ -168,8 +169,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           ],
                           const SizedBox(height: 24),
                           Text(
-                            'Customization',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Customization'),
+                            style: AppText.style(
                               color: _textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -180,7 +181,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             children: [
                               if (extraCheese.isNotEmpty)
                                 _AddonTile(
-                                  title: 'Extra Cheese',
+                                  title: tr('Extra Cheese'),
                                   price: extraCheese.first.price,
                                   selected: _selectedAddons.contains(extraCheese.first.id),
                                   onTap: () {
@@ -196,7 +197,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                 ),
                               if (extraSauce.isNotEmpty)
                                 _AddonTile(
-                                  title: 'Extra Sauce',
+                                  title: tr('Extra Sauce'),
                                   price: extraSauce.first.price,
                                   selected: _selectedAddons.contains(extraSauce.first.id),
                                   onTap: () {
@@ -216,8 +217,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Spicy Level',
-                                      style: GoogleFonts.plusJakartaSans(
+                                      tr('Spicy Level'),
+                                      style: AppText.style(
                                         color: _textPrimary,
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
@@ -236,12 +237,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                               duration: const Duration(milliseconds: 180),
                                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                               decoration: BoxDecoration(
-                                                color: selected ? _orange : _inputFill,
+                                                color: selected ? _brand : _inputFill,
                                                 borderRadius: BorderRadius.circular(12),
                                               ),
                                               child: Text(
-                                                level == 1 ? 'Mild' : level == 2 ? 'Medium' : 'Hot',
-                                                style: GoogleFonts.plusJakartaSans(
+                                                level == 1 ? 'Mild' : level == 2 ? tr('Medium') : tr('Hot'),
+                                                style: AppText.style(
                                                   color: selected ? Colors.white : _textSecondary,
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w600,
@@ -261,8 +262,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           Row(
                             children: [
                               Text(
-                                'Quantity',
-                                style: GoogleFonts.plusJakartaSans(
+                                tr('Quantity'),
+                                style: AppText.style(
                                   color: _textPrimary,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -293,7 +294,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                       child: Text(
                                         '$_quantity',
                                         key: ValueKey(_quantity),
-                                        style: GoogleFonts.plusJakartaSans(
+                                        style: AppText.style(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -302,7 +303,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                     IconButton(
                                       onPressed: () => setState(() => _quantity++),
                                       icon: const Icon(Icons.add_rounded),
-                                      color: _orange,
+                                      color: _brand,
                                     ),
                                   ],
                                 ),
@@ -337,7 +338,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                       SnackBar(
                         content: Text(
                           'Added to cart · ETB ${total.toInt()}',
-                          style: GoogleFonts.plusJakartaSans(),
+                          style: AppText.style(),
                         ),
                         behavior: SnackBarBehavior.floating,
                         backgroundColor: _textPrimary,
@@ -346,7 +347,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     Navigator.of(context).pop();
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -355,7 +356,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                   ),
                   child: Text(
                     'Add to Cart · ETB ${total.toInt()}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -452,7 +453,7 @@ class _AddonTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -469,10 +470,10 @@ class _AddonTile extends StatelessWidget {
               width: 22,
               height: 22,
               decoration: BoxDecoration(
-                color: selected ? _orange : Colors.transparent,
+                color: selected ? _brand : Colors.transparent,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
-                  color: selected ? _orange : const Color(0xFFD0D0D0),
+                  color: selected ? _brand : const Color(0xFFD0D0D0),
                   width: 1.5,
                 ),
               ),
@@ -480,9 +481,8 @@ class _AddonTile extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
+              child: Text(tr(title),
+                style: AppText.style(
                   color: _textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -491,7 +491,7 @@ class _AddonTile extends StatelessWidget {
             ),
             Text(
               '+ ETB ${price.toInt()}',
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: _textSecondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,

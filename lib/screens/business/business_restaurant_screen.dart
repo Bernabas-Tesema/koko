@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/business_provider.dart';
@@ -14,10 +15,10 @@ class BusinessRestaurantScreen extends StatefulWidget {
 }
 
 class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   late final TextEditingController _nameCtrl;
   late final TextEditingController _descCtrl;
@@ -90,8 +91,8 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Restaurant details saved. Sensitive changes may need admin approval.',
-          style: GoogleFonts.plusJakartaSans(),
+          tr('Restaurant details saved. Sensitive changes may need admin approval.'),
+          style: AppText.style(),
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -103,7 +104,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
       SnackBar(
         content: Text(
           '$label upload coming soon',
-          style: GoogleFonts.plusJakartaSans(),
+          style: AppText.style(),
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -128,7 +129,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
               ),
               title: Text(
                 hour.day,
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                style: AppText.style(fontWeight: FontWeight.w700),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -136,30 +137,30 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      'Closed',
-                      style: GoogleFonts.plusJakartaSans(),
+                      tr('Closed'),
+                      style: AppText.style(),
                     ),
                     value: closed,
                     activeThumbColor: Colors.white,
-                    activeTrackColor: _orange,
+                    activeTrackColor: _brand,
                     onChanged: (v) => setLocal(() => closed = v),
                   ),
                   if (!closed) ...[
                     TextField(
                       controller: openCtrl,
-                      style: GoogleFonts.plusJakartaSans(),
+                      style: AppText.style(),
                       decoration: InputDecoration(
-                        labelText: 'Open (HH:mm)',
-                        labelStyle: GoogleFonts.plusJakartaSans(),
+                        labelText: tr('Open (HH:mm)'),
+                        labelStyle: AppText.style(),
                       ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: closeCtrl,
-                      style: GoogleFonts.plusJakartaSans(),
+                      style: AppText.style(),
                       decoration: InputDecoration(
-                        labelText: 'Close (HH:mm)',
-                        labelStyle: GoogleFonts.plusJakartaSans(),
+                        labelText: tr('Close (HH:mm)'),
+                        labelStyle: AppText.style(),
                       ),
                     ),
                   ],
@@ -168,7 +169,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: Text('Cancel', style: GoogleFonts.plusJakartaSans()),
+                  child: Text(tr('Cancel'), style: AppText.style()),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -181,12 +182,12 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                     Navigator.pop(ctx);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                   ),
                   child: Text(
-                    'Save',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                    tr('Save'),
+                    style: AppText.style(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -215,8 +216,8 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
           color: _textPrimary,
         ),
         title: Text(
-          'Restaurant',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Restaurant'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -226,9 +227,9 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
           TextButton(
             onPressed: _save,
             child: Text(
-              'Save',
-              style: GoogleFonts.plusJakartaSans(
-                color: _orange,
+              tr('Save'),
+              style: AppText.style(
+                color: _brand,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -241,29 +242,29 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
           _SectionCard(
             child: Column(
               children: [
-                _Field(label: 'Name', controller: _nameCtrl),
+                _Field(label: tr('Name'), controller: _nameCtrl),
                 const SizedBox(height: 12),
-                _Field(label: 'Description', controller: _descCtrl, maxLines: 3),
+                _Field(label: tr('Description'), controller: _descCtrl, maxLines: 3),
                 const SizedBox(height: 12),
-                _Field(label: 'Cuisine / categories', controller: _cuisineCtrl),
+                _Field(label: tr('Cuisine / categories'), controller: _cuisineCtrl),
                 const SizedBox(height: 12),
-                _Field(label: 'Phone', controller: _phoneCtrl),
+                _Field(label: tr('Phone'), controller: _phoneCtrl),
                 const SizedBox(height: 12),
-                _Field(label: 'Address', controller: _addressCtrl, maxLines: 2),
+                _Field(label: tr('Address'), controller: _addressCtrl, maxLines: 2),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: _Field(label: 'Latitude', controller: _latCtrl)),
+                    Expanded(child: _Field(label: tr('Latitude'), controller: _latCtrl)),
                     const SizedBox(width: 10),
-                    Expanded(child: _Field(label: 'Longitude', controller: _lngCtrl)),
+                    Expanded(child: _Field(label: tr('Longitude'), controller: _lngCtrl)),
                   ],
                 ),
                 const SizedBox(height: 18),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Logo & cover: tap below to update photos',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Logo & cover: tap below to update photos'),
+                    style: AppText.style(
                       color: _textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -277,7 +278,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => _mockUpload('Logo'),
                         icon: const Icon(Icons.image_outlined),
-                        label: const Text('Logo'),
+                        label: Text(tr('Logo')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -285,7 +286,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => _mockUpload('Cover'),
                         icon: const Icon(Icons.photo_outlined),
-                        label: const Text('Cover'),
+                        label: Text(tr('Cover')),
                       ),
                     ),
                   ],
@@ -295,7 +296,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Delivery radius · ${_radius.toStringAsFixed(1)} km',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -307,7 +308,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                   min: 1,
                   max: 15,
                   divisions: 28,
-                  activeColor: _orange,
+                  activeColor: _brand,
                   label: '${_radius.toStringAsFixed(1)} km',
                   onChanged: (v) => setState(() => _radius = v),
                 ),
@@ -315,7 +316,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Minimum order · ETB ${_minOrder.toStringAsFixed(0)}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -327,7 +328,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                   min: 50,
                   max: 500,
                   divisions: 45,
-                  activeColor: _orange,
+                  activeColor: _brand,
                   label: 'ETB ${_minOrder.toStringAsFixed(0)}',
                   onChanged: (v) => setState(() => _minOrder = v),
                 ),
@@ -340,7 +341,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
               Expanded(
                 child: _UploadButton(
                   icon: Icons.image_outlined,
-                  label: 'Upload Logo',
+                  label: tr('Upload Logo'),
                   onTap: () => _mockUpload('Logo'),
                 ),
               ),
@@ -348,7 +349,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
               Expanded(
                 child: _UploadButton(
                   icon: Icons.photo_outlined,
-                  label: 'Upload Cover',
+                  label: tr('Upload Cover'),
                   onTap: () => _mockUpload('Cover'),
                 ),
               ),
@@ -358,7 +359,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
           Text(
             key: _hoursKey,
             'Working hours',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               color: _textPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
@@ -366,8 +367,8 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Tap a day to edit open / close times',
-            style: GoogleFonts.plusJakartaSans(
+            tr('Tap a day to edit open / close times'),
+            style: AppText.style(
               color: _textSecondary,
               fontSize: 13,
             ),
@@ -382,7 +383,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                   onTap: () => _editHour(index),
                   title: Text(
                     hour.day,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
@@ -391,7 +392,7 @@ class _BusinessRestaurantScreenState extends State<BusinessRestaurantScreen> {
                     hour.isClosed
                         ? 'Closed'
                         : '${hour.openTime} – ${hour.closeTime}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: hour.isClosed
                           ? const Color(0xFFEF4444)
                           : _textSecondary,
@@ -450,10 +451,10 @@ class _Field extends StatelessWidget {
     return TextField(
       controller: controller,
       maxLines: maxLines,
-      style: GoogleFonts.plusJakartaSans(color: const Color(0xFF222222)),
+      style: AppText.style(color: const Color(0xFF222222)),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.plusJakartaSans(color: const Color(0xFF666666)),
+        labelStyle: AppText.style(color: const Color(0xFF666666)),
         filled: true,
         fillColor: const Color(0xFFF3F3F3),
         border: OutlineInputBorder(
@@ -476,16 +477,15 @@ class _UploadButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
 
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, color: _orange),
-      label: Text(
-        label,
-        style: GoogleFonts.plusJakartaSans(
+      icon: Icon(icon, color: _brand),
+      label: Text(tr(label),
+        style: AppText.style(
           color: const Color(0xFF222222),
           fontWeight: FontWeight.w600,
           fontSize: 13,

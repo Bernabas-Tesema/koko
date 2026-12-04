@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import '../../widgets/auth_page_decor.dart';
 import '../auth/login_screen.dart';
@@ -13,12 +14,12 @@ class LanguageLocationScreen extends StatefulWidget {
 }
 
 class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
-  static const _orange = Color(0xFFF59E0B);
+  static const _brand = Color(0xFF06C167);
   static const double _topIconSize = 26;
   static const double _brandIconSize = 30;
   static const double _languageIconSize = 32;
   static const double _selectionIconSize = 24;
-  String _language = 'English';
+  String get _language => L10n.instance.isAmharic ? tr('Amharic') : tr('English');
   bool _checkingLocation = false;
 
   Future<void> _continue() async {
@@ -52,24 +53,24 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        icon: const Icon(Icons.location_on_rounded, color: _orange, size: 54),
-        title: const Text('Turn on location?'),
-        content: const Text(
-          'Location helps us suggest nearby delivery options. You can continue using KOKO Delivery from anywhere in Ethiopia.',
+        icon: const Icon(Icons.location_on_rounded, color: _brand, size: 54),
+        title: Text(tr('Turn on location?')),
+        content: Text(
+          tr('Location helps us suggest nearby delivery options. You can continue using KOKO Delivery from anywhere in Ethiopia.'),
           textAlign: TextAlign.center,
         ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Continue'),
+            child: Text(tr('Continue')),
           ),
           FilledButton(
             onPressed: () async {
               Navigator.pop(context);
               await Geolocator.openLocationSettings();
             },
-            child: const Text('Open settings'),
+            child: Text(tr('Open settings')),
           ),
         ],
       ),
@@ -91,7 +92,7 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
                   children: [
                     const Icon(
                       Icons.restaurant_rounded,
-                      color: _orange,
+                      color: _brand,
                       size: _brandIconSize,
                     ),
                     const SizedBox(width: 8),
@@ -113,16 +114,16 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
                 ),
                 const SizedBox(height: 22),
                 Text(
-                  'Select language',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('Select language'),
+                  style: AppText.style(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               const SizedBox(height: 10),
               Text(
-                'Welcome to fresh food and fast delivery across Ethiopia.',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Welcome to fresh food and fast delivery across Ethiopia.'),
+                style: AppText.style(
                   color: Colors.black54,
                   height: 1.45,
                 ),
@@ -162,14 +163,14 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
                         )
                       : const Icon(Icons.my_location_rounded),
                   label: Text(
-                    'Save & Continue',
-                    style: GoogleFonts.plusJakartaSans(
+                    tr('Save & Continue'),
+                    style: AppText.style(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
-                    disabledBackgroundColor: _orange.withValues(alpha: 0.55),
+                    backgroundColor: _brand,
+                    disabledBackgroundColor: _brand.withValues(alpha: 0.55),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -195,15 +196,15 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
   Widget _languageTile(String language, IconData icon) {
     final selected = _language == language;
     return InkWell(
-      onTap: () => setState(() => _language = language),
+      onTap: () => L10n.instance.setLanguage(language == 'Amharic' ? 'am' : 'en', context: context),
       borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF6E8),
+          color: const Color(0xFFE7F8EF),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? _orange : const Color(0xFFE8E8E8),
+            color: selected ? _brand : const Color(0xFFE8E8E8),
             width: 1.5,
           ),
         ),
@@ -215,13 +216,13 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
               child: Icon(
                 icon,
                 size: _languageIconSize,
-                color: selected ? _orange : Colors.black54,
+                color: selected ? _brand : Colors.black54,
               ),
             ),
             const SizedBox(width: 16),
             Text(
-              language,
-              style: GoogleFonts.plusJakartaSans(
+              language == 'Amharic' ? 'አማርኛ' : 'English',
+              style: AppText.style(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
               ),
@@ -230,7 +231,7 @@ class _LanguageLocationScreenState extends State<LanguageLocationScreen> {
             Icon(
               selected ? Icons.radio_button_checked : Icons.radio_button_off,
               size: _selectionIconSize,
-              color: selected ? _orange : Colors.black26,
+              color: selected ? _brand : Colors.black26,
             ),
           ],
         ),

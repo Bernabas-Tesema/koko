@@ -86,6 +86,8 @@ class OrderSerializer(serializers.ModelSerializer):
     )
     driver_name = serializers.SerializerMethodField()
     driver_phone = serializers.SerializerMethodField()
+    driver_location = serializers.SerializerMethodField()
+    driver_vehicle = serializers.SerializerMethodField()
     delivery_pin = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
 
@@ -105,6 +107,8 @@ class OrderSerializer(serializers.ModelSerializer):
             "driver",
             "driver_name",
             "driver_phone",
+            "driver_location",
+            "driver_vehicle",
             "delivery_pin",
             "can_cancel",
             "confirmed_at",
@@ -144,6 +148,23 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_driver_phone(self, obj):
         return obj.driver.user.phone if obj.driver_id else None
+
+    def get_driver_location(self, obj):
+        """Live courier position while the order is out (hidden after delivery)."""
+        d = obj.driver if obj.driver_id else None
+        if not d or d.current_latitude is None or obj.status in ("delivered", "cancelled", "rejected"):
+            return None
+        return {"lat": float(d.current_latitude), "lng": float(d.current_longitude)}
+
+    def get_driver_vehicle(self, obj):
+        d = obj.driver if obj.driver_id else None
+        if not d:
+            return None
+        return {
+            "type": getattr(d, "vehicle_type", "") or "",
+            "plate": getattr(d, "plate_number", "") or getattr(d, "vehicle_plate", "") or "",
+            "rating": float(getattr(d, "rating", 0) or 0),
+        }
 
     def get_delivery_pin(self, obj):
         # Only the customer (and admins) may see the proof-of-delivery PIN.

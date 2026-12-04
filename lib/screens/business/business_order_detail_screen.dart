@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -18,21 +19,21 @@ class BusinessOrderDetailScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Reject order?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        title: Text(tr('Reject order?'), style: AppText.style(fontWeight: FontWeight.w700)),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Rejection reason (required)',
+          decoration: InputDecoration(
+            hintText: tr('Rejection reason (required)'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Reject'),
+            child: Text(tr('Reject')),
           ),
         ],
       ),
@@ -57,8 +58,8 @@ class BusinessOrderDetailScreen extends StatelessWidget {
 
     if (order == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Order')),
-        body: const Center(child: Text('Order not found')),
+        appBar: AppBar(title: Text(tr('Order'))),
+        body: Center(child: Text(tr('Order not found'))),
       );
     }
 
@@ -71,7 +72,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           order.orderNumber,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -86,7 +87,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             _row('Payment', '${order.paymentMethod} · ${order.paymentStatus}'),
           ]),
           const SizedBox(height: 12),
-          Text('Customer', style: _h()),
+          Text(tr('Customer'), style: _h()),
           const SizedBox(height: 8),
           _card([
             _row('Name', order.customerName),
@@ -95,7 +96,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             if (order.notes.isNotEmpty) _row('Notes', order.notes),
           ]),
           const SizedBox(height: 12),
-          Text('Items', style: _h()),
+          Text(tr('Items'), style: _h()),
           const SizedBox(height: 8),
           _card([
             for (final item in order.items) ...[
@@ -108,7 +109,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     item.customizations,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                       fontStyle: FontStyle.italic,
@@ -128,7 +129,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             _row('Customer total', 'ETB ${order.total.toStringAsFixed(0)}'),
           ]),
           const SizedBox(height: 12),
-          Text('Delivery / driver', style: _h()),
+          Text(tr('Delivery / driver'), style: _h()),
           const SizedBox(height: 8),
           _card([
             _row('Driver', order.driverName ?? 'Not assigned yet'),
@@ -136,7 +137,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             if (order.driverNote != null) _row('Note', order.driverNote!),
           ]),
           const SizedBox(height: 12),
-          Text('Map', style: _h()),
+          Text(tr('Map'), style: _h()),
           const SizedBox(height: 8),
           LiveTrackMap(
             height: 200,
@@ -154,7 +155,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             interactive: false,
           ),
           const SizedBox(height: 12),
-          Text('Timeline', style: _h()),
+          Text(tr('Timeline'), style: _h()),
           const SizedBox(height: 8),
           _card([
             for (final step in order.timeline)
@@ -165,7 +166,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
                     const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(step, style: GoogleFonts.plusJakartaSans(fontSize: 13)),
+                      child: Text(step, style: AppText.style(fontSize: 13)),
                     ),
                   ],
                 ),
@@ -177,7 +178,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
           ],
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text('Actions', style: _h()),
+            Text(tr('Actions'), style: _h()),
             const SizedBox(height: 8),
             if (actions.contains(BusinessOrderStatus.accepted))
               _actionBtn('Accept order', () => business.acceptOrder(order.id)),
@@ -192,8 +193,8 @@ class BusinessOrderDetailScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'After pickup, only the driver can complete delivery. Restaurant cannot mark delivered.',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('After pickup, only the driver can complete delivery. Restaurant cannot mark delivered.'),
+                  style: AppText.style(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -205,7 +206,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
     );
   }
 
-  TextStyle _h() => GoogleFonts.plusJakartaSans(
+  TextStyle _h() => AppText.style(
         fontWeight: FontWeight.w800,
         fontSize: 16,
         color: AppColors.textPrimary,
@@ -231,9 +232,8 @@ class BusinessOrderDetailScreen extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
+            child: Text(tr(label),
+              style: AppText.style(
                 color: AppColors.textSecondary,
                 fontSize: 13,
               ),
@@ -244,7 +244,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 13),
+              style: AppText.style(fontWeight: FontWeight.w600, fontSize: 13),
             ),
           ),
         ],
@@ -263,7 +263,7 @@ class BusinessOrderDetailScreen extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: danger ? AppColors.error : AppColors.primary,
           ),
-          child: Text(label, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+          child: Text(tr(label), style: AppText.style(fontWeight: FontWeight.w700)),
         ),
       ),
     );

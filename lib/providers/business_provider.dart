@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../core/api/api_client.dart';
 import '../core/api/api_config.dart';
 import '../data/mock_data.dart';
 import '../models/business_models.dart';
@@ -528,6 +529,21 @@ class BusinessProvider extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
+      try {
+        final r = await _repository.fetchMyRestaurant();
+        if (r != null) {
+          restaurantId = '${r['id']}';
+          restaurantName = '${r['name'] ?? restaurantName}';
+          address = '${r['address'] ?? address}';
+          phone = '${r['phone'] ?? phone}';
+          description = '${r['description'] ?? description}';
+          latitude = asDouble(r['latitude']) ?? latitude;
+          longitude = asDouble(r['longitude']) ?? longitude;
+          rating = asDouble(r['rating']) ?? rating;
+          ratingCount = asInt(r['rating_count']) ?? ratingCount;
+          _isOpen = r['is_open'] != false;
+        }
+      } catch (_) {}
       final remote = await _repository.fetchOrders();
       _orders = remote;
       try {

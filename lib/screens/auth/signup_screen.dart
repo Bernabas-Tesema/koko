@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/navigation/role_home.dart';
@@ -21,7 +22,7 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
   static const Color _border = Color(0xFFE8E8E8);
@@ -49,8 +50,8 @@ class _SignupScreenState extends State<SignupScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Please accept the terms to continue',
-            style: GoogleFonts.plusJakartaSans(),
+            tr('Please accept the terms to continue'),
+            style: AppText.style(),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
@@ -63,8 +64,8 @@ class _SignupScreenState extends State<SignupScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Restaurant and driver accounts are created by KOKO admin.',
-            style: GoogleFonts.plusJakartaSans(),
+            tr('Restaurant and driver accounts are created by KOKO admin.'),
+            style: AppText.style(),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
@@ -101,7 +102,7 @@ class _SignupScreenState extends State<SignupScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message, style: GoogleFonts.plusJakartaSans()),
+          content: Text(e.message, style: AppText.style()),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFFEF4444),
         ),
@@ -155,10 +156,10 @@ class _SignupScreenState extends State<SignupScreen> {
                             const KokoBrandTitle(fontSize: 24),
                             const SizedBox(height: 8),
                             Text(
-                              'Signup',
+                              tr('Signup'),
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _orange,
+                              style: AppText.style(
+                                color: _brand,
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.4,
@@ -166,7 +167,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 20),
                             _SignupField(
-                              label: 'Full Name',
+                              label: tr('Full Name'),
                               hint: 'Abel Tadesse',
                               controller: _nameController,
                               prefix: const Icon(
@@ -183,7 +184,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             const SizedBox(height: 16),
                             _SignupField(
-                              label: 'Phone Number',
+                              label: tr('Phone Number'),
                               hint: '9__ ___ ____',
                               controller: _phoneController,
                               keyboardType: TextInputType.phone,
@@ -203,7 +204,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                 const SizedBox(height: 16),
                 _SignupField(
-                  label: 'Password',
+                  label: tr('Password'),
                   hint: '••••••••',
                   controller: _passwordController,
                   obscureText: _obscure,
@@ -238,7 +239,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       width: 24,
                       child: Checkbox(
                         value: _acceptTerms,
-                        activeColor: _orange,
+                        activeColor: _brand,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -252,26 +253,26 @@ class _SignupScreenState extends State<SignupScreen> {
                     Expanded(
                       child: RichText(
                         text: TextSpan(
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textSecondary,
                             fontSize: 13,
                             height: 1.45,
                           ),
                           children: [
-                            const TextSpan(text: 'I accept the '),
+                            TextSpan(text: tr('I accept the ')),
                             TextSpan(
-                              text: 'Terms & Conditions',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _orange,
+                              text: tr('Terms & Conditions'),
+                              style: AppText.style(
+                                color: _brand,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
                             ),
-                            const TextSpan(text: ' and '),
+                            TextSpan(text: tr(' and ')),
                             TextSpan(
-                              text: 'Privacy Policy',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _orange,
+                              text: tr('Privacy Policy'),
+                              style: AppText.style(
+                                color: _brand,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
@@ -289,9 +290,9 @@ class _SignupScreenState extends State<SignupScreen> {
                   child: ElevatedButton(
                     onPressed: _loading ? null : _createAccount,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _orange,
+                      backgroundColor: _brand,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: _orange.withValues(alpha: 0.65),
+                      disabledBackgroundColor: _brand.withValues(alpha: 0.65),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -307,8 +308,8 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                           )
                         : Text(
-                            'Create Account',
-                            style: GoogleFonts.plusJakartaSans(
+                            tr('Create Account'),
+                            style: AppText.style(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
@@ -322,8 +323,8 @@ class _SignupScreenState extends State<SignupScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Already have account? ',
-                      style: GoogleFonts.plusJakartaSans(
+                      tr('Already have account? '),
+                      style: AppText.style(
                         color: _textSecondary,
                         fontSize: 14,
                       ),
@@ -337,9 +338,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         );
                       },
                       child: Text(
-                        'Login',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _orange,
+                        tr('Login'),
+                        style: AppText.style(
+                          color: _brand,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -384,17 +385,16 @@ class _SignupField extends StatelessWidget {
   final bool obscureText;
 
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _inputFill = Color(0xFFFFF6E8);
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _inputFill = Color(0xFFE7F8EF);
+  static const Color _brand = Color(0xFF06C167);
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
+        Text(tr(label),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -407,13 +407,13 @@ class _SignupField extends StatelessWidget {
           obscureText: obscureText,
           validator: validator,
           inputFormatters: inputFormatters,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.plusJakartaSans(color: const Color(0xFF9E9E9E)),
+            hintStyle: AppText.style(color: const Color(0xFF9E9E9E)),
             prefixIcon: prefix,
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             suffixIcon: suffix,
@@ -426,7 +426,7 @@ class _SignupField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: _orange, width: 1.4),
+              borderSide: const BorderSide(color: _brand, width: 1.4),
             ),
           ),
         ),

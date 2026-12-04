@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
 import '../../data/mock_data.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/business_provider.dart';
+import '../../repositories/customer_repository.dart';
+import '../../widgets/koko_ui.dart';
+import '../orders/live_order_screen.dart';
 import 'order_success_screen.dart';
 
-enum PaymentMethod { telebirr, cbeBirr, cashOnDelivery }
+/// Chapa covers telebirr, CBE Birr, M-Pesa, Amole and cards on one hosted page.
+enum PaymentMethod { chapa, cashOnDelivery }
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -17,52 +26,155 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _background = Color(0xFFF8F8F8);
-  static const Color _border = Color(0xFFE8E8E8);
-
-  PaymentMethod _payment = PaymentMethod.telebirr;
+  final _repo = CustomerRepository();
   final _noteController = TextEditingController();
-  final _addressController = TextEditingController(
-    text: 'Secha, near Arba Minch University',
-  );
-  bool _loading = false;
+  final _addressController = TextEditingController();
+  final _landmarkController = TextEditingController();
+
+  PaymentMethod _payment = PaymentMethod.chapa;
+  bool _placing = false;
+  bool _syncing = false;
+  String? _error;
+
+  // Remote mode state
+  List<Map<String, dynamic>> _addresses = [];
+  String? _addressId;
+  Map<String, dynamic>? _pricing;
+  Position? _position;
+
+  bool get _remote => context.read<AuthProvider>().isRemote;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prepare());
+  }
 
   @override
   void dispose() {
     _noteController.dispose();
     _addressController.dispose();
+    _landmarkController.dispose();
     super.dispose();
   }
+
+  Future<void> _prepare() async {
+    _locate();
+    if (!_remote) {
+      _addressController.text = 'Secha, near Arba Minch University';
+      setState(() {});
+      return;
+    }
+    setState(() => _syncing = true);
+    try {
+      final cart = context.read<CartProvider>();
+      final results = await Future.wait([
+        _repo.addresses(),
+        _repo.syncCart(cart.items, coupon: cart.promoCode),
+      ]);
+      _addresses = results[0] as List<Map<String, dynamic>>;
+      final def = _addresses.where((a) => a['is_default'] == true).firstOrNull ?? _addresses.firstOrNull;
+      _addressId = def?['id']?.toString();
+      final server = results[1] as Map<String, dynamic>;
+      _pricing = (server['pricing'] as Map?)?.cast<String, dynamic>();
+      _error = null;
+    } on ApiException catch (e) {
+      _error = e.message;
+    } catch (_) {
+      _error = tr('Could not reach KOKO. Check your connection.');
+    }
+    if (mounted) setState(() => _syncing = false);
+  }
+
+  Future<void> _locate() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)),
+      );
+      if (mounted) setState(() => _position = pos);
+    } catch (_) {}
+  }
+
+  double _p(String key, double fallback) => double.tryParse('${_pricing?[key] ?? ''}') ?? fallback;
 
   Future<void> _placeOrder() async {
     final cart = context.read<CartProvider>();
     if (cart.items.isEmpty) return;
-    final restaurantIds = cart.items.map((item) => item.food.restaurantId).toSet();
-    if (restaurantIds.length > 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order from one restaurant at a time')),
-      );
+    if (cart.items.map((i) => i.food.restaurantId).toSet().length > 1) {
+      _snack(tr('Order from one restaurant at a time'));
       return;
     }
-    final restaurant = MockData.restaurantById(restaurantIds.first);
+    if (_remote) {
+      await _placeRemote(cart);
+    } else {
+      await _placeLocal(cart);
+    }
+  }
+
+  Future<void> _placeRemote(CartProvider cart) async {
+    setState(() => _placing = true);
+    try {
+      var addressId = _addressId;
+      if (addressId == null) {
+        if (_addressController.text.trim().length < 3) {
+          _snack(tr('Add a delivery address'));
+          setState(() => _placing = false);
+          return;
+        }
+        final created = await _repo.addAddress(
+          line: _addressController.text.trim(),
+          landmark: _landmarkController.text.trim(),
+          lat: _position?.latitude,
+          lng: _position?.longitude,
+        );
+        addressId = created['id']?.toString();
+      }
+      // Re-sync right before checkout so the server cart matches exactly.
+      await _repo.syncCart(cart.items, coupon: cart.promoCode);
+      final order = await _repo.checkout(
+        paymentMethod: _payment == PaymentMethod.chapa ? 'chapa' : 'cod',
+        addressId: addressId,
+        notes: _noteController.text.trim(),
+        lat: _position?.latitude,
+        lng: _position?.longitude,
+      );
+      cart.clear();
+      final checkoutUrl = order['checkout_url']?.toString();
+      if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+        await launchUrl(Uri.parse(checkoutUrl), mode: LaunchMode.externalApplication);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => LiveOrderScreen(orderId: '${order['id']}', initial: order, justPlaced: true),
+        ),
+      );
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack(tr('Could not reach KOKO. Check your connection.'));
+    } finally {
+      if (mounted) setState(() => _placing = false);
+    }
+  }
+
+  Future<void> _placeLocal(CartProvider cart) async {
+    final restaurant = MockData.restaurantById(cart.items.first.food.restaurantId);
     final auth = context.read<AuthProvider>();
     final business = context.read<BusinessProvider>();
-    setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    setState(() => _placing = true);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
-    final payment = switch (_payment) {
-      PaymentMethod.telebirr => 'Telebirr',
-      PaymentMethod.cbeBirr => 'CBE Birr',
-      PaymentMethod.cashOnDelivery => 'Cash',
-    };
     final error = business.receiveCustomerOrder(
       customerName: auth.fullName,
       customerPhone: auth.phone,
       address: _addressController.text,
       items: cart.items,
-      paymentMethod: payment,
+      paymentMethod: _payment == PaymentMethod.chapa ? tr('Chapa') : tr('Cash'),
       subtotal: cart.subtotal,
       deliveryFee: cart.deliveryFee,
       discount: cart.discount,
@@ -73,366 +185,360 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       restaurantLng: business.longitude,
       notes: _noteController.text,
     );
-    if (!mounted) return;
-    setState(() => _loading = false);
+    setState(() => _placing = false);
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      _snack(error);
       return;
     }
     final total = cart.total;
-    final orderId = business.lastCustomerOrderId;
-    final restaurantName = restaurant?.name ?? business.restaurantName;
     cart.clear();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => OrderSuccessScreen(
           total: total,
-          orderId: orderId,
-          restaurantName: restaurantName,
+          orderId: business.lastCustomerOrderId,
+          restaurantName: restaurant?.name ?? business.restaurantName,
         ),
       ),
     );
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(message))));
   }
 
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final restaurant = cart.items.isEmpty ? null : MockData.restaurantById(cart.items.first.food.restaurantId);
+    final subtotal = _p('subtotal', cart.subtotal);
+    final delivery = _p('delivery_fee', cart.deliveryFee);
+    final service = _p('service_fee', cart.serviceFee);
+    final tax = _p('tax_amount', cart.tax);
+    final discount = _p('discount_amount', cart.discount);
+    final total = _p('total', _p('total_amount', cart.total));
+    final minOrder = restaurant?.minOrder ?? 0;
+    final belowMin = minOrder > 0 && subtotal < minOrder;
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: _background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
+        backgroundColor: Colors.white,
+        title: Text(tr('Checkout')),
         leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          color: _textPrimary,
         ),
-        title: Text(
-          'Checkout',
-          style: GoogleFonts.plusJakartaSans(
-            color: _textPrimary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        centerTitle: true,
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              physics: const BouncingScrollPhysics(),
+      body: _syncing
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
-                _SectionCard(
-                  title: 'Delivery Address',
-                  child: TextField(
-                    controller: _addressController,
-                    maxLines: 2,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(
-                        Icons.location_on_outlined,
-                        color: _orange,
+                if (_error != null)
+                  _Banner(
+                    icon: Icons.error_outline_rounded,
+                    text: _error!,
+                    tone: KTone.bad,
+                    action: tr('Retry'),
+                    onAction: _prepare,
+                  ),
+                // ---- Delivery details
+                KSectionTitle(tr('Delivery details'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 6)),
+                if (_addresses.isNotEmpty)
+                  ..._addresses.map(
+                    (a) => RadioListTile<String?>(
+                      value: '${a['id']}',
+                      groupValue: _addressId,
+                      onChanged: (v) => setState(() => _addressId = v),
+                      activeColor: AppColors.ink,
+                      title: Text('${a['address_line']}', style: KText.title()),
+                      subtitle: Text(
+                        [tr(_labelEn('${a['label']}')), if ('${a['landmark'] ?? ''}'.isNotEmpty) '${a['landmark']}']
+                            .join(' · '),
+                        style: KText.muted(),
                       ),
-                      filled: true,
-                      fillColor: const Color(0xFFF3F3F3),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
+                      secondary: Icon(_labelIcon('${a['label']}')),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                _SectionCard(
-                  title: 'Payment Method',
-                  child: Column(
-                    children: [
-                      _PaymentTile(
-                        title: 'Telebirr',
-                        subtitle: 'Pay with Telebirr wallet',
-                        icon: Icons.phone_android_rounded,
-                        selected: _payment == PaymentMethod.telebirr,
-                        onTap: () => setState(
-                          () => _payment = PaymentMethod.telebirr,
+                if (_addresses.isNotEmpty)
+                  RadioListTile<String?>(
+                    value: null,
+                    groupValue: _addressId,
+                    onChanged: (v) => setState(() => _addressId = null),
+                    activeColor: AppColors.ink,
+                    title: Text(tr('Deliver somewhere else'), style: KText.title()),
+                    secondary: const Icon(Icons.add_location_alt_outlined),
+                  ),
+                if (_addressId == null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _addressController,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.location_on_outlined),
+                            hintText: tr('Street, building, area'),
+                          ),
                         ),
-                      ),
-                      const Divider(height: 1, color: _border),
-                      _PaymentTile(
-                        title: 'CBE Birr',
-                        subtitle: 'Commercial Bank of Ethiopia',
-                        icon: Icons.account_balance_rounded,
-                        selected: _payment == PaymentMethod.cbeBirr,
-                        onTap: () =>
-                            setState(() => _payment = PaymentMethod.cbeBirr),
-                      ),
-                      const Divider(height: 1, color: _border),
-                      _PaymentTile(
-                        title: 'Cash on Delivery',
-                        subtitle: 'Pay when your order arrives',
-                        icon: Icons.payments_outlined,
-                        selected: _payment == PaymentMethod.cashOnDelivery,
-                        onTap: () => setState(
-                          () => _payment = PaymentMethod.cashOnDelivery,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _SectionCard(
-                  title: 'Delivery Note',
-                  child: TextField(
-                    controller: _noteController,
-                    maxLines: 3,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textPrimary,
-                      fontSize: 14,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'e.g. Call when you arrive at the gate',
-                      hintStyle: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF9E9E9E),
-                        fontSize: 13,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFFF3F3F3),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _SectionCard(
-                  title: 'Order Summary',
-                  child: Column(
-                    children: [
-                      _CheckoutRow(
-                        label: 'Subtotal',
-                        value: 'ETB ${cart.subtotal.toInt()}',
-                      ),
-                      const SizedBox(height: 10),
-                      _CheckoutRow(
-                        label: 'Delivery Fee',
-                        value: 'ETB ${cart.deliveryFee.toInt()}',
-                      ),
-                      const SizedBox(height: 10),
-                      _CheckoutRow(
-                        label: 'Service Fee',
-                        value: 'ETB ${cart.serviceFee.toInt()}',
-                      ),
-                      if (cart.discount > 0) ...[
                         const SizedBox(height: 10),
-                        _CheckoutRow(
-                          label: 'Discount',
-                          value: '- ETB ${cart.discount.toInt()}',
-                          valueColor: _orange,
+                        TextField(
+                          controller: _landmarkController,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.flag_outlined),
+                            hintText: tr('Landmark (e.g. near the bank)'),
+                          ),
                         ),
                       ],
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(color: _border),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _position != null ? Icons.my_location_rounded : Icons.location_searching_rounded,
+                        size: 16,
+                        color: _position != null ? AppColors.primaryDark : AppColors.textHint,
                       ),
-                      _CheckoutRow(
-                        label: 'Total',
-                        value: 'ETB ${cart.total.toInt()}',
-                        bold: true,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _position != null
+                              ? tr('GPS pin attached so your courier finds you')
+                              : tr('Turn on location for a precise drop-off pin'),
+                          style: KText.muted(12),
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _placeOrder,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _orange.withValues(alpha: 0.65),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: TextField(
+                    controller: _noteController,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                      hintText: tr('Note for the restaurant or courier'),
                     ),
                   ),
-                  child: _loading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          'Place Order',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                const KDivider(thick: true),
+
+                // ---- Payment
+                KSectionTitle(tr('Payment'), padding: const EdgeInsets.fromLTRB(16, 16, 16, 6)),
+                _PayOption(
+                  selected: _payment == PaymentMethod.chapa,
+                  onTap: () => setState(() => _payment = PaymentMethod.chapa),
+                  icon: Icons.account_balance_wallet_rounded,
+                  title: tr('Pay online with Chapa'),
+                  subtitle: tr('telebirr · CBE Birr · M-Pesa · Amole · Card'),
+                  badge: tr('Recommended'),
+                ),
+                _PayOption(
+                  selected: _payment == PaymentMethod.cashOnDelivery,
+                  onTap: () => setState(() => _payment = PaymentMethod.cashOnDelivery),
+                  icon: Icons.payments_outlined,
+                  title: tr('Cash on delivery'),
+                  subtitle: tr('Pay the courier when your food arrives'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.sms_outlined, size: 16, color: AppColors.textSecondary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          tr('Your order number and delivery PIN are sent by SMS once the order is confirmed.'),
+                          style: KText.muted(12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const KDivider(thick: true),
+
+                // ---- Summary
+                KSectionTitle(
+                  restaurant?.name ?? tr('Order summary'),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+                ),
+                for (final item in cart.items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 24,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.inputFill,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text('${item.quantity}', style: KText.label()),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(item.food.name, style: KText.body())),
+                        Text(money(item.lineTotal), style: KText.body()),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                _Row(tr('Subtotal'), money(subtotal)),
+                _Row(tr('Delivery fee'), money(delivery)),
+                if (service > 0) _Row(tr('Service fee'), money(service)),
+                if (tax > 0) _Row(tr('Tax'), money(tax)),
+                if (discount > 0) _Row(tr('Promotion'), '-${money(discount)}', color: AppColors.primaryDark),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider()),
+                _Row(tr('Total'), money(total), bold: true),
+                if (belowMin)
+                  _Banner(
+                    icon: Icons.info_outline_rounded,
+                    tone: KTone.warn,
+                    text: tr('Minimum order for this restaurant is {amount}.', {'amount': money(minOrder)}),
+                  ),
+              ],
             ),
-          ),
-        ],
+      bottomNavigationBar: KBottomAction(
+        label: _payment == PaymentMethod.chapa ? tr('Continue to payment') : tr('Place order'),
+        trailing: money(total),
+        loading: _placing,
+        onPressed: cart.items.isEmpty || belowMin || _syncing ? null : _placeOrder,
       ),
     );
   }
+
+  static String _labelEn(String label) => switch (label) {
+        'work' => 'Work',
+        'other' => 'Other',
+        _ => 'Home',
+      };
+
+  static IconData _labelIcon(String label) => switch (label) {
+        'work' => Icons.work_outline_rounded,
+        'other' => Icons.place_outlined,
+        _ => Icons.home_outlined,
+      };
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  static const Color _textPrimary = Color(0xFF222222);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: GoogleFonts.plusJakartaSans(
-              color: _textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _PaymentTile extends StatelessWidget {
-  const _PaymentTile({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
+class _PayOption extends StatelessWidget {
+  const _PayOption({
     required this.selected,
     required this.onTap,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.badge,
   });
 
-  final String title;
-  final String subtitle;
-  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
-
-  static const Color _orange = Color(0xFFF59E0B);
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: EdgeInsets.zero,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: _orange.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: selected ? AppColors.ink : AppColors.border, width: selected ? 2 : 1),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 26),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(tr(title), style: KText.title()),
+                        if (badge != null) KBadge(badge!, tone: KTone.good),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(tr(subtitle), style: KText.muted(12)),
+                  ],
+                ),
+              ),
+              Icon(
+                selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                color: selected ? AppColors.ink : AppColors.textHint,
+              ),
+            ],
+          ),
         ),
-        child: Icon(icon, color: _orange, size: 22),
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
-          color: _textPrimary,
-          fontWeight: FontWeight.w700,
-          fontSize: 14,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: GoogleFonts.plusJakartaSans(
-          color: _textSecondary,
-          fontSize: 12,
-        ),
-      ),
-      trailing: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_off,
-        color: selected ? _orange : const Color(0xFFBDBDBD),
       ),
     );
   }
 }
 
-class _CheckoutRow extends StatelessWidget {
-  const _CheckoutRow({
-    required this.label,
-    required this.value,
-    this.bold = false,
-    this.valueColor,
-  });
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value, {this.bold = false, this.color});
 
   final String label;
   final String value;
   final bool bold;
-  final Color? valueColor;
-
-  static const Color _textPrimary = Color(0xFF222222);
-  static const Color _textSecondary = Color(0xFF666666);
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
-            color: bold ? _textPrimary : _textSecondary,
-            fontSize: bold ? 16 : 14,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-        Text(
-          value,
-          style: GoogleFonts.plusJakartaSans(
-            color: valueColor ?? _textPrimary,
-            fontSize: bold ? 16 : 14,
-            fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-          ),
-        ),
-      ],
+    final style = AppText.style(
+      fontSize: bold ? 17 : 14,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+      color: color ?? (bold ? AppColors.textPrimary : AppColors.textSecondary),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      child: Row(children: [Expanded(child: Text(tr(label), style: style)), Text(value, style: style)]),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.icon, required this.text, required this.tone, this.action, this.onAction});
+
+  final IconData icon;
+  final String text;
+  final KTone tone;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = tone == KTone.bad ? const Color(0xFFFFE9E5) : const Color(0xFFFFF4DB);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(tr(text), style: KText.body())),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+        ],
+      ),
     );
   }
 }

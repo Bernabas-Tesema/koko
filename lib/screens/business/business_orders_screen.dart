@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -74,21 +75,21 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Reject order?', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        title: Text(tr('Reject order?'), style: AppText.style(fontWeight: FontWeight.w700)),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Rejection reason (required)',
+          decoration: InputDecoration(
+            hintText: tr('Rejection reason (required)'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Reject'),
+            child: Text(tr('Reject')),
           ),
         ],
       ),
@@ -113,8 +114,8 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
         backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
-          'Orders',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Orders'),
+          style: AppText.style(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -140,7 +141,7 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
                 dividerColor: Colors.transparent,
                 labelColor: Colors.white,
                 unselectedLabelColor: AppColors.textSecondary,
-                labelStyle: GoogleFonts.plusJakartaSans(
+                labelStyle: AppText.style(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -153,8 +154,8 @@ class _BusinessOrdersScreenState extends State<BusinessOrdersScreen>
       body: items.isEmpty
           ? AppEmptyState(
               icon: Icons.receipt_long_outlined,
-              title: 'No orders',
-              message: 'Orders in this stage will appear here.',
+              title: tr('No orders'),
+              message: tr('Orders in this stage will appear here.'),
             )
           : RefreshIndicator(
               color: AppColors.primary,
@@ -220,14 +221,14 @@ class _OrderCard extends StatelessWidget {
                   children: [
                     Text(
                       order.orderNumber,
-                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                      style: AppText.style(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(width: 8),
                     _chip(order.statusLabel),
                     const Spacer(),
                     Text(
                       DateFormat('MMM d · HH:mm').format(order.placedAt),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         fontSize: 11,
                         color: AppColors.textSecondary,
                       ),
@@ -235,14 +236,14 @@ class _OrderCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(order.customerName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                Text(order.customerName, style: AppText.style(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 for (final item in order.items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Text(
                       '${item.name} ×${item.quantity}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         fontSize: 13,
                         color: AppColors.textSecondary,
                       ),
@@ -251,18 +252,18 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   'Item subtotal  ETB ${order.subtotal.toStringAsFixed(0)}',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 13),
+                  style: AppText.style(fontWeight: FontWeight.w700, fontSize: 13),
                 ),
                 Text(
                   'Delivery fee  ETB ${order.deliveryFee.toStringAsFixed(0)}  (not restaurant revenue)',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
                 Text(
                   'Restaurant revenue  ETB ${order.restaurantRevenue.toStringAsFixed(0)}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -272,7 +273,7 @@ class _OrderCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Note: ${order.notes}',
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       fontSize: 12,
                       fontStyle: FontStyle.italic,
                       color: AppColors.accent,
@@ -282,7 +283,7 @@ class _OrderCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   '${order.paymentMethod} · ${order.paymentStatus}',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textSecondary),
+                  style: AppText.style(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 if (order.status == BusinessOrderStatus.neu) ...[
                   const SizedBox(height: 10),
@@ -292,7 +293,7 @@ class _OrderCard extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: onReject,
                           style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                          child: const Text('Reject'),
+                          child: Text(tr('Reject')),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -300,7 +301,7 @@ class _OrderCard extends StatelessWidget {
                         child: FilledButton(
                           onPressed: onAccept,
                           style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                          child: const Text('Accept'),
+                          child: Text(tr('Accept')),
                         ),
                       ),
                     ],
@@ -313,7 +314,7 @@ class _OrderCard extends StatelessWidget {
                     child: FilledButton(
                       onPressed: onPrepare,
                       style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                      child: const Text('Start preparing'),
+                      child: Text(tr('Start preparing')),
                     ),
                   ),
                 ],
@@ -324,7 +325,7 @@ class _OrderCard extends StatelessWidget {
                     child: FilledButton(
                       onPressed: onReady,
                       style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-                      child: const Text('Ready for pickup'),
+                      child: Text(tr('Ready for pickup')),
                     ),
                   ),
                 ],
@@ -343,9 +344,8 @@ class _OrderCard extends StatelessWidget {
         color: AppColors.primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        text,
-        style: GoogleFonts.plusJakartaSans(
+      child: Text(tr(text),
+        style: AppText.style(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           color: AppColors.primary,

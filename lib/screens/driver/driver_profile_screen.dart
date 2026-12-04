@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -15,7 +16,7 @@ import 'driver_registration_extra.dart';
 class DriverProfileScreen extends StatelessWidget {
   const DriverProfileScreen({super.key});
 
-  static const Color _orange = DriverUi.brand;
+  static const Color _brand = DriverUi.brand;
   static const Color _textPrimary = DriverUi.ink;
   static const Color _textSecondary = DriverUi.muted;
   static const Color _background = DriverUi.page;
@@ -30,8 +31,8 @@ class DriverProfileScreen extends StatelessWidget {
         backgroundColor: _background,
         elevation: 0,
         title: Text(
-          'Profile',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Profile'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -45,14 +46,14 @@ class DriverProfileScreen extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF2A2118), Color(0xFF5A3410)],
+                colors: [Color(0xFF000000), Color(0xFF262626)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF5A3410).withValues(alpha: 0.22),
+                  color: const Color(0xFF262626).withValues(alpha: 0.22),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -71,7 +72,7 @@ class DriverProfileScreen extends StatelessWidget {
                             .map((p) => p.isNotEmpty ? p[0] : '')
                             .take(2)
                             .join(),
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
                           fontSize: 20,
@@ -85,7 +86,7 @@ class DriverProfileScreen extends StatelessWidget {
                         children: [
                           Text(
                             driver.driverName,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
@@ -94,7 +95,7 @@ class DriverProfileScreen extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             driver.driverPhone,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: AppText.style(
                               color: Colors.white.withValues(alpha: 0.75),
                               fontSize: 13,
                             ),
@@ -110,7 +111,7 @@ class DriverProfileScreen extends StatelessWidget {
                             ),
                             child: Text(
                               driver.isOnline ? 'Online · ${driver.verificationStatus}' : 'Offline',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppText.style(
                                 color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -152,13 +153,13 @@ class DriverProfileScreen extends StatelessWidget {
               children: [
                 _InfoRow(
                   icon: Icons.two_wheeler_rounded,
-                  label: 'Vehicle',
+                  label: tr('Vehicle'),
                   value: driver.vehicleType,
                 ),
                 const Divider(height: 22, color: Color(0xFFE8E8E8)),
                 _InfoRow(
                   icon: Icons.pin_outlined,
-                  label: 'Plate',
+                  label: tr('Plate'),
                   value: driver.plateNumber,
                 ),
               ],
@@ -175,17 +176,17 @@ class DriverProfileScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Documents',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('Documents'),
+                  style: AppText.style(
                     color: _textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const _DocChip(label: 'License Approved'),
+                _DocChip(label: tr('License Approved')),
                 const SizedBox(height: 8),
-                const _DocChip(label: 'ID Approved'),
+                _DocChip(label: tr('ID Approved')),
               ],
             ),
           ),
@@ -198,19 +199,18 @@ class DriverProfileScreen extends StatelessWidget {
             ),
             child: SwitchListTile(
               value: driver.availableForJobs,
-              activeThumbColor: _orange,
+              activeThumbColor: _brand,
               title: Text(
-                'Availability',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Availability'),
+                style: AppText.style(
                   color: _textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               subtitle: Text(
                 driver.availableForJobs
-                    ? 'Accepting new jobs when online'
-                    : 'Temporarily unavailable',
-                style: GoogleFonts.plusJakartaSans(
+                    ? tr('Accepting new jobs when online') : tr('Temporarily unavailable'),
+                style: AppText.style(
                   color: _textSecondary,
                   fontSize: 12,
                 ),
@@ -223,7 +223,7 @@ class DriverProfileScreen extends StatelessWidget {
             children: [
               _MenuTile(
                 icon: Icons.person_outline_rounded,
-                title: 'Edit profile',
+                title: tr('Edit profile'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -234,7 +234,7 @@ class DriverProfileScreen extends StatelessWidget {
               ),
               _MenuTile(
                 icon: Icons.local_shipping_outlined,
-                title: 'Delivery history',
+                title: tr('Delivery history'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -245,7 +245,7 @@ class DriverProfileScreen extends StatelessWidget {
               ),
               _MenuTile(
                 icon: Icons.two_wheeler_outlined,
-                title: 'Vehicle details',
+                title: tr('Vehicle details'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -256,7 +256,7 @@ class DriverProfileScreen extends StatelessWidget {
               ),
               _MenuTile(
                 icon: Icons.notifications_outlined,
-                title: 'Notifications',
+                title: tr('Notifications'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -267,7 +267,7 @@ class DriverProfileScreen extends StatelessWidget {
               ),
               _MenuTile(
                 icon: Icons.support_agent_outlined,
-                title: 'Support',
+                title: tr('Support'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -296,8 +296,8 @@ class DriverProfileScreen extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Logout',
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+              tr('Logout'),
+              style: AppText.style(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -318,16 +318,15 @@ class _HeroStat extends StatelessWidget {
         children: [
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               color: Colors.white,
               fontWeight: FontWeight.w800,
               fontSize: 15,
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
+          Text(tr(label),
+            style: AppText.style(
               color: Colors.white.withValues(alpha: 0.7),
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -358,16 +357,15 @@ class _InfoRow extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+            color: const Color(0xFF06C167).withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: const Color(0xFFF59E0B), size: 20),
+          child: Icon(icon, color: const Color(0xFF06C167), size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
+          child: Text(tr(label),
+            style: AppText.style(
               color: const Color(0xFF666666),
               fontSize: 13,
             ),
@@ -375,7 +373,7 @@ class _InfoRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: GoogleFonts.plusJakartaSans(
+          style: AppText.style(
             color: const Color(0xFF222222),
             fontWeight: FontWeight.w700,
             fontSize: 14,
@@ -404,9 +402,8 @@ class _DocChip extends StatelessWidget {
         children: [
           const Icon(Icons.verified_rounded, color: Color(0xFF22C55E), size: 18),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
+          Text(tr(label),
+            style: AppText.style(
               color: const Color(0xFF15803D),
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -453,14 +450,13 @@ class _MenuTile extends StatelessWidget {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+          color: const Color(0xFF06C167).withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: const Color(0xFFF59E0B)),
+        child: Icon(icon, color: const Color(0xFF06C167)),
       ),
-      title: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
+      title: Text(tr(title),
+        style: AppText.style(
           color: const Color(0xFF222222),
           fontWeight: FontWeight.w600,
         ),

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/driver_provider.dart';
 import '../../widgets/driver_ui.dart';
+import '../../core/api/api_config.dart';
 import '../../widgets/rudder_bottom_nav.dart';
 import 'driver_deliveries_screen.dart';
 import 'driver_earnings_screen.dart';
@@ -21,6 +25,27 @@ class DriverShell extends StatefulWidget {
 class _DriverShellState extends State<DriverShell> {
   int _index = 0;
 
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    // New orders and offers arrive without a manual refresh.
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) => _sync());
+  }
+
+  void _sync() {
+    if (!mounted || !ApiConfig.useRemoteApi) return;
+    context.read<DriverProvider>().refresh();
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
   final _pages = const [
     DriverHomeScreen(),
     DriverDeliveriesScreen(embedded: true),
@@ -28,26 +53,26 @@ class _DriverShellState extends State<DriverShell> {
     DriverProfileScreen(),
   ];
 
-  static const _navItems = [
+  static List<RudderNavItem> get _navItems => [
     RudderNavItem(
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
-      label: 'Home',
+      label: tr('Home'),
     ),
     RudderNavItem(
       icon: Icons.local_shipping_outlined,
       activeIcon: Icons.local_shipping_rounded,
-      label: 'Deliveries',
+      label: tr('Deliveries'),
     ),
     RudderNavItem(
       icon: Icons.payments_outlined,
       activeIcon: Icons.payments_rounded,
-      label: 'Earnings',
+      label: tr('Earnings'),
     ),
     RudderNavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      label: 'Profile',
+      label: tr('Profile'),
     ),
   ];
 
@@ -81,7 +106,7 @@ class _DriverShellState extends State<DriverShell> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Active delivery in progress — tap to return',
+                            tr('Active delivery in progress — tap to return'),
                             style: DriverUi.button(size: 13),
                           ),
                         ),

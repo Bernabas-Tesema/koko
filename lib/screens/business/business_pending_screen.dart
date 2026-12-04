@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_providers.dart';
@@ -10,7 +11,7 @@ import 'business_shell.dart';
 class BusinessPendingScreen extends StatelessWidget {
   const BusinessPendingScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -20,16 +21,16 @@ class BusinessPendingScreen extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
           child: Column(
             children: [
               Text(
-                'KOKO Delivery',
-                style: GoogleFonts.plusJakartaSans(
-                  color: _orange,
+                tr('KOKO Delivery'),
+                style: AppText.style(
+                  color: _brand,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
@@ -39,18 +40,17 @@ class BusinessPendingScreen extends StatelessWidget {
                 width: 96,
                 height: 96,
                 decoration: BoxDecoration(
-                  color: _orange.withValues(alpha: 0.12),
+                  color: _brand.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.hourglass_top_rounded, size: 44, color: _orange),
+                child: const Icon(Icons.hourglass_top_rounded, size: 44, color: _brand),
               ),
               const SizedBox(height: 24),
               Text(
                 business.approvalStatus == ApprovalStatus.rejected
-                    ? 'Registration rejected'
-                    : 'Waiting for admin approval',
+                    ? tr('Registration rejected') : tr('Waiting for admin approval'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textPrimary,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -62,7 +62,7 @@ class BusinessPendingScreen extends StatelessWidget {
                     ? 'Your restaurant registration was rejected. Contact KOKO support or update your documents and try again.'
                     : 'Thanks for registering ${business.restaurantName}. A KOKO admin must approve your restaurant before you can manage menu, orders, and payouts.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
+                style: AppText.style(
                   color: _textSecondary,
                   fontSize: 14,
                   height: 1.45,
@@ -80,16 +80,16 @@ class BusinessPendingScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _InfoRow(label: 'Restaurant', value: business.restaurantName),
-                    _InfoRow(label: 'Owner', value: business.ownerName.isEmpty ? auth.fullName : business.ownerName),
-                    _InfoRow(label: 'Phone', value: business.phone.isEmpty ? auth.phone : business.phone),
+                    _InfoRow(label: tr('Restaurant'), value: business.restaurantName),
+                    _InfoRow(label: tr('Owner'), value: business.ownerName.isEmpty ? auth.fullName : business.ownerName),
+                    _InfoRow(label: tr('Phone'), value: business.phone.isEmpty ? auth.phone : business.phone),
                     _InfoRow(label: 'TIN', value: business.tinNumber.isEmpty ? '—' : business.tinNumber),
-                    _InfoRow(label: 'Status', value: business.approvalStatus.name.toUpperCase()),
+                    _InfoRow(label: tr('Status'), value: business.approvalStatus.name.toUpperCase()),
                     if (business.uploadedDocuments.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Submitted documents',
-                        style: GoogleFonts.plusJakartaSans(
+                        tr('Submitted documents'),
+                        style: AppText.style(
                           color: const Color(0xFF666666),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -101,12 +101,12 @@ class BusinessPendingScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Row(
                             children: [
-                              const Icon(Icons.description_outlined, size: 16, color: Color(0xFFF59E0B)),
+                              const Icon(Icons.description_outlined, size: 16, color: Color(0xFF06C167)),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   doc,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: AppText.style(
                                     color: const Color(0xFF222222),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -136,8 +136,8 @@ class BusinessPendingScreen extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Still pending admin approval',
-                            style: GoogleFonts.plusJakartaSans(),
+                            tr('Still pending admin approval'),
+                            style: AppText.style(),
                           ),
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -145,14 +145,14 @@ class BusinessPendingScreen extends StatelessWidget {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text(
-                    'Check approval status',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                    tr('Check approval status'),
+                    style: AppText.style(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -175,8 +175,8 @@ class BusinessPendingScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text(
-                    'Demo: Approve as admin',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                    tr('Demo: Approve as admin'),
+                    style: AppText.style(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -189,9 +189,9 @@ class BusinessPendingScreen extends StatelessWidget {
                   );
                 },
                 child: Text(
-                  'Back to home',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _orange,
+                  tr('Back to home'),
+                  style: AppText.style(
+                    color: _brand,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -217,9 +217,8 @@ class _InfoRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 90,
-            child: Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
+            child: Text(tr(label),
+              style: AppText.style(
                 color: const Color(0xFF666666),
                 fontSize: 13,
               ),
@@ -228,7 +227,7 @@ class _InfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: const Color(0xFF222222),
                 fontSize: 13,
                 fontWeight: FontWeight.w700,

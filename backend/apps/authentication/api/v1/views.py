@@ -269,3 +269,14 @@ class LanguagePreferenceView(APIView):
         request.user.language = lang
         request.user.save(update_fields=["language", "updated_at"])
         return Response({"success": True, "data": {"language": lang}})
+
+
+class MeView(APIView):
+    """GET the signed-in user's profile (same shape as the login payload's `user`)."""
+
+    permission_classes = [IsAuthenticatedAndActive]
+
+    def get(self, request):
+        from apps.authentication.services import _user_payload
+
+        return success_response(_user_payload(request.user))

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 /// Horizontal bar and accent line that sit above a full photo.
 class PhotoTopBar extends StatelessWidget {
@@ -14,7 +15,7 @@ class PhotoTopBar extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? trailing;
 
-  static const Color bar = Color(0xFFFFFBF5);
+  static const Color bar = Color(0xFFF6F6F6);
   static const Color ink = Color(0xFF222222);
 
   @override
@@ -37,11 +38,10 @@ class PhotoTopBar extends StatelessWidget {
                     color: ink,
                   ),
                   Expanded(
-                    child: Text(
-                      title,
+                    child: Text(tr(title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: ink,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -72,7 +72,7 @@ class PhotoAccentLine extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFF59E0B), Color(0xFFFF6B00)],
+            colors: [Color(0xFF06C167), Color(0xFF05944F)],
           ),
         ),
       ),

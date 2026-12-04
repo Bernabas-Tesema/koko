@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 
 import '../../data/mock_data.dart';
 import '../../models/models.dart';
@@ -18,10 +19,10 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   late final TextEditingController _controller;
   String _selectedChip = '';
@@ -98,14 +99,14 @@ class _SearchPageState extends State<SearchPage> {
                         autofocus: true,
                         onChanged: (_) => setState(() {}),
                         onSubmitted: _applyQuery,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: AppText.style(
                           color: _textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Search food or restaurants...',
-                          hintStyle: GoogleFonts.plusJakartaSans(
+                          hintText: tr('Search food or restaurants...'),
+                          hintStyle: AppText.style(
                             color: const Color(0xFF9E9E9E),
                             fontSize: 14,
                           ),
@@ -160,8 +161,8 @@ class _SearchPageState extends State<SearchPage> {
       physics: const BouncingScrollPhysics(),
       children: [
         Text(
-          'Popular searches',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Popular searches'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -182,15 +183,15 @@ class _SearchPageState extends State<SearchPage> {
                   vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: selected ? _orange : Colors.white,
+                  color: selected ? _brand : Colors.white,
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: selected ? _orange : const Color(0xFFE8E8E8),
+                    color: selected ? _brand : const Color(0xFFE8E8E8),
                   ),
                 ),
                 child: Text(
                   item,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: selected ? Colors.white : _textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -202,8 +203,8 @@ class _SearchPageState extends State<SearchPage> {
         ),
         const SizedBox(height: 28),
         Text(
-          'Recent searches',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Recent searches'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -216,7 +217,7 @@ class _SearchPageState extends State<SearchPage> {
             leading: const Icon(Icons.history_rounded, color: Color(0xFF9E9E9E)),
             title: Text(
               item,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: _textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -232,8 +233,8 @@ class _SearchPageState extends State<SearchPage> {
         }),
         const SizedBox(height: 16),
         Text(
-          'Categories',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Categories'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -283,8 +284,8 @@ class _SearchPageState extends State<SearchPage> {
                           width: double.infinity,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
-                            color: const Color(0xFFFFF3E0),
-                            child: const Icon(Icons.fastfood, color: _orange),
+                            color: const Color(0xFFE7F8EF),
+                            child: const Icon(Icons.fastfood, color: _brand),
                           ),
                         ),
                       ),
@@ -294,7 +295,7 @@ class _SearchPageState extends State<SearchPage> {
                       category.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: _textPrimary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -308,8 +309,8 @@ class _SearchPageState extends State<SearchPage> {
         ),
         const SizedBox(height: 28),
         Text(
-          'Restaurant suggestions',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Restaurant suggestions'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -319,8 +320,8 @@ class _SearchPageState extends State<SearchPage> {
         ...MockData.restaurants.take(3).map(_restaurantTile),
         const SizedBox(height: 20),
         Text(
-          'Food suggestions',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Food suggestions'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -380,15 +381,15 @@ class _SearchPageState extends State<SearchPage> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: selected ? _orange : Colors.white,
+                    color: selected ? _brand : Colors.white,
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: selected ? _orange : const Color(0xFFE8E8E8),
+                      color: selected ? _brand : const Color(0xFFE8E8E8),
                     ),
                   ),
                   child: Text(
                     chip,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: selected ? Colors.white : _textSecondary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -401,8 +402,8 @@ class _SearchPageState extends State<SearchPage> {
         ),
         const SizedBox(height: 22),
         Text(
-          'Restaurants',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Restaurants'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -410,26 +411,26 @@ class _SearchPageState extends State<SearchPage> {
         ),
         const SizedBox(height: 10),
         if (_restaurants.isEmpty && _foods.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 32),
             child: AppEmptyState(
               icon: Icons.search_off_rounded,
-              title: 'No Search Results',
+              title: tr('No Search Results'),
               message:
-                  'We could not find matching dishes or restaurants. Try another tasty keyword.',
+                  tr('We could not find matching dishes or restaurants. Try another tasty keyword.'),
             ),
           )
         else if (_restaurants.isEmpty)
           Text(
-            'No restaurants found',
-            style: GoogleFonts.plusJakartaSans(color: _textSecondary),
+            tr('No restaurants found'),
+            style: AppText.style(color: _textSecondary),
           )
         else
           ..._restaurants.map(_restaurantTile),
         const SizedBox(height: 20),
         Text(
-          'Foods',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Foods'),
+          style: AppText.style(
             color: _textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -440,8 +441,8 @@ class _SearchPageState extends State<SearchPage> {
           const SizedBox.shrink()
         else if (_foods.isEmpty)
           Text(
-            'No foods found',
-            style: GoogleFonts.plusJakartaSans(color: _textSecondary),
+            tr('No foods found'),
+            style: AppText.style(color: _textSecondary),
           )
         else
           GridView.builder(
@@ -494,13 +495,13 @@ class _SearchPageState extends State<SearchPage> {
             width: 52,
             height: 52,
             color: const Color(0xFFF3F3F3),
-            child: const Icon(Icons.storefront, color: _orange),
+            child: const Icon(Icons.storefront, color: _brand),
           ),
         ),
       ),
       title: Text(
         restaurant.name,
-        style: GoogleFonts.plusJakartaSans(
+        style: AppText.style(
           color: _textPrimary,
           fontWeight: FontWeight.w700,
           fontSize: 14,
@@ -508,7 +509,7 @@ class _SearchPageState extends State<SearchPage> {
       ),
       subtitle: Text(
         '${restaurant.cuisine} · ${restaurant.rating}',
-        style: GoogleFonts.plusJakartaSans(
+        style: AppText.style(
           color: _textSecondary,
           fontSize: 12,
         ),
@@ -524,7 +525,7 @@ class _FoodSuggestionCard extends StatelessWidget {
   final FoodItem food;
   final VoidCallback onTap;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
 
   @override
@@ -557,7 +558,7 @@ class _FoodSuggestionCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
                     color: const Color(0xFFF3F3F3),
-                    child: const Icon(Icons.fastfood, color: _orange),
+                    child: const Icon(Icons.fastfood, color: _brand),
                   ),
                 ),
               ),
@@ -571,7 +572,7 @@ class _FoodSuggestionCard extends StatelessWidget {
                     food.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: AppText.style(
                       color: _textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -580,8 +581,8 @@ class _FoodSuggestionCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'ETB ${food.price.toInt()}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _orange,
+                    style: AppText.style(
+                      color: _brand,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),

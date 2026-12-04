@@ -3,11 +3,13 @@ class FoodCategory {
     required this.id,
     required this.name,
     required this.imageUrl,
+    this.nameAm,
   });
 
   final String id;
   final String name;
   final String imageUrl;
+  final String? nameAm;
 }
 
 class FoodItem {
@@ -26,7 +28,13 @@ class FoodItem {
     this.isPopular = false,
     this.isFastest = false,
     this.addons = const [],
+    this.originalPrice,
+    this.isAvailable = true,
   });
+
+  /// Price before discount, when the restaurant runs a deal.
+  final double? originalPrice;
+  final bool isAvailable;
 
   final String id;
   final String restaurantId;
@@ -74,7 +82,16 @@ class Restaurant {
     this.isOpen = true,
     this.freeDelivery = false,
     this.isFavorite = false,
+    this.phone,
+    this.latitude = 0,
+    this.longitude = 0,
+    this.isFeatured = false,
   });
+
+  final String? phone;
+  final double latitude;
+  final double longitude;
+  final bool isFeatured;
 
   final String id;
   final String name;

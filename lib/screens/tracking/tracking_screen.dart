@@ -1,7 +1,8 @@
 ﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:provider/provider.dart';
@@ -33,10 +34,10 @@ class TrackingScreen extends StatefulWidget {
 }
 
 class _TrackingScreenState extends State<TrackingScreen> {
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   static const _restaurant = LatLng(6.0267, 37.5565);
   static const _customer = LatLng(6.0368, 37.5482);
@@ -215,7 +216,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     ),
                     child: Text(
                       stage,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: AppText.style(
                         color: _textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -265,9 +266,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Track delivery',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _orange,
+                          tr('Track delivery'),
+                          style: AppText.style(
+                            color: _brand,
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
@@ -275,7 +276,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         const SizedBox(height: 2),
                         Text(
                           restaurantName,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -284,7 +285,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         const SizedBox(height: 2),
                         Text(
                           summary,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -314,8 +315,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                             errorBuilder: (_, __, ___) => Container(
                               width: 58,
                               height: 58,
-                              color: const Color(0xFFFFF3E0),
-                              child: const Icon(Icons.person, color: _orange),
+                              color: const Color(0xFFE7F8EF),
+                              child: const Icon(Icons.person, color: _brand),
                             ),
                           ),
                         ),
@@ -325,8 +326,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Dawit Mekonnen',
-                                style: GoogleFonts.plusJakartaSans(
+                                tr('Dawit Mekonnen'),
+                                style: AppText.style(
                                   color: _textPrimary,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -335,15 +336,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 '+251 91 123 4567',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: AppText.style(
                                   color: _textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Vehicle: Bajaj · AAM-4521',
-                                style: GoogleFonts.plusJakartaSans(
+                                tr('Vehicle: Bajaj · AAM-4521'),
+                                style: AppText.style(
                                   color: _textSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
@@ -356,15 +357,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           children: [
                             Text(
                               'ETA',
-                              style: GoogleFonts.plusJakartaSans(
+                              style: AppText.style(
                                 color: _textSecondary,
                                 fontSize: 11,
                               ),
                             ),
                             Text(
                               eta == 0 ? 'Now' : '$eta min',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: _orange,
+                              style: AppText.style(
+                                color: _brand,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -382,14 +383,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       onPressed: _callDriver,
                       icon: const Icon(Icons.phone_rounded),
                       label: Text(
-                        'Call Driver',
-                        style: GoogleFonts.plusJakartaSans(
+                        tr('Call Driver'),
+                        style: AppText.style(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _orange,
+                        backgroundColor: _brand,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -408,9 +409,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         );
                       },
                       child: Text(
-                        'Back Home',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _orange,
+                        tr('Back Home'),
+                        style: AppText.style(
+                          color: _brand,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -463,7 +464,7 @@ class _StatusTimeline extends StatelessWidget {
   final int activeIndex;
 
   static const _labels = ['Preparing', 'Picked Up', 'On the Way', 'Delivered'];
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textSecondary = Color(0xFF666666);
 
   @override
@@ -479,7 +480,7 @@ class _StatusTimeline extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Container(
                 height: 3,
-                color: done ? _orange : const Color(0xFFE5E5E5),
+                color: done ? _brand : const Color(0xFFE5E5E5),
               ),
             ),
           );
@@ -494,7 +495,7 @@ class _StatusTimeline extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: active ? _orange : const Color(0xFFE5E5E5),
+                  color: active ? _brand : const Color(0xFFE5E5E5),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -507,8 +508,8 @@ class _StatusTimeline extends StatelessWidget {
               Text(
                 _labels[step],
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  color: active ? _orange : _textSecondary,
+                style: AppText.style(
+                  color: active ? _brand : _textSecondary,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),

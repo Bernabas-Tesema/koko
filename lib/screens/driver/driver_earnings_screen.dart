@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +12,7 @@ class DriverEarningsScreen extends StatelessWidget {
 
   final bool embedded;
 
-  static const Color _orange = DriverUi.brand;
+  static const Color _brand = DriverUi.brand;
   static const Color _accent = DriverUi.accent;
   static const Color _textPrimary = DriverUi.ink;
   static const Color _textSecondary = DriverUi.muted;
@@ -39,8 +40,8 @@ class DriverEarningsScreen extends StatelessWidget {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: Text(
-                'Withdraw',
-                style: GoogleFonts.plusJakartaSans(
+                tr('Withdraw'),
+                style: AppText.style(
                   fontWeight: FontWeight.w800,
                   color: _textPrimary,
                 ),
@@ -56,7 +57,7 @@ class DriverEarningsScreen extends StatelessWidget {
                       controller: amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Amount (ETB)',
+                        labelText: tr('Amount (ETB)'),
                         hintText: 'e.g. 500',
                         filled: true,
                         fillColor: const Color(0xFFF3F3F3),
@@ -71,7 +72,7 @@ class DriverEarningsScreen extends StatelessWidget {
                       isExpanded: true,
                       initialValue: bank,
                       decoration: InputDecoration(
-                        labelText: 'Bank',
+                        labelText: tr('Bank'),
                         filled: true,
                         fillColor: const Color(0xFFF3F3F3),
                         border: OutlineInputBorder(
@@ -100,8 +101,8 @@ class DriverEarningsScreen extends StatelessWidget {
                       controller: accountController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'Account number',
-                        hintText: '1000XXXXXXXX',
+                        labelText: tr('Account number'),
+                        hintText: tr('1000XXXXXXXX'),
                         filled: true,
                         fillColor: const Color(0xFFF3F3F3),
                         border: OutlineInputBorder(
@@ -118,8 +119,8 @@ class DriverEarningsScreen extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(false),
                   child: Text(
-                    'Cancel',
-                    style: GoogleFonts.plusJakartaSans(color: _textSecondary),
+                    tr('Cancel'),
+                    style: AppText.style(color: _textSecondary),
                   ),
                 ),
                 ElevatedButton(
@@ -134,7 +135,7 @@ class DriverEarningsScreen extends StatelessWidget {
                     Navigator.of(ctx).pop(ok);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _brand,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -142,8 +143,8 @@ class DriverEarningsScreen extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Confirm',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+                    tr('Confirm'),
+                    style: AppText.style(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -164,8 +165,8 @@ class DriverEarningsScreen extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           content: Text(
-            'Withdrawal request submitted successfully',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+            tr('Withdrawal request submitted successfully'),
+            style: AppText.style(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -176,8 +177,8 @@ class DriverEarningsScreen extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           content: Text(
-            'Could not withdraw. Check amount and account details.',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+            tr('Could not withdraw. Check amount and account details.'),
+            style: AppText.style(fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -196,8 +197,8 @@ class DriverEarningsScreen extends StatelessWidget {
         elevation: 0,
         automaticallyImplyLeading: !embedded,
         title: Text(
-          'Earnings',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Earnings'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -211,14 +212,14 @@ class DriverEarningsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [_orange, _accent],
+                colors: [_brand, _accent],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
-                  color: _orange.withValues(alpha: 0.28),
+                  color: _brand.withValues(alpha: 0.28),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -228,8 +229,8 @@ class DriverEarningsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Wallet balance',
-                  style: GoogleFonts.plusJakartaSans(
+                  tr('Wallet balance'),
+                  style: AppText.style(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
@@ -237,7 +238,7 @@ class DriverEarningsScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'ETB ${currency.format(driver.walletBalance)}',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: Colors.white,
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
@@ -258,8 +259,8 @@ class DriverEarningsScreen extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      'Withdraw',
-                      style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
+                      tr('Withdraw'),
+                      style: AppText.style(fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -271,21 +272,21 @@ class DriverEarningsScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatCard(
-                  label: 'Today',
+                  label: tr('Today'),
                   value: 'ETB ${currency.format(driver.todayEarnings)}',
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _StatCard(
-                  label: 'Week',
+                  label: tr('Week'),
                   value: 'ETB ${currency.format(driver.weekEarnings)}',
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _StatCard(
-                  label: 'Month',
+                  label: tr('Month'),
                   value: 'ETB ${currency.format(driver.monthEarnings)}',
                 ),
               ),
@@ -299,7 +300,7 @@ class DriverEarningsScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1E4),
+                color: const Color(0xFFE7F8EF),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
@@ -312,15 +313,15 @@ class DriverEarningsScreen extends StatelessWidget {
                       children: [
                         Text(
                           'ETB ${currency.format(driver.pendingEarnings)} settling',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textPrimary,
                             fontWeight: FontWeight.w800,
                             fontSize: 14,
                           ),
                         ),
                         Text(
-                          'Moves into your wallet after the trip is confirmed.',
-                          style: GoogleFonts.plusJakartaSans(
+                          tr('Moves into your wallet after the trip is confirmed.'),
+                          style: AppText.style(
                             color: _textSecondary,
                             fontSize: 12,
                           ),
@@ -334,8 +335,8 @@ class DriverEarningsScreen extends StatelessWidget {
           ],
           const SizedBox(height: 22),
           Text(
-            'Transactions',
-            style: GoogleFonts.plusJakartaSans(
+            tr('Transactions'),
+            style: AppText.style(
               color: _textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -374,7 +375,7 @@ class _WeekChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Last 7 days', style: DriverUi.title(size: 15)),
+          Text(tr('Last 7 days'), style: DriverUi.title(size: 15)),
           const SizedBox(height: 14),
           SizedBox(
             height: 132,
@@ -438,9 +439,8 @@ class _StatCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
+          Text(tr(label),
+            style: AppText.style(
               color: const Color(0xFF666666),
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -453,7 +453,7 @@ class _StatCard extends StatelessWidget {
               value,
               textAlign: TextAlign.center,
               maxLines: 1,
-              style: GoogleFonts.plusJakartaSans(
+              style: AppText.style(
                 color: const Color(0xFF222222),
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -504,7 +504,7 @@ class _TransactionTile extends StatelessWidget {
                   tx.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: const Color(0xFF222222),
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
@@ -513,7 +513,7 @@ class _TransactionTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   DateFormat('MMM d · HH:mm').format(tx.date),
-                  style: GoogleFonts.plusJakartaSans(
+                  style: AppText.style(
                     color: const Color(0xFF666666),
                     fontSize: 11,
                   ),
@@ -523,7 +523,7 @@ class _TransactionTile extends StatelessWidget {
           ),
           Text(
             '${isCredit ? '+' : '-'} ETB ${tx.amount.toStringAsFixed(0)}',
-            style: GoogleFonts.plusJakartaSans(
+            style: AppText.style(
               color: isCredit ? const Color(0xFF16A34A) : const Color(0xFFEF4444),
               fontWeight: FontWeight.w800,
               fontSize: 13,

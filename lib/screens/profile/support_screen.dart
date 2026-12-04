@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/utils/phone_launch.dart';
@@ -8,7 +9,7 @@ class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
   static const Color _textPrimary = Color(0xFF222222);
-  static const Color _background = Color(0xFFF8F8F8);
+  static const Color _background = Color(0xFFF6F6F6);
 
   Future<void> _launch(Uri uri) async {
     if (uri.scheme == 'tel') {
@@ -31,8 +32,8 @@ class SupportScreen extends StatelessWidget {
           color: _textPrimary,
         ),
         title: Text(
-          'Support',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Support'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -44,12 +45,12 @@ class SupportScreen extends StatelessWidget {
         children: [
           _SupportTile(
             icon: Icons.chat_bubble_outline_rounded,
-            title: 'Live Chat',
+            title: tr('Live Chat'),
             onTap: () {},
           ),
           _SupportTile(
             icon: Icons.phone_outlined,
-            title: 'Call Support',
+            title: tr('Call Support'),
             onTap: () => _launch(Uri(scheme: 'tel', path: '+251911000111')),
           ),
           _SupportTile(
@@ -59,12 +60,12 @@ class SupportScreen extends StatelessWidget {
           ),
           _SupportTile(
             icon: Icons.report_gmailerrorred_rounded,
-            title: 'Report Issue',
+            title: tr('Report Issue'),
             onTap: () {},
           ),
           _SupportTile(
             icon: Icons.mail_outline_rounded,
-            title: 'Email Support',
+            title: tr('Email Support'),
             onTap: () => _launch(Uri(scheme: 'mailto', path: 'support@koko.et')),
           ),
         ],
@@ -84,7 +85,7 @@ class _SupportTile extends StatelessWidget {
   final String title;
   final VoidCallback onTap;
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
 
   @override
@@ -101,14 +102,13 @@ class _SupportTile extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: _orange.withValues(alpha: 0.12),
+            color: _brand.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: _orange),
+          child: Icon(icon, color: _brand),
         ),
-        title: Text(
-          title,
-          style: GoogleFonts.plusJakartaSans(
+        title: Text(tr(title),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w600,
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -60,7 +61,7 @@ class _MainShellState extends State<MainShell> {
                 label: Text('$cartCount'),
                 child: const Icon(Icons.shopping_bag_outlined),
               ),
-              label: const Text('Cart'),
+              label: Text(tr('Cart')),
             )
           : null,
       bottomNavigationBar: Container(
@@ -83,35 +84,35 @@ class _MainShellState extends State<MainShell> {
                 _NavItem(
                   icon: Icons.explore_outlined,
                   activeIcon: Icons.explore,
-                  label: 'Discover',
+                  label: tr('Discover'),
                   selected: currentIndex == 0,
                   onTap: () => _onTap(0),
                 ),
                 _NavItem(
                   icon: Icons.storefront_outlined,
                   activeIcon: Icons.storefront,
-                  label: 'Restaurants',
+                  label: tr('Restaurants'),
                   selected: currentIndex == 1,
                   onTap: () => _onTap(1),
                 ),
                 _NavItem(
                   icon: Icons.search_rounded,
                   activeIcon: Icons.search_rounded,
-                  label: 'Search',
+                  label: tr('Search'),
                   selected: currentIndex == 2,
                   onTap: () => _onTap(2),
                 ),
                 _NavItem(
                   icon: Icons.favorite_border,
                   activeIcon: Icons.favorite,
-                  label: 'Favorite',
+                  label: tr('Favorite'),
                   selected: currentIndex == 3,
                   onTap: () => _onTap(3),
                 ),
                 _NavItem(
                   icon: Icons.person_outline,
                   activeIcon: Icons.person,
-                  label: 'Profile',
+                  label: tr('Profile'),
                   selected: currentIndex == 4,
                   onTap: () => _onTap(4),
                 ),
@@ -153,8 +154,7 @@ class _NavItem extends StatelessWidget {
           children: [
             Icon(selected ? activeIcon : icon, color: color, size: 24),
             const SizedBox(height: 4),
-            Text(
-              label,
+            Text(tr(label),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

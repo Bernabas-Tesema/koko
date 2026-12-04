@@ -1,5 +1,11 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/api/api_config.dart';
+import '../../providers/business_provider.dart';
 import '../../widgets/rudder_bottom_nav.dart';
 import 'business_analytics_screen.dart';
 import 'business_home_screen.dart';
@@ -19,6 +25,27 @@ class BusinessShell extends StatefulWidget {
 class _BusinessShellState extends State<BusinessShell> {
   int _index = 0;
 
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    // New orders and offers arrive without a manual refresh.
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) => _sync());
+  }
+
+  void _sync() {
+    if (!mounted || !ApiConfig.useRemoteApi) return;
+    context.read<BusinessProvider>().refreshFromApi();
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
   final _pages = const [
     BusinessHomeScreen(),
     BusinessOrdersScreen(),
@@ -27,31 +54,31 @@ class _BusinessShellState extends State<BusinessShell> {
     BusinessProfileScreen(),
   ];
 
-  static const _navItems = [
+  static List<RudderNavItem> get _navItems => [
     RudderNavItem(
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
-      label: 'Home',
+      label: tr('Home'),
     ),
     RudderNavItem(
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long_rounded,
-      label: 'Orders',
+      label: tr('Orders'),
     ),
     RudderNavItem(
       icon: Icons.restaurant_menu_outlined,
       activeIcon: Icons.restaurant_menu_rounded,
-      label: 'Menu',
+      label: tr('Menu'),
     ),
     RudderNavItem(
       icon: Icons.insights_outlined,
       activeIcon: Icons.insights_rounded,
-      label: 'Reports',
+      label: tr('Reports'),
     ),
     RudderNavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      label: 'Profile',
+      label: tr('Profile'),
     ),
   ];
 
@@ -68,7 +95,7 @@ class _BusinessShellState extends State<BusinessShell> {
         duration: const Duration(milliseconds: 280),
         child: RefreshIndicator(
           key: ValueKey(_index),
-          color: const Color(0xFFF59E0B),
+          color: const Color(0xFF06C167),
           onRefresh: _refreshCurrentTab,
           child: IndexedStack(
             index: _index,

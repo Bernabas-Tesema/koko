@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
+import 'package:koko_delivery/core/theme/app_text.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/business_provider.dart';
@@ -7,7 +8,7 @@ import '../../providers/business_provider.dart';
 class BusinessPromotionsScreen extends StatelessWidget {
   const BusinessPromotionsScreen({super.key});
 
-  static const Color _orange = Color(0xFFF59E0B);
+  static const Color _brand = Color(0xFF06C167);
   static const Color _textPrimary = Color(0xFF222222);
   static const Color _textSecondary = Color(0xFF666666);
 
@@ -16,13 +17,13 @@ class BusinessPromotionsScreen extends StatelessWidget {
     final business = context.watch<BusinessProvider>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: const Color(0xFFF6F6F6),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F8F8),
+        backgroundColor: const Color(0xFFF6F6F6),
         elevation: 0,
         title: Text(
-          'Promotions',
-          style: GoogleFonts.plusJakartaSans(
+          tr('Promotions'),
+          style: AppText.style(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
@@ -30,7 +31,7 @@ class BusinessPromotionsScreen extends StatelessWidget {
         actions: [
           IconButton(
             onPressed: () => _showAddPromo(context),
-            icon: const Icon(Icons.add_rounded, color: _orange),
+            icon: const Icon(Icons.add_rounded, color: _brand),
           ),
         ],
       ),
@@ -38,8 +39,8 @@ class BusinessPromotionsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           Text(
-            'Create offers customers see in the app — discounts, free delivery, and lunch deals.',
-            style: GoogleFonts.plusJakartaSans(color: _textSecondary, height: 1.4),
+            tr('Create offers customers see in the app — discounts, free delivery, and lunch deals.'),
+            style: AppText.style(color: _textSecondary, height: 1.4),
           ),
           const SizedBox(height: 16),
           ...business.promotions.map((promo) {
@@ -58,7 +59,7 @@ class BusinessPromotionsScreen extends StatelessWidget {
                       children: [
                         Text(
                           promo.title,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             fontWeight: FontWeight.w800,
                             color: _textPrimary,
                           ),
@@ -66,7 +67,7 @@ class BusinessPromotionsScreen extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${promo.code} · ${promo.discountLabel}',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: AppText.style(
                             color: _textSecondary,
                             fontSize: 13,
                           ),
@@ -92,31 +93,31 @@ class BusinessPromotionsScreen extends StatelessWidget {
   Future<void> _showAddPromo(BuildContext context) async {
     final title = TextEditingController();
     final code = TextEditingController();
-    final discount = TextEditingController(text: '10% off');
+    final discount = TextEditingController(text: tr('10% off'));
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('New promotion', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        title: Text(tr('New promotion'), style: AppText.style(fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: 'Title'),
+              decoration: InputDecoration(labelText: tr('Title')),
             ),
             TextField(
               controller: code,
-              decoration: const InputDecoration(labelText: 'Code'),
+              decoration: InputDecoration(labelText: tr('Code')),
             ),
             TextField(
               controller: discount,
-              decoration: const InputDecoration(labelText: 'Discount label'),
+              decoration: InputDecoration(labelText: tr('Discount label')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Create'))),
         ],
       ),
     );

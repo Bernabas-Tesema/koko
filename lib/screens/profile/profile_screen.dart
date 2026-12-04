@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:koko_delivery/core/i18n/l10n.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -18,7 +19,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(tr('Profile')),
         backgroundColor: AppColors.background,
       ),
       body: ListView(
@@ -65,32 +66,32 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 _ProfileTile(
                   icon: Icons.person_outline,
-                  title: 'My Profile',
+                  title: tr('My Profile'),
                   onTap: () {},
                 ),
                 _ProfileTile(
                   icon: Icons.receipt_long_outlined,
-                  title: 'My Orders',
+                  title: tr('My Orders'),
                   onTap: () => context.push('/cart'),
                 ),
                 _ProfileTile(
                   icon: Icons.location_on_outlined,
-                  title: 'Delivery Address',
+                  title: tr('Delivery Address'),
                   onTap: () {},
                 ),
                 _ProfileTile(
                   icon: Icons.payment_outlined,
-                  title: 'Payment Methods',
+                  title: tr('Payment Methods'),
                   onTap: () {},
                 ),
                 _ProfileTile(
                   icon: Icons.notifications_none_rounded,
-                  title: 'Notifications',
+                  title: tr('Notifications'),
                   onTap: () {},
                 ),
                 _ProfileTile(
                   icon: Icons.help_outline,
-                  title: 'Help & Support',
+                  title: tr('Help & Support'),
                   onTap: () {},
                   showDivider: false,
                 ),
@@ -115,8 +116,8 @@ class ProfileScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Log out',
+            child: Text(
+              tr('Log out'),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -154,8 +155,7 @@ class _ProfileTile extends StatelessWidget {
             ),
             child: Icon(icon, color: AppColors.primary, size: 22),
           ),
-          title: Text(
-            title,
+          title: Text(tr(title),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           trailing: const Icon(
