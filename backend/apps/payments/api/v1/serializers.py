@@ -25,6 +25,11 @@ class PaymentSerializer(serializers.ModelSerializer):
             "provider_response",
             "paid_at",
             "receipt_number",
+            "checkout_url",
+            "attempts",
+            "failure_reason",
+            "refund_amount",
+            "refunded_at",
             "created_at",
         )
 

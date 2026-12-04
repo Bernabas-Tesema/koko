@@ -20,6 +20,7 @@ from apps.authentication.api.v1.serializers import (
     RegisterCustomerSerializer,
     ResetPasswordSerializer,
 )
+from apps.common.i18n import SUPPORTED_LANGUAGES
 from apps.common.phone import normalize_ethiopian_phone
 from apps.authentication.models import OTPVerification
 from apps.authentication.permissions import IsAuthenticatedAndActive
@@ -250,3 +251,21 @@ class RefreshTokenView(APIView):
             detail = getattr(exc, "detail", str(exc))
             return error_response(str(detail), status.HTTP_401_UNAUTHORIZED)
         return success_response(refresh_serializer.validated_data)
+
+
+
+class LanguagePreferenceView(APIView):
+    """POST {"language": "en" | "am"} — any role. Drives SMS/notification language."""
+
+    permission_classes = [IsAuthenticatedAndActive]
+
+    def post(self, request):
+        lang = (request.data.get("language") or "").lower()
+        if lang not in SUPPORTED_LANGUAGES:
+            return Response(
+                {"success": False, "errors": {"language": f"Use one of {', '.join(SUPPORTED_LANGUAGES)}"}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        request.user.language = lang
+        request.user.save(update_fields=["language", "updated_at"])
+        return Response({"success": True, "data": {"language": lang}})

@@ -86,8 +86,15 @@ class AdminRestaurantSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "owner",
+            "phone",
             "city",
             "address",
+            "latitude",
+            "longitude",
+            "delivery_radius_km",
+            "min_order_amount",
+            "avg_prep_time_minutes",
+            "rating_count",
             "is_open",
             "is_featured",
             "is_active",
@@ -97,27 +104,80 @@ class AdminRestaurantSerializer(serializers.ModelSerializer):
 
 
 class AdminOrderSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source="customer.user.full_name", read_only=True)
+    customer_phone = serializers.CharField(source="customer.user.phone", read_only=True)
+    restaurant_name = serializers.CharField(source="restaurant.name", read_only=True)
+    driver_name = serializers.SerializerMethodField()
+    payment_method = serializers.SerializerMethodField()
+    payment_status = serializers.SerializerMethodField()
+
     class Meta:
         model = Order
         fields = (
             "id",
             "order_number",
             "customer",
+            "customer_name",
+            "customer_phone",
             "restaurant",
+            "restaurant_name",
             "driver",
+            "driver_name",
             "status",
+            "subtotal",
+            "discount_amount",
+            "delivery_fee",
+            "service_fee",
+            "tax_amount",
             "total_amount",
+            "platform_commission",
+            "restaurant_payout",
+            "driver_payout",
+            "payment_method",
+            "payment_status",
+            "delivery_address",
+            "delivery_latitude",
+            "delivery_longitude",
+            "cancellation_reason",
+            "cancelled_by",
             "created_at",
+            "confirmed_at",
             "delivered_at",
         )
 
+    def get_driver_name(self, obj):
+        return obj.driver.user.full_name if obj.driver_id else None
+
+    def _payment(self, obj):
+        try:
+            return obj.payment
+        except Payment.DoesNotExist:
+            return None
+
+    def get_payment_method(self, obj):
+        p = self._payment(obj)
+        return p.method if p else None
+
+    def get_payment_status(self, obj):
+        p = self._payment(obj)
+        return p.status if p else None
+
 
 class AdminPaymentSerializer(serializers.ModelSerializer):
+    order_number = serializers.CharField(source="order.order_number", read_only=True)
+    customer_name = serializers.CharField(source="order.customer.user.full_name", read_only=True)
+
     class Meta:
         model = Payment
         fields = (
             "id",
             "order",
+            "order_number",
+            "customer_name",
+            "provider_reference",
+            "failure_reason",
+            "refund_amount",
+            "refunded_at",
             "method",
             "status",
             "amount",

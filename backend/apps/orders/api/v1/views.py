@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -15,7 +16,8 @@ from apps.orders.api.v1.serializers import (
     UpdateOrderStatusSerializer,
 )
 from apps.orders.models import Order
-from apps.orders.services import OrderService
+from apps.orders.services import CUSTOMER_CANCELLABLE, OrderService
+from apps.payments.services import PaymentError, PaymentService
 
 
 class CheckoutView(APIView):
@@ -40,13 +42,26 @@ class CheckoutView(APIView):
                 scheduled_for=data.get("scheduled_for"),
                 customer_lat=data.get("lat"),
                 customer_lng=data.get("lng"),
+                address_id=data.get("address_id"),
             )
         except Cart.DoesNotExist as exc:
             raise ValidationError({"detail": "Cart not found."}) from exc
         except ValueError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
 
-        payload = OrderSerializer(order).data
+        payment_error = None
+        if PaymentService.is_online(payment.method):
+            try:
+                payment = PaymentService.start_checkout(payment)
+            except PaymentError as exc:
+                # Order stays "awaiting_payment"; the app can retry via /payments/initiate/.
+                payment_error = str(exc)
+
+        order.refresh_from_db()
+        payload = OrderSerializer(order, context={"request": request}).data
+        payload["checkout_url"] = payment.checkout_url or None
+        payload["payment_error"] = payment_error
+        payload["payment_timeout_minutes"] = settings.PAYMENT_TIMEOUT_MINUTES
         return success_response(payload, status=status.HTTP_201_CREATED)
 
 
@@ -66,7 +81,8 @@ class OrderViewSet(SuccessResponseMixin, viewsets.ReadOnlyModelViewSet):
         if role == "super_admin":
             return qs
         if role == "business_owner":
-            return qs.filter(restaurant__owner=user)
+            # Restaurants never see orders that are still waiting for online payment.
+            return qs.filter(restaurant__owner=user).exclude(status=Order.Status.AWAITING_PAYMENT)
         if role == "customer":
             return qs.filter(customer__user=user)
         return qs.none()
@@ -104,18 +120,50 @@ class OrderViewSet(SuccessResponseMixin, viewsets.ReadOnlyModelViewSet):
         serializer = CancelOrderSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        if order.status not in {Order.Status.PENDING, Order.Status.ACCEPTED}:
+        if order.status not in CUSTOMER_CANCELLABLE:
             raise ValidationError(
                 {"detail": f"Order in status '{order.status}' cannot be cancelled."}
             )
 
-        order = OrderService.update_status(
-            order,
-            Order.Status.CANCELLED,
-            user=request.user,
-            note=serializer.validated_data.get("reason") or "Cancelled by user",
-        )
-        return success_response(OrderSerializer(order).data)
+        try:
+            order = OrderService.update_status(
+                order,
+                Order.Status.CANCELLED,
+                user=request.user,
+                note=serializer.validated_data.get("reason") or "Cancelled by customer",
+            )
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        order.refresh_from_db()
+        return success_response(OrderSerializer(order, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"], url_path="reorder")
+    def reorder(self, request, pk=None):
+        """Put the items of a previous order back into the cart ("Order again")."""
+        from apps.cart.models import CartItem
+
+        order = self.get_object()
+        if not self._can_manage_as_customer(order):
+            raise PermissionDenied("Only the customer can reorder.")
+        cart, _ = Cart.objects.get_or_create(customer=order.customer)
+        cart.items.all().delete()
+        cart.restaurant = order.restaurant
+        cart.coupon_code = ""
+        cart.save(update_fields=["restaurant", "coupon_code", "updated_at"])
+        skipped = []
+        for item in order.items.select_related("food"):
+            food = item.food
+            if food.is_deleted or not food.is_available:
+                skipped.append(item.food_name)
+                continue
+            CartItem.objects.create(
+                cart=cart,
+                food=food,
+                quantity=item.quantity,
+                unit_price=food.effective_price,
+                customizations=item.customizations,
+            )
+        return success_response({"cart_id": str(cart.id), "skipped": skipped})
 
     @action(
         detail=True,
@@ -142,4 +190,5 @@ class OrderViewSet(SuccessResponseMixin, viewsets.ReadOnlyModelViewSet):
             )
         except ValueError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
-        return success_response(OrderSerializer(order).data)
+        order.refresh_from_db()
+        return success_response(OrderSerializer(order, context={"request": request}).data)

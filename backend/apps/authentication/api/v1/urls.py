@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.authentication.api.v1.views import (
+    LanguagePreferenceView,
     ActivatePasswordView,
     ForgotPasswordView,
     LoginView,
@@ -21,5 +22,6 @@ urlpatterns = [
     path("password/forgot/", ForgotPasswordView.as_view(), name="auth-password-forgot"),
     path("password/reset/", ResetPasswordView.as_view(), name="auth-password-reset"),
     path("password/activate/", ActivatePasswordView.as_view(), name="auth-password-activate"),
+    path("language/", LanguagePreferenceView.as_view(), name="auth-language"),
     path("token/refresh/", RefreshTokenView.as_view(), name="auth-token-refresh"),
 ]

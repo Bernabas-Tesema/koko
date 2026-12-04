@@ -130,18 +130,6 @@ class DriverUpdateOrderStatusView(APIView):
         except ValueError as exc:
             return success_response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        if data["status"] == Order.Status.DELIVERED:
-            amount = order.delivery_fee or Decimal("0")
-            if amount > 0:
-                WalletService.credit(
-                    request.user,
-                    amount,
-                    reference=order.order_number,
-                    metadata={"order_id": str(order.id), "type": "delivery_fee"},
-                )
-            driver.total_deliveries = (driver.total_deliveries or 0) + 1
-            driver.save(update_fields=["total_deliveries", "updated_at"])
-
         order.refresh_from_db()
         return success_response(DriverOrderSerializer(order).data)
 

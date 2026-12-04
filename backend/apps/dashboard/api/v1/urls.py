@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.dashboard.api.v1 import extra_views as ev
+
 from apps.dashboard.api.v1.views import (
     AdminBroadcastView,
     AdminBusinessListView,
@@ -68,4 +70,25 @@ urlpatterns = [
     path("settings/<uuid:setting_id>/", AdminSettingsDetailView.as_view(), name="admin-setting-detail"),
     path("broadcast/", AdminBroadcastView.as_view(), name="admin-broadcast"),
     path("reports/", AdminReportsView.as_view(), name="admin-reports"),
+    path("dashboard/", ev.AdminDashboardView.as_view(), name="admin-dashboard"),
+    path("live/", ev.AdminLiveMapView.as_view(), name="admin-live"),
+    path("orders/<uuid:order_id>/refund/", ev.AdminOrderRefundView.as_view(), name="admin-order-refund"),
+    path("orders/<uuid:order_id>/assign-driver/", ev.AdminAssignDriverView.as_view(), name="admin-order-assign"),
+    path("users/", ev.AdminUserListView.as_view(), name="admin-users"),
+    path("users/<uuid:user_id>/activate/", ev.AdminUserActivateView.as_view(), name="admin-user-activate"),
+    path("foods/", ev.AdminFoodListView.as_view(), name="admin-foods"),
+    path("foods/<uuid:food_id>/", ev.AdminFoodDetailView.as_view(), name="admin-food-detail"),
+    path("withdrawals/", ev.AdminWithdrawalListView.as_view(), name="admin-withdrawals"),
+    path(
+        "withdrawals/<uuid:withdrawal_id>/<str:action>/",
+        ev.AdminWithdrawalActionView.as_view(),
+        name="admin-withdrawal-action",
+    ),
+    path("driver-cash/", ev.AdminDriverCashView.as_view(), name="admin-driver-cash"),
+    path("transactions/", ev.AdminTransactionListView.as_view(), name="admin-transactions"),
+    path("tickets/", ev.AdminTicketListView.as_view(), name="admin-tickets"),
+    path("tickets/<uuid:ticket_id>/", ev.AdminTicketDetailView.as_view(), name="admin-ticket-detail"),
+    path("reviews/", ev.AdminReviewListView.as_view(), name="admin-reviews"),
+    path("reviews/<str:kind>/<uuid:review_id>/", ev.AdminReviewDeleteView.as_view(), name="admin-review-delete"),
+    path("audit-logs/", ev.AdminAuditLogView.as_view(), name="admin-audit-logs"),
 ]

@@ -51,3 +51,17 @@ def process_scheduled_orders():
             assigned += 1
 
     return {"scheduled_notified": processed, "drivers_assigned": assigned}
+
+
+@shared_task
+def expire_unpaid_orders():
+    from apps.orders.services import OrderService
+
+    return {"expired": OrderService.expire_unpaid()}
+
+
+@shared_task
+def auto_cancel_unaccepted_orders():
+    from apps.orders.services import OrderService
+
+    return {"cancelled": OrderService.auto_cancel_unaccepted()}

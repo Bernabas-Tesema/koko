@@ -32,6 +32,13 @@ class DriverAssignmentService:
         ).exists()
         if active:
             raise ValueError("Finish your active delivery first")
+        from django.conf import settings as dj_settings
+
+        owed = -WalletService.balance(driver.user)
+        if owed > Decimal(str(dj_settings.DRIVER_COD_CASH_LIMIT)):
+            raise ValueError(
+                f"You are holding {owed:.0f} ETB of cash. Settle it with KOKO before taking new deliveries."
+            )
 
         order = (
             Order.objects.select_for_update()
@@ -52,12 +59,13 @@ class DriverAssignmentService:
             enforce_driver=True,
         )
         order.refresh_from_db()
-        NotificationService.notify_user(
+        NotificationService.notify_key(
             order.restaurant.owner,
-            title="Driver assigned",
-            body=f"Driver accepted {order.order_number}",
+            "business.driver_assigned",
             data={"order_id": str(order.id), "type": "driver_assigned"},
             audience="business",
+            driver=driver.user.full_name,
+            order_number=order.order_number,
         )
         return order
 
@@ -167,6 +175,28 @@ class WalletService:
             reference=reference,
             metadata=metadata or {},
         )
+
+    @staticmethod
+    @transaction.atomic
+    def debit(user, amount: Decimal, *, tx_type=Transaction.TxType.CASH_COLLECTED, reference="", metadata=None):
+        """Debit a wallet. May go negative (e.g. COD cash the driver owes the platform)."""
+        wallet, _ = Wallet.objects.select_for_update().get_or_create(user=user)
+        wallet.balance = F("balance") - amount
+        wallet.save(update_fields=["balance", "updated_at"])
+        wallet.refresh_from_db()
+        return Transaction.objects.create(
+            user=user,
+            tx_type=tx_type,
+            amount=amount,
+            balance_after=wallet.balance,
+            reference=reference,
+            metadata=metadata or {},
+        )
+
+    @staticmethod
+    def balance(user) -> Decimal:
+        wallet = Wallet.objects.filter(user=user).first()
+        return wallet.balance if wallet else Decimal("0")
 
     @staticmethod
     @transaction.atomic

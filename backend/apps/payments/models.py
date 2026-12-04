@@ -27,6 +27,12 @@ class Payment(SoftDeleteModel):
     provider_response = models.JSONField(default=dict, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     receipt_number = models.CharField(max_length=64, blank=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    failure_reason = models.CharField(max_length=255, blank=True)
+    refund_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    refund_reference = models.CharField(max_length=120, blank=True)
+    refunded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["status", "method"])]
@@ -38,6 +44,9 @@ class Transaction(TimeStampedModel):
         REFUND = "refund", "Refund"
         WITHDRAWAL = "withdrawal", "Withdrawal"
         EARNING = "earning", "Earning"
+        COMMISSION = "commission", "Platform Commission"
+        CASH_COLLECTED = "cash_collected", "Cash Collected (COD)"
+        CASH_SETTLEMENT = "cash_settlement", "Cash Settlement"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="transactions")
     payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.SET_NULL, related_name="transactions")

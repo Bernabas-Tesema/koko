@@ -254,11 +254,29 @@ class AdminRestaurantDetailView(AdminPermissionMixin, APIView):
 
 class AdminOrderListView(AdminPermissionMixin, APIView):
     def get(self, request):
-        qs = Order.objects.select_related("customer", "restaurant", "driver").order_by("-created_at")
+        from django.db.models import Q
+
+        qs = Order.objects.select_related(
+            "customer__user", "restaurant", "driver__user", "payment"
+        ).order_by("-created_at")
         status_filter = request.query_params.get("status")
-        if status_filter:
+        if status_filter == "active":
+            from apps.orders.services import ACTIVE_STATUSES
+
+            qs = qs.filter(status__in=ACTIVE_STATUSES)
+        elif status_filter:
             qs = qs.filter(status=status_filter)
-        return success_response(AdminOrderSerializer(qs[:200], many=True).data)
+        search = (request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(order_number__icontains=search)
+                | Q(customer__user__full_name__icontains=search)
+                | Q(customer__user__phone__icontains=search)
+                | Q(restaurant__name__icontains=search)
+            )
+        if request.query_params.get("restaurant"):
+            qs = qs.filter(restaurant_id=request.query_params["restaurant"])
+        return success_response(AdminOrderSerializer(qs[:300], many=True).data)
 
 
 class AdminOrderDetailView(AdminPermissionMixin, APIView):
@@ -266,7 +284,11 @@ class AdminOrderDetailView(AdminPermissionMixin, APIView):
         order = Order.objects.filter(id=order_id).first()
         if not order:
             return success_response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
-        return success_response(AdminOrderSerializer(order).data)
+        from apps.orders.api.v1.serializers import OrderSerializer
+
+        data = OrderSerializer(order, context={"request": request}).data
+        data.update(AdminOrderSerializer(order).data)
+        return success_response(data)
 
     def patch(self, request, order_id):
         from apps.orders.services import OrderService
@@ -276,13 +298,25 @@ class AdminOrderDetailView(AdminPermissionMixin, APIView):
             return success_response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
         new_status = request.data.get("status")
         if new_status:
-            OrderService.update_status(order, new_status, user=request.user, note=request.data.get("note", ""))
+            if new_status not in Order.Status.values:
+                return _error("Unknown status")
+            try:
+                order = OrderService.update_status(
+                    order, new_status, user=request.user, note=request.data.get("note", ""), cancelled_by="admin"
+                )
+            except ValueError as exc:
+                return _error(str(exc))
+        order.refresh_from_db()
         return success_response(AdminOrderSerializer(order).data)
 
 
 class AdminPaymentListView(AdminPermissionMixin, APIView):
     def get(self, request):
-        qs = Payment.objects.select_related("order").order_by("-created_at")[:200]
+        qs = Payment.objects.select_related("order__customer__user").order_by("-created_at")
+        for key in ("status", "method"):
+            if request.query_params.get(key):
+                qs = qs.filter(**{key: request.query_params[key]})
+        qs = qs[:300]
         return success_response(AdminPaymentSerializer(qs, many=True).data)
 
 

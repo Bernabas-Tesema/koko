@@ -28,7 +28,8 @@ def test_business_transition_pending_to_accepted():
 def test_restaurant_cannot_mark_delivered_after_pickup():
     allowed = OrderService.BUSINESS_TRANSITIONS[Order.Status.PICKED_UP]
     assert Order.Status.DELIVERED not in allowed
-    assert Order.Status.DELIVERED in OrderService.DRIVER_TRANSITIONS[Order.Status.PICKED_UP]
+    assert Order.Status.ON_THE_WAY in OrderService.DRIVER_TRANSITIONS[Order.Status.PICKED_UP]
+    assert Order.Status.DELIVERED in OrderService.DRIVER_TRANSITIONS[Order.Status.ON_THE_WAY]
 
 
 def test_reject_requires_note():

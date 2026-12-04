@@ -221,7 +221,7 @@ SPECTACULAR_SETTINGS = {
 
 CORS_ALLOWED_ORIGINS = env.list(
     "CORS_ALLOWED_ORIGINS",
-    default=["http://localhost:3000", "http://127.0.0.1:3000"],
+    default=["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173", "http://127.0.0.1:5173"],
 )
 CORS_ALLOW_CREDENTIALS = True
 
@@ -381,3 +381,40 @@ LOGGING = {
 }
 
 Path(BASE_DIR / "logs").mkdir(exist_ok=True)
+
+# ---------------------------------------------------------------------------
+# Chapa payments (https://developer.chapa.co)
+# ---------------------------------------------------------------------------
+CHAPA_SECRET_KEY = env("CHAPA_SECRET_KEY", default="")
+CHAPA_WEBHOOK_SECRET = env("CHAPA_WEBHOOK_SECRET", default="")
+CHAPA_BASE_URL = env("CHAPA_BASE_URL", default="https://api.chapa.co/v1")
+CHAPA_TIMEOUT_SECONDS = env.int("CHAPA_TIMEOUT_SECONDS", default=20)
+# Public URL of this API (used to build Chapa callback/return URLs).
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="http://127.0.0.1:8000")
+# Deep link the mobile app listens to once the hosted checkout finishes.
+APP_PAYMENT_DEEP_LINK = env("APP_PAYMENT_DEEP_LINK", default="koko://payment-result")
+
+# Order lifecycle timers
+PAYMENT_TIMEOUT_MINUTES = env.int("PAYMENT_TIMEOUT_MINUTES", default=15)
+RESTAURANT_ACCEPT_TIMEOUT_MINUTES = env.int("RESTAURANT_ACCEPT_TIMEOUT_MINUTES", default=10)
+MAX_ACTIVE_ORDERS_PER_CUSTOMER = env.int("MAX_ACTIVE_ORDERS_PER_CUSTOMER", default=5)
+DRIVER_COD_CASH_LIMIT = env.float("DRIVER_COD_CASH_LIMIT", default=3000)
+
+# SMS (console | afromessage)
+AFROMESSAGE_TOKEN = env("AFROMESSAGE_TOKEN", default="")
+AFROMESSAGE_SENDER = env("AFROMESSAGE_SENDER", default="")
+AFROMESSAGE_IDENTIFIER_ID = env("AFROMESSAGE_IDENTIFIER_ID", default="")
+AFROMESSAGE_BASE_URL = env("AFROMESSAGE_BASE_URL", default="https://api.afromessage.com/api")
+
+CELERY_BEAT_SCHEDULE.update(
+    {
+        "expire-unpaid-orders": {
+            "task": "apps.orders.tasks.expire_unpaid_orders",
+            "schedule": 60.0,
+        },
+        "auto-cancel-unaccepted-orders": {
+            "task": "apps.orders.tasks.auto_cancel_unaccepted_orders",
+            "schedule": 60.0,
+        },
+    }
+)

@@ -7,6 +7,7 @@ from apps.common.models import SoftDeleteModel, TimeStampedModel
 
 class Order(SoftDeleteModel):
     class Status(models.TextChoices):
+        AWAITING_PAYMENT = "awaiting_payment", "Awaiting Payment"
         PENDING = "pending", "Pending"
         ACCEPTED = "accepted", "Accepted"
         PREPARING = "preparing", "Preparing"
@@ -61,6 +62,14 @@ class Order(SoftDeleteModel):
         help_text="Optional proof-of-delivery PIN shown to the customer",
     )
     failed_delivery_reason = models.TextField(blank=True)
+    confirmed_at = models.DateTimeField(
+        null=True, blank=True, help_text="When the order reached the restaurant (paid or COD)"
+    )
+    cancelled_by = models.CharField(max_length=20, blank=True, help_text="customer/restaurant/driver/admin/system")
+    platform_commission = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    restaurant_payout = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    driver_payout = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    is_settled = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-created_at"]

@@ -29,12 +29,26 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
 class PaymentBriefSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
-        fields = ("id", "method", "status", "amount", "currency", "paid_at", "receipt_number")
+        fields = (
+            "id",
+            "method",
+            "status",
+            "amount",
+            "currency",
+            "paid_at",
+            "receipt_number",
+            "checkout_url",
+            "failure_reason",
+            "refund_amount",
+            "refunded_at",
+        )
 
 
 class OrderListSerializer(serializers.ModelSerializer):
     restaurant_name = serializers.CharField(source="restaurant.name", read_only=True)
     item_count = serializers.SerializerMethodField()
+    payment_method = serializers.CharField(source="payment.method", read_only=True, default=None)
+    payment_status = serializers.CharField(source="payment.status", read_only=True, default=None)
 
     class Meta:
         model = Order
@@ -46,6 +60,8 @@ class OrderListSerializer(serializers.ModelSerializer):
             "status",
             "total_amount",
             "item_count",
+            "payment_method",
+            "payment_status",
             "scheduled_for",
             "created_at",
         )
@@ -60,6 +76,18 @@ class OrderSerializer(serializers.ModelSerializer):
     payment = PaymentBriefSerializer(read_only=True)
     restaurant_name = serializers.CharField(source="restaurant.name", read_only=True)
     customer_name = serializers.CharField(source="customer.user.full_name", read_only=True)
+    customer_phone = serializers.CharField(source="customer.user.phone", read_only=True)
+    restaurant_phone = serializers.CharField(source="restaurant.phone", read_only=True)
+    restaurant_latitude = serializers.DecimalField(
+        source="restaurant.latitude", max_digits=9, decimal_places=6, read_only=True
+    )
+    restaurant_longitude = serializers.DecimalField(
+        source="restaurant.longitude", max_digits=9, decimal_places=6, read_only=True
+    )
+    driver_name = serializers.SerializerMethodField()
+    driver_phone = serializers.SerializerMethodField()
+    delivery_pin = serializers.SerializerMethodField()
+    can_cancel = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -68,9 +96,19 @@ class OrderSerializer(serializers.ModelSerializer):
             "order_number",
             "customer",
             "customer_name",
+            "customer_phone",
             "restaurant",
             "restaurant_name",
+            "restaurant_phone",
+            "restaurant_latitude",
+            "restaurant_longitude",
             "driver",
+            "driver_name",
+            "driver_phone",
+            "delivery_pin",
+            "can_cancel",
+            "confirmed_at",
+            "cancelled_by",
             "status",
             "delivery_address",
             "delivery_latitude",
@@ -97,6 +135,25 @@ class OrderSerializer(serializers.ModelSerializer):
             "updated_at",
         )
 
+    def _role(self):
+        request = self.context.get("request")
+        return getattr(getattr(request, "user", None), "role_code", None)
+
+    def get_driver_name(self, obj):
+        return obj.driver.user.full_name if obj.driver_id else None
+
+    def get_driver_phone(self, obj):
+        return obj.driver.user.phone if obj.driver_id else None
+
+    def get_delivery_pin(self, obj):
+        # Only the customer (and admins) may see the proof-of-delivery PIN.
+        return obj.delivery_pin if self._role() in ("customer", "super_admin") else None
+
+    def get_can_cancel(self, obj):
+        from apps.orders.services import CUSTOMER_CANCELLABLE
+
+        return obj.status in CUSTOMER_CANCELLABLE
+
 
 class CheckoutSerializer(serializers.Serializer):
     payment_method = serializers.ChoiceField(choices=Payment.Method.choices)
@@ -104,6 +161,7 @@ class CheckoutSerializer(serializers.Serializer):
     lat = serializers.FloatField(required=False, allow_null=True)
     lng = serializers.FloatField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+    address_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class CancelOrderSerializer(serializers.Serializer):
