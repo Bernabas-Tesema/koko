@@ -120,6 +120,15 @@ MESSAGES: dict[str, dict[str, str]] = {
         "am": "ለማድረስ {order_number} +{amount} ብር።",
     },
     # ---- SMS -----------------------------------------------------------------------
+    "gift.received.title": {"en": "You got a gift! 🎁", "am": "ስጦታ ደርሶዎታል! 🎁"},
+    "gift.received.body": {
+        "en": "{title}. Use it at checkout before {expires}.",
+        "am": "{title}። ከ{expires} በፊት በክፍያ ጊዜ ይጠቀሙበት።",
+    },
+    "sms.gift_received": {
+        "en": "KOKO: You received a gift - {title}. Open the app and pick it at checkout before {expires}.",
+        "am": "KOKO: ስጦታ ደርሶዎታል - {title}። ከ{expires} በፊት መተግበሪያውን ከፍተው በክፍያ ጊዜ ይምረጡት።",
+    },
     "sms.order_confirmed": {
         "en": "KOKO: Order {order_number} confirmed at {restaurant}. Total {total} ETB ({method}). "
         "Delivery PIN: {pin}. Track it in the KOKO app.",

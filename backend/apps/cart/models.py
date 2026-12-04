@@ -15,6 +15,9 @@ class Cart(SoftDeleteModel):
         related_name="carts",
     )
     coupon_code = models.CharField(max_length=40, blank=True)
+    gift = models.ForeignKey(
+        "rewards.CustomerGift", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     notes = models.TextField(blank=True)
 
     def __str__(self):

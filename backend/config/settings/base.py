@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "apps.analytics",
     "apps.support",
     "apps.dashboard",
+    "apps.rewards",
 ]
 
 MIDDLEWARE = [
@@ -408,6 +409,10 @@ AFROMESSAGE_BASE_URL = env("AFROMESSAGE_BASE_URL", default="https://api.afromess
 
 CELERY_BEAT_SCHEDULE.update(
     {
+        "expire-gifts": {
+            "task": "apps.rewards.tasks.expire_gifts",
+            "schedule": 3600.0,
+        },
         "expire-unpaid-orders": {
             "task": "apps.orders.tasks.expire_unpaid_orders",
             "schedule": 60.0,

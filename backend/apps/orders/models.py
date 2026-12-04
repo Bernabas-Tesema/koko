@@ -48,6 +48,12 @@ class Order(SoftDeleteModel):
     service_fee = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     coupon_code = models.CharField(max_length=40, blank=True)
+    # Discount detail. discount_amount = everything the customer saved.
+    food_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    delivery_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    credit_used = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    restaurant_funded_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    discount_breakdown = models.JSONField(default=list, blank=True)
     notes = models.TextField(blank=True)
     scheduled_for = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)

@@ -2,7 +2,6 @@
 from math import asin, cos, radians, sin, sqrt
 
 from django.conf import settings
-from django.utils import timezone
 
 from apps.restaurants.models import Coupon, DeliveryFeeRule
 
@@ -44,57 +43,21 @@ class DeliveryFeeCalculator:
 
 class CouponEngine:
     @staticmethod
-    def apply(code: str, subtotal: Decimal, restaurant=None) -> tuple[Decimal, Coupon]:
-        now = timezone.now()
-        coupon = Coupon.objects.filter(code__iexact=code, is_active=True).first()
-        if not coupon:
-            raise ValueError("Invalid coupon")
-        if coupon.starts_at > now or coupon.ends_at < now:
-            raise ValueError("Coupon not active")
-        if coupon.restaurant_id and restaurant and coupon.restaurant_id != restaurant.id:
-            raise ValueError("Coupon not valid for this restaurant")
-        if coupon.usage_limit is not None and coupon.used_count >= coupon.usage_limit:
-            raise ValueError("Coupon usage limit reached")
-        if subtotal < coupon.min_order_amount:
-            raise ValueError("Order below coupon minimum")
-        if coupon.discount_type == Coupon.DiscountType.PERCENT:
-            discount = (subtotal * coupon.discount_value / Decimal("100")).quantize(Decimal("0.01"))
-            if coupon.max_discount is not None:
-                discount = min(discount, coupon.max_discount)
-        else:
-            discount = min(coupon.discount_value, subtotal)
-        return discount, coupon
+    def apply(code: str, subtotal: Decimal, restaurant=None, customer=None) -> tuple[Decimal, Coupon]:
+        """Validate a coupon and return the food discount it would give on its own."""
+        from apps.rewards.services import DiscountEngine
+
+        coupon = DiscountEngine.validate_coupon(code, customer=customer, restaurant=restaurant, subtotal=subtotal)
+        food, _ = DiscountEngine._deal_value(
+            coupon.discount_type, coupon.discount_value, coupon.max_discount, coupon.min_order_amount, subtotal, Decimal("0")
+        )
+        return food, coupon
 
 
 class CartPricingService:
     @staticmethod
     def totals(cart, *, customer_lat=None, customer_lng=None) -> dict:
-        items = list(cart.items.select_related("food"))
-        subtotal = sum((i.unit_price * i.quantity for i in items), Decimal("0"))
-        discount = Decimal("0")
-        if cart.coupon_code and cart.restaurant_id:
-            try:
-                discount, _ = CouponEngine.apply(cart.coupon_code, subtotal, cart.restaurant)
-            except ValueError:
-                discount = Decimal("0")
-        delivery_fee = Decimal("0")
-        if cart.restaurant_id:
-            delivery_fee = DeliveryFeeCalculator.calculate(
-                restaurant=cart.restaurant,
-                customer_lat=customer_lat,
-                customer_lng=customer_lng,
-            )
-        taxable = max(subtotal - discount, Decimal("0"))
-        tax = (taxable * Decimal(str(settings.TAX_RATE))).quantize(Decimal("0.01"))
-        service_fee = Decimal(str(settings.SERVICE_FEE))
-        total = taxable + delivery_fee + tax + service_fee
-        return {
-            "subtotal": subtotal,
-            "discount_amount": discount,
-            "delivery_fee": delivery_fee,
-            "tax_amount": tax,
-            "service_fee": service_fee,
-            "total_amount": total,
-            "item_count": sum(i.quantity for i in items),
-        }
+        """Full price breakdown, including deals, coupon and gift (see apps.rewards.services)."""
+        from apps.rewards.services import DiscountEngine
 
+        return DiscountEngine.price(cart, customer_lat=customer_lat, customer_lng=customer_lng).as_dict()

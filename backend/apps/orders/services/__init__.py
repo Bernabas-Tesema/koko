@@ -14,7 +14,6 @@ from apps.common.i18n import t_user
 from apps.notifications.services import NotificationService
 from apps.orders.models import Order, OrderItem, OrderStatusHistory
 from apps.payments.models import Payment
-from apps.restaurants.models import Coupon
 
 logger = logging.getLogger(__name__)
 
@@ -120,8 +119,14 @@ class OrderService:
         lat = customer_lat if customer_lat is not None else address.latitude
         lng = customer_lng if customer_lng is not None else address.longitude
 
-        pricing = CartPricingService.totals(cart, customer_lat=lat, customer_lng=lng)
-        online = payment_method != Payment.Method.COD
+        from apps.rewards.services import DiscountEngine, RewardService
+
+        # strict: a coupon/gift that stopped being valid must not silently change the price.
+        priced = DiscountEngine.price(cart, customer_lat=lat, customer_lng=lng, strict=True)
+        pricing = priced.as_dict()
+        online = payment_method != Payment.Method.COD and pricing["total_amount"] > 0
+        if payment_method != Payment.Method.COD and not online:
+            payment_method = Payment.Method.COD  # fully covered by gifts: nothing to pay online
 
         order = Order.objects.create(
             order_number=OrderService._order_number(),
@@ -138,7 +143,12 @@ class OrderService:
             tax_amount=pricing["tax_amount"],
             service_fee=pricing["service_fee"],
             total_amount=pricing["total_amount"],
-            coupon_code=cart.coupon_code,
+            coupon_code=pricing["coupon_code"],
+            food_discount=pricing["food_discount"],
+            delivery_discount=pricing["delivery_discount"],
+            credit_used=pricing["credit_used"],
+            restaurant_funded_discount=pricing["restaurant_funded_discount"],
+            discount_breakdown=pricing["discounts"],
             notes=cart.notes,
             scheduled_for=scheduled_for,
             delivery_pin=OrderService._delivery_pin(),
@@ -158,8 +168,7 @@ class OrderService:
                     stock=F("stock") - item.quantity
                 )
 
-        if cart.coupon_code:
-            Coupon.objects.filter(code__iexact=cart.coupon_code).update(used_count=F("used_count") + 1)
+        RewardService.commit(order, priced, customer)
 
         OrderStatusHistory.objects.create(
             order=order,
@@ -175,9 +184,10 @@ class OrderService:
         )
         cart.items.all().delete()
         cart.coupon_code = ""
+        cart.gift = None
         cart.notes = ""
         cart.restaurant = None
-        cart.save(update_fields=["coupon_code", "notes", "restaurant", "updated_at"])
+        cart.save(update_fields=["coupon_code", "gift", "notes", "restaurant", "updated_at"])
 
         if not online:
             transaction.on_commit(lambda: OrderService.on_confirmed(order.pk))
@@ -358,8 +368,14 @@ class OrderService:
 
             if status in (Order.Status.CANCELLED, Order.Status.REJECTED):
                 OrderService._restore_stock(order)
+                from apps.rewards.services import RewardService
+
+                RewardService.release(order)
             if status == Order.Status.DELIVERED:
                 OrderService.settle(order)
+                from apps.rewards.services import RewardService
+
+                RewardService.on_delivered(order)
 
         # Side effects after the DB work succeeded.
         transaction.on_commit(lambda: OrderService._after_status_change(order.pk, previous))
@@ -465,8 +481,10 @@ class OrderService:
     def settle(order: Order):
         """Split money once an order is delivered.
 
-        * Restaurant earns  subtotal − discount − commission  (credited to its wallet)
-        * Driver earns      the delivery fee                  (credited to its wallet)
+        * Restaurant earns  food value − restaurant-funded discounts − commission.
+          KOKO-funded discounts and gifts (incl. free dishes) are paid by the platform,
+          so they don't reduce the restaurant's payout.
+        * Driver earns      the full delivery fee, even when the customer got free delivery.
         * Cash on delivery  the driver collected ``total`` in cash, so that amount is
           debited from the driver wallet (a negative balance = cash owed to KOKO).
         """
@@ -476,7 +494,11 @@ class OrderService:
         if order.is_settled:
             return
         rate = Decimal(str(settings.PLATFORM_COMMISSION_RATE))
-        food_total = max(order.subtotal - order.discount_amount, Decimal("0"))
+        gift_items = sum(
+            (Decimal(line.get("amount") or "0") for line in (order.discount_breakdown or []) if line.get("component") == "item"),
+            Decimal("0"),
+        )
+        food_total = max(order.subtotal - (order.restaurant_funded_discount or 0) + gift_items, Decimal("0"))
         commission = _q(food_total * rate)
         restaurant_payout = _q(food_total - commission)
         driver_payout = _q(order.delivery_fee or 0)

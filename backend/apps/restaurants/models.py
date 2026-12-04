@@ -71,6 +71,11 @@ class Coupon(SoftDeleteModel):
     class DiscountType(models.TextChoices):
         PERCENT = "percent", "Percent"
         FIXED = "fixed", "Fixed"
+        FREE_DELIVERY = "free_delivery", "Free delivery"
+
+    class FundedBy(models.TextChoices):
+        PLATFORM = "platform", "KOKO (platform)"
+        RESTAURANT = "restaurant", "Restaurant"
 
     code = models.CharField(max_length=40, unique=True)
     description = models.CharField(max_length=255, blank=True)
@@ -86,6 +91,10 @@ class Coupon(SoftDeleteModel):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     is_active = models.BooleanField(default=True)
+    per_customer_limit = models.PositiveIntegerField(default=1, help_text="Uses per customer; 0 = unlimited")
+    first_order_only = models.BooleanField(default=False)
+    is_public = models.BooleanField(default=False, help_text="Show in the app's offers list")
+    funded_by = models.CharField(max_length=12, choices=FundedBy.choices, default=FundedBy.PLATFORM)
 
 
 class City(SoftDeleteModel):
@@ -120,3 +129,21 @@ class Promotion(SoftDeleteModel):
     ends_at = models.DateTimeField()
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
+
+    # Automatic deal (applied without a code). "none" = banner only.
+    class DiscountType(models.TextChoices):
+        NONE = "none", "Banner only"
+        PERCENT = "percent", "Percent off"
+        FIXED = "fixed", "Fixed ETB off"
+        FREE_DELIVERY = "free_delivery", "Free delivery"
+
+    title_am = models.CharField(max_length=150, blank=True)
+    discount_type = models.CharField(max_length=20, choices=DiscountType.choices, default=DiscountType.NONE)
+    discount_value = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    max_discount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    min_order_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    funded_by = models.CharField(max_length=12, choices=Coupon.FundedBy.choices, default=Coupon.FundedBy.PLATFORM)
+    # Happy hour: weekdays 0=Mon..6=Sun (empty = every day) and an optional time window.
+    days_of_week = models.JSONField(default=list, blank=True)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)

@@ -1,5 +1,7 @@
 from django.urls import include, path
 
+from apps.rewards.api.v1.urls import admin_urlpatterns as admin_rewards
+
 urlpatterns = [
     path("health/", include("apps.core.urls")),
     path("auth/", include("apps.authentication.api.v1.urls")),
@@ -17,6 +19,8 @@ urlpatterns = [
     path("notifications/", include("apps.notifications.api.v1.urls")),
     path("support/", include("apps.support.api.v1.urls")),
     path("admin/", include("apps.dashboard.api.v1.urls")),
+    path("admin/", include((admin_rewards, "admin_rewards"))),
+    path("rewards/", include("apps.rewards.api.v1.urls")),
     path("settings/", include("apps.core.api.v1.urls")),
     path("analytics/", include("apps.analytics.api.v1.urls")),
 ]

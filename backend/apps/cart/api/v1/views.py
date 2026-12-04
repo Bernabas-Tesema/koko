@@ -42,6 +42,10 @@ def _parse_coords(request):
         raise ValidationError({"lat": "lat and lng must be valid numbers."}) from exc
 
 
+def _jsonable(pricing: dict) -> dict:
+    return {k: (str(v) if isinstance(v, Decimal) else v) for k, v in pricing.items()}
+
+
 def _serialize_cart(cart, request, lat=None, lng=None):
     try:
         pricing = CartPricingService.totals(cart, customer_lat=lat, customer_lng=lng)
@@ -49,7 +53,7 @@ def _serialize_cart(cart, request, lat=None, lng=None):
         pricing = {"error": str(exc)}
     # Convert Decimals for JSON-friendliness while keeping serializer context
     if isinstance(pricing, dict) and "error" not in pricing:
-        pricing = {k: (str(v) if isinstance(v, Decimal) else v) for k, v in pricing.items()}
+        pricing = _jsonable(pricing)
     serializer = CartSerializer(cart, context={"request": request, "pricing": pricing})
     return serializer.data
 
@@ -212,7 +216,7 @@ class CartApplyCouponView(APIView):
         subtotal = sum((i.unit_price * i.quantity for i in cart.items.all()), Decimal("0"))
         try:
             discount, coupon = CouponEngine.apply(
-                serializer.validated_data["code"], subtotal, cart.restaurant
+                serializer.validated_data["code"], subtotal, cart.restaurant, customer=customer
             )
         except ValueError as exc:
             raise ValidationError({"code": str(exc)}) from exc
@@ -220,9 +224,51 @@ class CartApplyCouponView(APIView):
         cart.coupon_code = coupon.code
         cart.save(update_fields=["coupon_code", "updated_at"])
         cart = _get_or_create_cart(customer)
-        data = _serialize_cart(cart, request)
+        lat, lng = _parse_coords(request)
+        data = _serialize_cart(cart, request, lat, lng)
         data["coupon_discount"] = str(discount)
         return success_response(data)
+
+
+class CartRemoveCouponView(APIView):
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def post(self, request):
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        cart.coupon_code = ""
+        cart.save(update_fields=["coupon_code", "updated_at"])
+        lat, lng = _parse_coords(request)
+        return success_response(_serialize_cart(_get_or_create_cart(customer), request, lat, lng))
+
+
+class CartGiftView(APIView):
+    """POST {"gift_id": "<customer gift id>"} to use a gift; {"gift_id": null} to stop using it."""
+
+    permission_classes = [IsAuthenticatedAndActive, IsCustomer]
+
+    def post(self, request):
+        from apps.rewards.models import CustomerGift
+        from apps.rewards.services import DiscountEngine
+
+        customer = _get_customer(request.user)
+        cart = _get_or_create_cart(customer)
+        gift_id = request.data.get("gift_id")
+        if gift_id:
+            cg = CustomerGift.objects.select_related("gift", "gift__food", "gift__restaurant").filter(
+                id=gift_id, customer=customer
+            ).first()
+            subtotal = sum((i.unit_price * i.quantity for i in cart.items.all()), Decimal("0"))
+            try:
+                DiscountEngine.check_gift(cg, customer=customer, restaurant=cart.restaurant, subtotal=subtotal)
+            except ValueError as exc:
+                raise ValidationError({"gift_id": str(exc)}) from exc
+            cart.gift = cg
+        else:
+            cart.gift = None
+        cart.save(update_fields=["gift", "updated_at"])
+        lat, lng = _parse_coords(request)
+        return success_response(_serialize_cart(_get_or_create_cart(customer), request, lat, lng))
 
 
 class CartCalculateView(APIView):
@@ -236,8 +282,7 @@ class CartCalculateView(APIView):
             pricing = CartPricingService.totals(cart, customer_lat=lat, customer_lng=lng)
         except ValueError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
-        pricing = {k: (str(v) if isinstance(v, Decimal) else v) for k, v in pricing.items()}
-        pricing["coupon_code"] = cart.coupon_code
+        pricing = _jsonable(pricing)
         pricing["restaurant_id"] = str(cart.restaurant_id) if cart.restaurant_id else None
         return success_response(pricing)
 
@@ -251,7 +296,8 @@ class CartClearView(APIView):
         cart.items.all().delete()
         cart.restaurant = None
         cart.coupon_code = ""
+        cart.gift = None
         cart.notes = ""
-        cart.save(update_fields=["restaurant", "coupon_code", "notes", "updated_at"])
+        cart.save(update_fields=["restaurant", "coupon_code", "gift", "notes", "updated_at"])
         cart = _get_or_create_cart(customer)
         return success_response(_serialize_cart(cart, request))
